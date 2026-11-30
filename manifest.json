@@ -1,9 +1,7 @@
 {
- "versao": "1.1.0",
+ "versao": "1.2.0",
  "notas": [
-  "Design: macros extras no padrão do bot (título na cor do tema)",
-  "Botão de ligar e desligar em Stack Mundo, Stack Nuibari, Sunshin+Mundo, Stack+Reta, Counter Spell e contadores",
-  "Todos os botões vêm ligados, como antes"
+  "Adicionado dBuffs Alt (necessário para o Combo Lab)"
  ],
  "arquivos": [
   {
@@ -692,6 +690,14 @@
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "dBuffs Alt.lua",
+   "hash": "5c20b35398fd6d904334ec24d80ea9f5f29403744b2f6ab9e46fd9fc7f5ecccf",
+   "desde": "1.2.0",
+   "tipo": "essencial",
+   "descricao": "buffs alternativos, necessário para o Combo Lab",
    "anteriores": []
   },
   {
