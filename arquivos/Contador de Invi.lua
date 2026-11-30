@@ -1,3 +1,9 @@
+setDefaultTab("User")
+UI.Label("~~ Contador de Invi ~~"):setColor(corText)
+local liga = macro(1000, "Contador Invi", function() end)
+-- ligado por padrao, como antes de ter o botao; depois vale o que o jogador deixar
+if storage._macros["Contador Invi"] == nil then liga.setOn() end
+
 storage.widgetPos = storage.widgetPos or {}
 storage.jutsuCooldown = storage.jutsuCooldown or {}
 
@@ -40,6 +46,9 @@ jutsuWidget:setPosition({
 })
 
 macro(100, function()
+  -- desligado: some da tela, mas o tempo continua sendo contado
+  if liga.isOff() then return jutsuWidget:hide() end
+  jutsuWidget:show()
   local jutsu = storage.jutsuCooldown
   local now = os.time()
 

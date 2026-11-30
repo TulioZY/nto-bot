@@ -1,3 +1,9 @@
+setDefaultTab("User")
+UI.Label("~~ Contador de Trap ~~"):setColor(corText)
+local liga = macro(1000, "Contador Trap", function() end)
+-- ligado por padrao, como antes de ter o botao; depois vale o que o jogador deixar
+if storage._macros["Contador Trap"] == nil then liga.setOn() end
+
 storage.widgetPos = storage.widgetPos or {}
 storage.specialCooldown = storage.specialCooldown or {}
 
@@ -40,6 +46,9 @@ specialWidget:setPosition({
 })
 
 macro(100, function()
+  -- desligado: some da tela, mas o tempo continua sendo contado
+  if liga.isOff() then return specialWidget:hide() end
+  specialWidget:show()
   local sp = storage.specialCooldown
   local now = os.time()
 

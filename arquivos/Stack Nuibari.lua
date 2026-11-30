@@ -1,6 +1,9 @@
 setDefaultTab("User")
 
 UI.Label('~~ STACK+NUIBARI ~~'):setColor(corText)
+local liga = macro(1000, "Stack+Nuibari", function() end)
+-- ligado por padrao, como antes de ter o botao; depois vale o que o jogador deixar
+if storage._macros["Stack+Nuibari"] == nil then liga.setOn() end
 
 addTextEdit("Tecla, Stack", storage.nuibaristack or "Tecla, Stack", function(widget, text)
     storage.nuibaristack = text;
@@ -8,6 +11,7 @@ end):setTooltip("Defina uma Tecla e adicione a Magia de Stack. Exemplo: G, Hirai
 
 local isKeyPressed = modules.corelib.g_keyboard.isKeyPressed;
 macro(100, function()
+    if liga.isOff() then return end
     local nuibaristack = storage.nuibaristack:split(',');
     local target = g_game.getAttackingCreature();
     local playerPos = pos();

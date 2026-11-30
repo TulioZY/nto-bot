@@ -5,6 +5,9 @@ setDefaultTab("User")
 
 UI.Separator()
 UI.Label("~~ Stack + Reta ~~"):setColor(corText)
+local ligaReta = macro(1000, "Stack + Reta", function() end)
+-- ligado por padrao, como antes de ter o botao; depois vale o que o jogador deixar
+if storage._macros["Stack + Reta"] == nil then ligaReta.setOn() end
 
 -- Config inicial (formato: Stack, Reta1[:CD], Reta2[:CD], Tecla)
 storage.retonaConfig = storage.retonaConfig or "shunshin no shisui, katon kairyudan no jutsu:2, katon dragon furie no jutsu:3, G"
@@ -182,6 +185,7 @@ function reloadHotkey()
   end
 
   globalHotkey = hotkey(storage.retaKey, function()
+    if ligaReta.isOff() then return end
     stopCombo = true
     stopCombo = now + 500
 

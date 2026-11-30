@@ -1,3 +1,9 @@
+setDefaultTab("User")
+UI.Label("~~ Counter Spell ~~"):setColor(corText)
+local liga = macro(1000, "Counter Spell", function() end)
+-- ligado por padrao, como antes de ter o botao; depois vale o que o jogador deixar
+if storage._macros["Counter Spell"] == nil then liga.setOn() end
+
 local spells = {
   { trigger = 'Kawarimi',    response = 'kotoamatsukami',       cooldown = 35000 },
   { trigger = 'Mode Bijuu', response = 'kotoamatsukami', cooldown = 35000 },
@@ -22,6 +28,7 @@ getTargetName = function()
 end
 
 onTalk(function(name, level, mode, text, channelId, pos)
+  if liga.isOff() then return end
   if name ~= getTargetName() then return end
   text = text:lower():trim()
 

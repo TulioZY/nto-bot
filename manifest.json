@@ -1,12 +1,9 @@
 {
- "versao": "1.0.0",
+ "versao": "1.1.0",
  "notas": [
-  "Manual Keys com prioridade sobre os jutsus",
-  "bijuu yaiba funciona em todas as bijuus",
-  "Dash com kunai agora em arquivo separado (Tobirama e Minato)",
-  "Stack Shift pausa o combo e ganhou botão de ligar e desligar",
-  "Dungeons: caminho novo entre Gaara e Kimimaro",
-  "Sagas e alvos atualizados"
+  "Design: macros extras no padrão do bot (título na cor do tema)",
+  "Botão de ligar e desligar em Stack Mundo, Stack Nuibari, Sunshin+Mundo, Stack+Reta, Counter Spell e contadores",
+  "Todos os botões vêm ligados, como antes"
  ],
  "arquivos": [
   {
@@ -29,27 +26,33 @@
   },
   {
    "caminho": "Contador de Invi.lua",
-   "hash": "e154e9bb6f51894b53a38fa83e1d529c09316b28f068d17a45780ae0e8e8c451",
+   "hash": "969bc2366496d011205b28554fc4b29886cd6ad4c7310d88147d4e6005416cdc",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "e154e9bb6f51894b53a38fa83e1d529c09316b28f068d17a45780ae0e8e8c451"
+   ]
   },
   {
    "caminho": "Contador de Trap.lua",
-   "hash": "0687828fa5ec2b9234fbed3c201558de82c7c437c23ae57b1077a695e6e8c27e",
+   "hash": "fff20259e09cbe977c48ad86a566b660cafe085b83257341984cdb6696320bab",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "0687828fa5ec2b9234fbed3c201558de82c7c437c23ae57b1077a695e6e8c27e"
+   ]
   },
   {
    "caminho": "Counter Spell.lua",
-   "hash": "3eadb91af6478b5ab20e3696374ff2a07d9a22ae824f493e4c1d84e40b9dc90f",
+   "hash": "852f2c06884345eb3649a14d3b216ac88e464938b4edcb5187186ff268b7a147",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "3eadb91af6478b5ab20e3696374ff2a07d9a22ae824f493e4c1d84e40b9dc90f"
+   ]
   },
   {
    "caminho": "Face Target.lua",
@@ -101,19 +104,23 @@
   },
   {
    "caminho": "Stack Mundo.lua",
-   "hash": "650c8b66ee1cccf9f9ab02452f07956540aa928fdf1dd4bae79b4c2c0cd45237",
+   "hash": "cd7ec0d8b48816ddf51f1b925602f7e82fc17eca9458b119cd5c6878d3078dd5",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "650c8b66ee1cccf9f9ab02452f07956540aa928fdf1dd4bae79b4c2c0cd45237"
+   ]
   },
   {
    "caminho": "Stack Nuibari.lua",
-   "hash": "721c5850644782b2deb0ddfeab4a87047f2e8ed8568b382e207e5321db3544dc",
+   "hash": "884ff2474b80092d9c03eb08b425b9000ec47fd3a71ac67b6b918de4393e790e",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "721c5850644782b2deb0ddfeab4a87047f2e8ed8568b382e207e5321db3544dc"
+   ]
   },
   {
    "caminho": "Stack Shift.lua",
@@ -127,19 +134,23 @@
   },
   {
    "caminho": "Stack+Reta.lua",
-   "hash": "eeaf44a21c6a0a13a1356a70f4e1af3ae5c21b35658e7b7238345fdf22981a5f",
+   "hash": "c4b5d68f0d0d17f930a2a104e522b58404059ce4e9bee4684a7bac4df2e45830",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "eeaf44a21c6a0a13a1356a70f4e1af3ae5c21b35658e7b7238345fdf22981a5f"
+   ]
   },
   {
    "caminho": "Sunshin + Mundo.lua",
-   "hash": "c9b0e1db9c3f448424a5b2bf935c08cd88911599951194410123bf31393e8b83",
+   "hash": "cacb4d16061554efbf60ae7b7f581832d94a815e041a6dc915eea01d5e2a29c3",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "c9b0e1db9c3f448424a5b2bf935c08cd88911599951194410123bf31393e8b83"
+   ]
   },
   {
    "caminho": "TiimeSpell.lua",
@@ -927,11 +938,13 @@
   },
   {
    "caminho": "xAntiTrapSummon.lua",
-   "hash": "6fb2a101e7ef27866f555e0ae07c0e2d1b52d3548e357a95d1fe062404510728",
+   "hash": "97c714ab465f47a05b45c001d49a449bc11c0bfa17c0869bc85316bb5e390c76",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "6fb2a101e7ef27866f555e0ae07c0e2d1b52d3548e357a95d1fe062404510728"
+   ]
   },
   {
    "caminho": "zAuto Escadas.lua",

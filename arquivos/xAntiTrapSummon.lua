@@ -2,7 +2,7 @@
 
 setDefaultTab("Macros")
 
-UI.Label('~~ Anti-Trap Kai ~~')
+UI.Label('~~ Anti-Trap Kai ~~'):setColor(corText)
 
 UI.Separator()
 
