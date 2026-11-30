@@ -1,0 +1,453 @@
+-- Rotas de farm (FARM<Mob>): hunt sem fim com bless, hospital, Kamui, conferencia de viagem e
+-- volta para encher stamina. Independe do Battle Pass (so usa os trechos de BPBlocks).
+-- RotaAuto.jumped / RotaAuto.door conferem jumps, escadas e portas (rotas FARM e TASK).
+-- RotaAuto.npcWindow viaja pelas janelas do Minorax / Fukaku.
+
+local TOWN = { x = 1026, y = 916, z = 7 }
+local HOSPITAL = { x = 1077, y = 913, z = 7 }
+local KAMUI = { x = 1863, y = 264, z = 6 }
+local REST = { x = 996, y = 950, z = 7 }
+local FULL_STAMINA = 2520    -- 42h
+local AREA_MARGIN = 30
+local JUMP_TRIES = 20
+local DOOR_USES = 5          -- cliques por rodada antes de voltar ao ponto da porta
+local DOOR_ROUNDS = 4
+local CONFIG = 'config:{"walkDelay":10,"ping":100,"useDelay":400,"mapClickDelay":100}'
+
+-- caminho ate o ponto de descanso e de volta (mesmos pontos das rotas Zetsu / Zyhan)
+local TO_REST = {
+  "goto:1021,915,7", "goto:1014,913,7", "goto:1013,919,7", "goto:1015,925,7", "goto:1015,931,7",
+  "goto:1010,937,7", "goto:1009,943,7", "goto:1009,949,7", "goto:1009,955,7", "goto:1003,959,7",
+  "goto:1000,953,7", "goto:1000,950,7,0", "goto:995,949,7",
+}
+local FROM_REST = {
+  "goto:998,950,7,0", "goto:1000,956,7", "goto:1006,960,7", "goto:1012,959,7", "goto:1012,953,7",
+  "goto:1012,947,7", "goto:1013,941,7", "goto:1013,935,7", "goto:1013,929,7", "goto:1015,923,7",
+  "goto:1015,917,7", "goto:1021,915,7", "goto:1027,916,7",
+}
+
+local areas, travelTries, jumpTries, doorTries = {}, {}, {}, {}
+
+local function gap(a, b)
+  return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
+end
+
+local function near(pos, point, range)
+  return pos.z == point.z and gap(pos, point) <= range
+end
+
+local function alarm(message)
+  warn("[Rota farm] " .. message)
+  pcall(playSound, "/sounds/alarm.ogg")
+end
+
+local function routeFail(reason)
+  alarm(reason .. " CaveBot desligado.")
+  CaveBot.setOff()
+  return "retry"
+end
+
+-- ---------------------------------------------------------------- jumps
+RotaAuto = {}
+
+-- depois dos "jump": se continua no andar de partida, perto da parede, volta ao label e repete.
+-- Morte, Kamui ou queda em outro lugar seguem a rota normalmente.
+function RotaAuto.jumped(from, to, label, retries)
+  local pos = player:getPosition()
+  local landed = pos.z == to.z and (from.z ~= to.z or gap(pos, to) < gap(pos, from))
+  if landed or not near(pos, from, 8) then
+    jumpTries[label] = nil
+    return true
+  end
+  if retries < 2 then
+    CaveBot.delay(400)
+    return "retry"
+  end
+  jumpTries[label] = (jumpTries[label] or 0) + 1
+  if jumpTries[label] >= JUMP_TRIES then
+    jumpTries[label] = nil
+    alarm(label .. " falhou " .. JUMP_TRIES .. " vezes. Confira o personagem.")
+    return true
+  end
+  CaveBot.gotoLabel(label)
+  return true
+end
+
+-- porta: so clica se estiver fechada (clicar numa aberta fecharia). Alguem no vao = aberta.
+function RotaAuto.door(door, label, retries)
+  local pos = player:getPosition()
+  if not near(pos, door, 7) then   -- morte / Kamui: segue a rota
+    doorTries[label] = nil
+    return true
+  end
+  local tile = g_map.getTile(door)
+  if tile and (tile:hasCreature() or tile:isWalkable()) then
+    doorTries[label] = nil
+    return true
+  end
+  if tile and near(pos, door, 1) and retries < DOOR_USES then
+    use(tile:getTopUseThing())
+    CaveBot.delay(800)
+    return "retry"
+  end
+  doorTries[label] = (doorTries[label] or 0) + 1
+  if doorTries[label] >= DOOR_ROUNDS then
+    doorTries[label] = nil
+    alarm(label .. " nao abriu. Confira o personagem.")
+    return true
+  end
+  CaveBot.gotoLabel(label)
+  return true
+end
+
+-- ---------------------------------------------------------------- janelas de NPC (Minorax / Fukaku)
+local WINDOW_NPC = { minorax = "minorax", fukakuhunt = "fukaku" }
+local NPC_RANGE = 4
+local WINDOW_MS = 4000     -- esperando o NPC aparecer ou a janela abrir
+local READY_MS = 1000      -- janela carregada antes de apertar
+local TRAVEL_WAIT = 5000   -- esperando o teleporte
+local PZ_MS = 5000         -- em batalha: espera antes de tentar de novo
+local WINDOW_TRIES = 3
+local PZ_TRIES = 24
+local windowState = {}
+
+local function windowNpc(part)
+  local origin = player:getPosition()
+  for _, creature in ipairs(getSpectators()) do
+    local pos = creature:getPosition()
+    if creature:isNpc() and creature:getName():lower():find(part, 1, true) and pos and near(origin, pos, NPC_RANGE) then
+      return creature
+    end
+  end
+  return nil
+end
+
+-- aperta o botao da janela (mesma funcao do clique) e so segue quando chegar em "to"
+function RotaAuto.npcWindow(key, action, to, retries)
+  local ok, npcs = pcall(function() return modules.game_npc end)
+  local ready = ok and npcs and type(npcs[key]) == "table" and type(npcs[key .. "Act"]) == "function"
+    and type(npcs[key .. "Close"]) == "function"
+  local state = windowState[key]
+
+  local function done()
+    windowState[key] = nil
+    return true
+  end
+
+  local function fail(reason)
+    windowState[key] = nil
+    return routeFail(reason)
+  end
+
+  if near(player:getPosition(), to, 5) then
+    if ready and npcs[key].active == true then npcs[key .. "Close"]() end
+    return done()
+  end
+  if not ready then return fail("janela " .. key .. " nao acessivel.") end
+
+  if not state or retries == 0 or now - state.last > 3000 then
+    state = { phase = "find", since = now, tries = 0, waits = 0 }
+    windowState[key] = state
+  end
+  state.last = now
+  CaveBot.delay(200)
+
+  local function go(phase)
+    state.phase, state.since = phase, now
+  end
+
+  if state.phase == "find" then
+    local creature = windowNpc(WINDOW_NPC[key])
+    if creature then
+      state.tries = state.tries + 1
+      state.oldData = npcs[key].data
+      NPC.say("hi " .. creature:getName())
+      go("open")
+    elseif now - state.since > WINDOW_MS then
+      return fail("NPC " .. WINDOW_NPC[key] .. " nao esta por perto.")
+    end
+
+  elseif state.phase == "open" then
+    local data = npcs[key].data
+    if npcs[key].active == true and type(data) == "table" and data ~= state.oldData then
+      go("press")
+    elseif now - state.since > WINDOW_MS then
+      if state.tries >= WINDOW_TRIES then return fail("a janela " .. key .. " nao abriu.") end
+      NPC.say("bye")
+      go("find")
+    end
+
+  elseif state.phase == "press" then
+    if now - state.since < READY_MS then return "retry" end
+    local data = npcs[key].data
+    if npcs[key].active ~= true or type(data) ~= "table" then
+      if state.tries >= WINDOW_TRIES then return fail("a janela " .. key .. " fechou antes da viagem.") end
+      go("find")
+    elseif data.pzLocked then
+      state.waits = state.waits + 1
+      if state.waits >= PZ_TRIES then return fail("em batalha por tempo demais para viajar.") end
+      state.tries = 0
+      npcs[key .. "Close"]()
+      go("pz")
+    elseif (key == "minorax" and data.fukakuOk == false)
+        or (key == "fukakuhunt" and data.status ~= nil and data.status ~= "ready") then
+      return fail("este personagem nao tem acesso (saga do Pain).")
+    else
+      npcs[key .. "Act"](action)
+      go("travel")
+    end
+
+  elseif state.phase == "travel" then
+    if now - state.since > TRAVEL_WAIT then
+      if state.tries >= WINDOW_TRIES then return fail("a viagem pela janela " .. key .. " nao aconteceu.") end
+      npcs[key .. "Close"]()
+      go("find")
+    end
+
+  elseif state.phase == "pz" then
+    if now - state.since > PZ_MS then go("find") end
+  end
+  return "retry"
+end
+
+-- ---------------------------------------------------------------- montagem da rota
+local function parseRoute(text)
+  local actions, tail, block, inTail = {}, {}, nil, false
+  for line in (text:gsub("\r\n", "\n") .. "\n"):gmatch("(.-)\n") do
+    if inTail then
+      tail[#tail + 1] = line
+    elseif block then
+      block.lines[#block.lines + 1] = line
+      if line == "]]" then block = nil end
+    elseif line:find("^config:") or line:find("^extensions:") then
+      inTail = true
+      tail[#tail + 1] = line
+    elseif line:match("%S") then
+      local kind, value = line:match("^(%a+):(.*)$")
+      if not kind then return nil, "linha nao reconhecida: " .. line end
+      local action = { kind = kind:lower(), value = value, lines = { line } }
+      if value == "[[" then block = action end
+      actions[#actions + 1] = action
+    end
+  end
+  return actions, tail
+end
+
+local function position(action)
+  if not action or action.kind ~= "goto" then return nil end
+  local x, y, z = action.value:match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+  if not x then return nil end
+  return { x = tonumber(x), y = tonumber(y), z = tonumber(z) }
+end
+
+local function labelIndex(actions, label)
+  for i, action in ipairs(actions) do
+    if action.kind == "label" and action.value:lower() == label then return i end
+  end
+end
+
+local function append(out, lines)
+  for _, line in ipairs(lines) do out[#out + 1] = line end
+end
+
+local function appendFunction(out, ...)
+  out[#out + 1] = "function:[["
+  append(out, { ... })
+  out[#out + 1] = "]]"
+end
+
+-- copia o trecho acrescentando a conferencia depois de cada viagem por NPC
+local function appendSection(out, actions, first, last, counter)
+  local i, previous = first, nil
+  while i <= last do
+    local action = actions[i]
+    if action.kind == "npcsay" then
+      local stop = i
+      while stop < last and (actions[stop + 1].kind == "npcsay" or actions[stop + 1].kind == "delay") do
+        stop = stop + 1
+      end
+      local arrival = nil
+      if previous then
+        for j = stop + 1, last do
+          if actions[j].kind ~= "goto" then break end
+          local pos = position(actions[j])
+          if pos and gap(pos, previous) > 40 then arrival = j break end
+        end
+      end
+      local label = nil
+      if arrival then
+        counter.n = counter.n + 1
+        label = "farmNPC" .. counter.n
+        out[#out + 1] = "label:" .. label
+      end
+      for k = i, stop do append(out, actions[k].lines) end
+      if arrival then
+        local point = position(actions[arrival])
+        out[#out + 1] = "delay:1500"
+        appendFunction(out, "return FarmRoute.arrive({x=" .. point.x .. ", y=" .. point.y .. ", z=" .. point.z
+          .. "}, \"" .. label .. "\", retries)")
+        i = arrival
+      else
+        i = stop + 1
+      end
+    else
+      append(out, action.lines)
+      previous = position(action) or previous
+      i = i + 1
+    end
+  end
+end
+
+FarmRoute = {}
+
+-- monta a rota de farm a partir da gravacao; minStamina em minutos. Devolve o texto ou nil e o motivo
+function FarmRoute.build(raw, minStamina)
+  if not BPBlocks then return nil, "faltam os trechos de hospital e Kamui" end
+  local actions, tail = parseRoute(raw)
+  if not actions then return nil, tail end
+  local first, hunt, back = labelIndex(actions, "inicio"), labelIndex(actions, "hunt"), labelIndex(actions, "voltar")
+  if first ~= 1 or not hunt or not back or not (first < hunt and hunt < back) then
+    return nil, "a gravacao precisa de label inicio, hunt e voltar, nesta ordem"
+  end
+  local start, finish = nil, nil
+  for i = first + 1, hunt - 1 do start = start or position(actions[i]) end
+  for i = #actions, back + 1, -1 do finish = finish or position(actions[i]) end
+  if not start or not near(start, TOWN, 30) then return nil, "a rota nao comeca em 1026,916,7" end
+  if not finish or not near(finish, TOWN, 30) then return nil, "o retorno nao termina em 1026,916,7" end
+  local huntGotos = 0
+  for i = hunt + 1, back - 1 do
+    if position(actions[i]) then huntGotos = huntGotos + 1 end
+  end
+  if huntGotos < 2 then return nil, "o trecho hunt precisa ter a volta da cave" end
+
+  local limit = tostring(math.floor(minStamina))
+  local out, counter = { "label:inicio" }, { n = 0 }
+  appendFunction(out, "return FarmRoute.start()")
+  out[#out + 1] = "label:Hospital"
+  append(out, BPBlocks.hospital)
+  appendFunction(out, "if getDistanceBetween(player:getPosition(), {x=1025, y=915, z=7}) <= 10 then",
+    "  gotoLabel(\"viagem\")", "end", "return true")
+  out[#out + 1] = "delay:2000"
+  out[#out + 1] = "gotolabel:Hospital"
+  out[#out + 1] = "label:viagem"
+  appendFunction(out, "return FarmRoute.beforeTravel(" .. limit .. ")")
+  appendSection(out, actions, first + 1, hunt - 1, counter)
+  out[#out + 1] = "label:hunt"
+  appendFunction(out, "TargetBot.setOn()", "return true")
+  for i = hunt + 1, back - 1 do append(out, actions[i].lines) end
+  append(out, BPBlocks.kamuiCheck)
+  appendFunction(out, "return FarmRoute.lap(" .. limit .. ")")
+  out[#out + 1] = "label:voltar"
+  appendFunction(out, "TargetBot.setOff()", "return true")
+  appendSection(out, actions, back + 1, #actions, counter)
+  out[#out + 1] = "goto:1026,916,7"
+  appendFunction(out, "return FarmRoute.backInTown()")
+  out[#out + 1] = "label:descanso"
+  append(out, TO_REST)
+  out[#out + 1] = "label:healingstamina"
+  appendFunction(out, "if stamina() < " .. FULL_STAMINA .. " then gotoLabel(\"healingstamina\") return false end",
+    "return true")
+  out[#out + 1] = "delay:500"
+  append(out, FROM_REST)
+  out[#out + 1] = "gotolabel:viagem"
+  out[#out + 1] = "label:Kamui"
+  append(out, BPBlocks.kamuiPath)
+  out[#out + 1] = "delay:2000"
+  out[#out + 1] = "gotolabel:inicio"
+  if #tail == 0 then tail = { CONFIG } end
+  append(out, tail)
+  while out[#out] == "" do table.remove(out) end
+  return table.concat(out, "\n") .. "\n"    -- so LF: o bot nao le CR
+end
+
+-- ---------------------------------------------------------------- execucao
+local function routeArea()
+  local profile = CaveBot.getCurrentProfile()
+  if not profile then return nil end
+  if areas[profile] then return areas[profile] end
+  local actions = parseRoute(g_resources.readFileContents(configDir .. "/cavebot_configs/" .. profile .. ".cfg"))
+  if not actions then return nil end
+  local first, last = labelIndex(actions, "hunt"), labelIndex(actions, "voltar")
+  if not first or not last then return nil end
+  local area = nil
+  for i = first + 1, last - 1 do
+    local pos = position(actions[i])
+    if pos then
+      if not area then area = { x1 = pos.x, x2 = pos.x, y1 = pos.y, y2 = pos.y, z = {} } end
+      area.x1, area.x2 = math.min(area.x1, pos.x), math.max(area.x2, pos.x)
+      area.y1, area.y2 = math.min(area.y1, pos.y), math.max(area.y2, pos.y)
+      area.z[pos.z] = true
+    end
+  end
+  if not area then return nil end
+  area.x1, area.x2 = area.x1 - AREA_MARGIN, area.x2 + AREA_MARGIN
+  area.y1, area.y2 = area.y1 - AREA_MARGIN, area.y2 + AREA_MARGIN
+  areas[profile] = area
+  return area
+end
+
+local function where()
+  local pos = player:getPosition()
+  if near(pos, TOWN, 12) then return "town" end
+  if near(pos, REST, 8) then return "rest" end
+  if near(pos, HOSPITAL, 20) then return "hospital" end
+  local area = routeArea()
+  if area and area.z[pos.z] and pos.x >= area.x1 and pos.x <= area.x2 and pos.y >= area.y1 and pos.y <= area.y2 then
+    return "cave"
+  end
+  if gap(pos, KAMUI) <= 150 then return "kamui" end
+  return "?"
+end
+
+function FarmRoute.start()
+  areas, travelTries, jumpTries = {}, {}, {}
+  local place = where()
+  if place == "kamui" then CaveBot.gotoLabel("Kamui") return true end
+  if place == "cave" then CaveBot.gotoLabel("hunt") return true end
+  if place == "hospital" then CaveBot.gotoLabel("Hospital") return true end
+  if place == "town" then CaveBot.gotoLabel("viagem") return true end
+  if place == "rest" then CaveBot.gotoLabel("healingstamina") return true end
+  return routeFail("personagem fora dos locais conhecidos da rota.")
+end
+
+function FarmRoute.beforeTravel(minStamina)
+  if stamina() < minStamina then
+    CaveBot.gotoLabel("descanso")
+    return true
+  end
+  TargetBot.setOn()
+  return true
+end
+
+function FarmRoute.arrive(point, label, retries)
+  if near(player:getPosition(), point, 10) then
+    travelTries[label] = 0
+    return true
+  end
+  if retries < 6 then
+    CaveBot.delay(500)
+    return "retry"
+  end
+  travelTries[label] = (travelTries[label] or 0) + 1
+  if travelTries[label] >= 3 then return routeFail("a viagem pelo NPC falhou 3 vezes.") end
+  CaveBot.gotoLabel(label)
+  return true
+end
+
+-- fim de cada volta: continua, volta para encher stamina ou recomeca se saiu da cave
+function FarmRoute.lap(minStamina)
+  if where() ~= "cave" then
+    CaveBot.gotoLabel("inicio")
+  elseif stamina() < minStamina then
+    warn("[Rota farm] stamina baixa: voltando para a cidade.")
+    CaveBot.gotoLabel("voltar")
+  else
+    CaveBot.gotoLabel("hunt")
+  end
+  return true
+end
+
+function FarmRoute.backInTown()
+  if not near(player:getPosition(), TOWN, 12) then CaveBot.gotoLabel("inicio") end
+  return true
+end
