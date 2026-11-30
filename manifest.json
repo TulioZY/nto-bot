@@ -992,5 +992,8 @@
    "anteriores": []
   }
  ],
- "removidos": []
+ "removidos": [],
+ "atualizador": {
+  "hash": "1a0cd8d534d1e1e76fed6ed8433fa5055c8d4018d4a8768f58fea4caa9d50f7b"
+ }
 }

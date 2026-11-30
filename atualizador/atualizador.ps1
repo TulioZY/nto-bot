@@ -1,0 +1,351 @@
+﻿# Atualizador do bot. Fica em <pasta do bot>\atualizador\ e so mexe dentro da pasta do bot.
+# Nunca toca em storage\ nem vBot_configs\, e nunca devolve arquivo que a pessoa apagou.
+param(
+  [switch]$Automatico,        # chamada na abertura: fica quieto se nao houver o que perguntar
+  [string]$PastaBot,
+  [string]$Origem,            # pasta local ou endereco https com manifest.json e arquivos\
+  [string]$Resposta,          # testes: agora | depois | nunca | desfazer (sem janela)
+  [string]$Marcar = '',       # testes: itens opcionais a marcar, separados por ;
+  [string]$Desmarcar = '',    # testes: itens a desmarcar, separados por ;
+  [string]$Captura,           # testes: salva a imagem da janela e sai
+  [switch]$SemAutoAtualizar   # usado na reabertura, depois que o atualizador se atualiza
+)
+$ErrorActionPreference = 'Stop'
+if (-not $PastaBot) { $PastaBot = Split-Path -Parent $PSScriptRoot }
+$PastaBot = [IO.Path]::GetFullPath($PastaBot).TrimEnd('\')
+$Dados = Join-Path $PastaBot 'atualizador'
+$ArqEstado = Join-Path $Dados 'estado.json'
+$ArqConfig = Join-Path $Dados 'config.json'
+$Texto = @('.lua', '.otui', '.ui', '.cfg', '.json', '.txt', '.ps1')
+$Latin = [Text.Encoding]::GetEncoding(28591)
+$Utf8 = New-Object Text.UTF8Encoding($false)
+
+function Read-Json($path) {
+  if (-not [IO.File]::Exists($path)) { return $null }
+  return [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) | ConvertFrom-Json
+}
+
+function Save-Estado {
+  [IO.Directory]::CreateDirectory($Dados) | Out-Null
+  [IO.File]::WriteAllText($ArqEstado, (ConvertTo-Json $script:Estado -Depth 5), $Utf8)
+}
+
+function Show-Aviso($texto) {
+  if ($Resposta -or $Captura) { Write-Output $texto; return }
+  Add-Type -AssemblyName System.Windows.Forms
+  [Windows.Forms.MessageBox]::Show($texto, 'Atualizador do bot') | Out-Null
+}
+
+function Get-Numero($versao) { return [version]$versao }
+
+function Get-Digest([byte[]]$bytes, $caminho) {
+  if ($Texto -contains [IO.Path]::GetExtension($caminho).ToLower()) {
+    $bytes = $Latin.GetBytes($Latin.GetString($bytes).Replace("`r`n", "`n"))
+  }
+  $sha = [Security.Cryptography.SHA256]::Create()
+  return ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '').ToLower()
+}
+
+# caminho do manifesto -> caminho real; recusa tudo que saia da pasta ou toque em dados pessoais
+function Get-Destino($caminho) {
+  if (-not $caminho -or $caminho.Contains(':') -or $caminho.StartsWith('/') -or $caminho.StartsWith('\')) {
+    throw "caminho invalido no manifesto: $caminho"
+  }
+  $full = [IO.Path]::GetFullPath((Join-Path $PastaBot $caminho.Replace('/', '\')))
+  if (-not $full.StartsWith($PastaBot + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw "caminho fora da pasta do bot: $caminho"
+  }
+  $primeiro = $full.Substring($PastaBot.Length + 1).Split('\')[0].ToLower()
+  if (@('storage', 'vbot_configs', 'atualizador', 'verificar atualizacoes.bat') -contains $primeiro) {
+    throw "o manifesto tentou alterar dados protegidos: $caminho"
+  }
+  return $full
+}
+
+function Get-Remoto($relativo) {
+  if ($Origem -match '^https://') {
+    $url = $Origem.TrimEnd('/') + '/' + (($relativo.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/')
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $pedido = [Net.HttpWebRequest]::Create($url)
+    $pedido.Timeout = 8000
+    $pedido.UserAgent = 'atualizador-bot'
+    $resp = $pedido.GetResponse()
+    try {
+      $memoria = New-Object IO.MemoryStream
+      $resp.GetResponseStream().CopyTo($memoria)
+      return , $memoria.ToArray()
+    } finally { $resp.Close() }
+  }
+  if ($Origem -match '^\w+://') { throw 'a origem precisa ser https ou uma pasta local' }
+  return , [IO.File]::ReadAllBytes((Join-Path $Origem $relativo.Replace('/', '\')))
+}
+
+# troca este proprio script quando o publicado for diferente; qualquer falha mantem o atual
+function Update-Atualizador($manifesto) {
+  $novo = $manifesto.atualizador
+  $eu = [IO.Path]::GetFullPath((Join-Path $Dados 'atualizador.ps1'))
+  if (-not $novo -or $PSCommandPath -ne $eu) { return $false }
+  if ((Get-Digest ([IO.File]::ReadAllBytes($eu)) $eu) -eq $novo.hash) { return $false }
+  try {
+    $bytes = Get-Remoto 'atualizador/atualizador.ps1'
+    if ((Get-Digest $bytes $eu) -ne $novo.hash) { return $false }
+    $erros = $null
+    $codigo = [Text.Encoding]::UTF8.GetString($bytes).TrimStart([char]0xFEFF)
+    [void][Management.Automation.Language.Parser]::ParseInput($codigo, [ref]$null, [ref]$erros)
+    if ($erros.Count) { return $false }
+    [IO.File]::Copy($eu, "$eu.anterior", $true)
+    [IO.File]::WriteAllBytes($eu, $bytes)
+    return $true
+  } catch { return $false }
+}
+
+# o que muda para ESTA pasta
+function Get-Plano($manifesto) {
+  $itens = @()
+  foreach ($a in $manifesto.arquivos) {
+    $destino = Get-Destino $a.caminho
+    if ([IO.File]::Exists($destino)) {
+      $local = Get-Digest ([IO.File]::ReadAllBytes($destino)) $a.caminho
+      if ($local -eq $a.hash) { continue }
+      if (@($a.anteriores) -contains $local) {
+        $itens += [pscustomobject]@{ acao = 'atualizar'; caminho = $a.caminho; hash = $a.hash; opcional = $false; marcado = $true; texto = '' }
+      } else {
+        $itens += [pscustomobject]@{ acao = 'substituir'; caminho = $a.caminho; hash = $a.hash; opcional = $true; marcado = $false
+          texto = "$($a.caminho): este arquivo foi alterado no seu bot. Substituir?" }
+      }
+    } else {
+      if ((Get-Numero $a.desde) -le (Get-Numero $script:Estado.versao)) { continue }   # a pessoa apagou
+      if (@($script:Estado.recusados) -contains $a.caminho) { continue }
+      $pergunta = $a.tipo -ne 'essencial'
+      $descricao = if ($a.descricao) { $a.descricao } else { 'arquivo novo' }
+      $itens += [pscustomobject]@{ acao = 'instalar'; caminho = $a.caminho; hash = $a.hash; opcional = $pergunta
+        marcado = ($a.tipo -ne 'personagem'); texto = "Novo - $($a.caminho): $descricao" }
+    }
+  }
+  foreach ($r in $manifesto.removidos) {
+    $destino = Get-Destino $r.caminho
+    if ([IO.File]::Exists($destino) -and @($r.anteriores) -contains (Get-Digest ([IO.File]::ReadAllBytes($destino)) $r.caminho)) {
+      $itens += [pscustomobject]@{ acao = 'remover'; caminho = $r.caminho; hash = ''; opcional = $false; marcado = $true; texto = '' }
+    }
+  }
+  return $itens
+}
+
+function Install-Plano($manifesto, $itens) {
+  $escolhidos = @($itens | Where-Object { $_.marcado })
+  # baixa e confere tudo antes de mexer em qualquer arquivo
+  $baixados = @{}
+  foreach ($i in $escolhidos) {
+    if ($i.acao -eq 'remover') { continue }
+    $bytes = Get-Remoto ('arquivos/' + $i.caminho)
+    if ((Get-Digest $bytes $i.caminho) -ne $i.hash) { throw "download incompleto ou diferente: $($i.caminho)" }
+    $baixados[$i.caminho] = $bytes
+  }
+  $copia = Join-Path $Dados ('backup\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+  [IO.Directory]::CreateDirectory($copia) | Out-Null
+  $criados = @(); $guardados = @()
+  try {
+    foreach ($i in $escolhidos) {
+      $destino = Get-Destino $i.caminho
+      if ([IO.File]::Exists($destino)) {
+        $reserva = Join-Path $copia $i.caminho.Replace('/', '\')
+        [IO.Directory]::CreateDirectory((Split-Path -Parent $reserva)) | Out-Null
+        [IO.File]::Copy($destino, $reserva, $true)
+        $guardados += $i.caminho
+      } else { $criados += $i.caminho }
+      if ($i.acao -eq 'remover') { [IO.File]::Delete($destino); continue }
+      [IO.Directory]::CreateDirectory((Split-Path -Parent $destino)) | Out-Null
+      [IO.File]::WriteAllBytes($destino, $baixados[$i.caminho])
+    }
+  } catch {
+    Restore-Copia $copia $guardados $criados
+    throw
+  }
+  $recusados = @($script:Estado.recusados) + @($itens | Where-Object { -not $_.marcado -and $_.acao -eq 'instalar' } | ForEach-Object { $_.caminho })
+  $script:Estado.desfazer = [pscustomobject]@{ copia = $copia; guardados = @($guardados); criados = @($criados)
+    versao = $script:Estado.versao; recusados = @($script:Estado.recusados) }
+  $script:Estado.recusados = @($recusados | Select-Object -Unique)
+  $script:Estado.versao = $manifesto.versao
+  $script:Estado.lembrarApos = ''
+  Save-Estado
+  return $escolhidos.Count
+}
+
+function Restore-Copia($copia, $guardados, $criados) {
+  foreach ($c in @($criados)) {
+    $destino = Get-Destino $c
+    if ([IO.File]::Exists($destino)) { [IO.File]::Delete($destino) }
+  }
+  foreach ($c in @($guardados)) {
+    [IO.File]::Copy((Join-Path $copia $c.Replace('/', '\')), (Get-Destino $c), $true)
+  }
+}
+
+function Undo-Ultima {
+  $d = $script:Estado.desfazer
+  if (-not $d) { Show-Aviso 'Não há atualização para desfazer.'; return }
+  Restore-Copia $d.copia $d.guardados $d.criados
+  $script:Estado.versao = $d.versao
+  $script:Estado.recusados = @($d.recusados)
+  $script:Estado.desfazer = $null
+  Save-Estado
+  Show-Aviso "Voltei para a versão $($d.versao). Recarregue o bot no jogo."
+}
+
+function New-Janela($manifesto, $itens) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  [Windows.Forms.Application]::EnableVisualStyles()
+  $f = New-Object Windows.Forms.Form
+  $f.Text = 'Atualização do bot'
+  $f.ClientSize = New-Object Drawing.Size(520, 430)
+  $f.FormBorderStyle = 'FixedDialog'
+  $f.MaximizeBox = $false
+  $f.StartPosition = 'CenterScreen'
+  $f.TopMost = $true
+  $f.Font = New-Object Drawing.Font('Segoe UI', 9)
+
+  $titulo = New-Object Windows.Forms.Label
+  $titulo.Text = "Versão $($manifesto.versao) disponível (a sua é a $($script:Estado.versao))`r`nBot: $(Split-Path -Leaf $PastaBot)"
+  $titulo.SetBounds(14, 10, 492, 36)
+  $f.Controls.Add($titulo)
+
+  $linhas = @($manifesto.notas | ForEach-Object { "- $_" })
+  $fixos = @($itens | Where-Object { -not $_.opcional })
+  if ($fixos.Count) {
+    $linhas += ''
+    $linhas += 'Arquivos que serão alterados:'
+    $nomes = @{ atualizar = 'atualizar'; instalar = 'novo'; remover = 'remover' }
+    $linhas += $fixos | ForEach-Object { "  $($nomes[$_.acao]): $($_.caminho)" }
+  }
+  $notas = New-Object Windows.Forms.TextBox
+  $notas.Multiline = $true; $notas.ReadOnly = $true; $notas.ScrollBars = 'Vertical'
+  $notas.Text = $linhas -join "`r`n"
+  $notas.SetBounds(14, 52, 492, 180)
+  $notas.TabStop = $false
+  $f.Controls.Add($notas)
+
+  $opcionais = @($itens | Where-Object { $_.opcional })
+  $rotulo = New-Object Windows.Forms.Label
+  $rotulo.Text = if ($opcionais.Count) { 'Marque o que você também quer:' } else { 'Seus arquivos apagados e configurações não serão alterados.' }
+  $rotulo.SetBounds(14, 240, 492, 18)
+  $f.Controls.Add($rotulo)
+
+  $lista = New-Object Windows.Forms.CheckedListBox
+  $lista.CheckOnClick = $true
+  $lista.HorizontalScrollbar = $true
+  $lista.SetBounds(14, 262, 492, 110)
+  foreach ($o in $opcionais) { [void]$lista.Items.Add($o.texto, $o.marcado) }
+  $lista.Visible = [bool]$opcionais.Count
+  $f.Controls.Add($lista)
+
+  # aberta pela pessoa: so atualizar ou nao. Os adiamentos so fazem sentido na chamada automatica.
+  $botoes = if ($Automatico) {
+    @(@('Atualizar agora', 'Yes', 150), @('Lembrar mais tarde', 'Retry', 150), @('Não perguntar novamente', 'Ignore', 172))
+  } else {
+    @(@('Atualizar agora', 'Yes', 150), @('Agora não', 'Cancel', 150))
+  }
+  $x = 14
+  foreach ($b in $botoes) {
+    $botao = New-Object Windows.Forms.Button
+    $botao.Text = $b[0]; $botao.DialogResult = $b[1]
+    $botao.SetBounds($x, 386, $b[2], 32)
+    $f.Controls.Add($botao)
+    $x += $b[2] + 10
+  }
+  return @{ form = $f; lista = $lista; opcionais = $opcionais }
+}
+
+# ------------------------------------------------------------------
+try {
+  $config = Read-Json $ArqConfig
+  if (-not $Origem -and $config) { $Origem = $config.origem }
+  $lido = Read-Json $ArqEstado
+  # sem estado: pasta montada antes de existir o atualizador (versao 0.9.0)
+  $script:Estado = [pscustomobject]@{ versao = '0.9.0'; recusados = @(); naoPerguntar = $false; lembrarApos = ''; desfazer = $null }
+  if ($lido) {
+    foreach ($p in $lido.PSObject.Properties) { $script:Estado.($p.Name) = $p.Value }
+  }
+
+  if ($Resposta -eq 'desfazer') { Undo-Ultima; exit 0 }
+  if ($Automatico) {
+    if ($script:Estado.naoPerguntar) { exit 0 }
+    if ($script:Estado.lembrarApos -and [datetime]$script:Estado.lembrarApos -gt (Get-Date)) { exit 0 }
+  }
+  if (-not [IO.File]::Exists((Join-Path $PastaBot '_Loader-Estrutura.lua'))) { throw "esta nao parece uma pasta do bot: $PastaBot" }
+  if (-not $Origem) { throw 'origem das atualizacoes nao configurada (atualizador\config.json)' }
+
+  $manifesto = [Text.Encoding]::UTF8.GetString((Get-Remoto 'manifest.json')).TrimStart([char]0xFEFF) | ConvertFrom-Json
+
+  if (-not $SemAutoAtualizar -and -not $Captura -and (Update-Atualizador $manifesto)) {
+    $PSBoundParameters['SemAutoAtualizar'] = $true
+    & $PSCommandPath @PSBoundParameters
+    exit $LASTEXITCODE
+  }
+
+  if ((Get-Numero $manifesto.versao) -le (Get-Numero $script:Estado.versao)) {
+    if ($Automatico) { exit 0 }
+    if ($Resposta -or $Captura -or -not $script:Estado.desfazer) {
+      Show-Aviso "Seu bot já está na versão mais recente ($($script:Estado.versao))."
+      exit 0
+    }
+    Add-Type -AssemblyName System.Windows.Forms
+    $r = [Windows.Forms.MessageBox]::Show("Seu bot já está na versão mais recente ($($script:Estado.versao)).`r`n`r`nQuer DESFAZER a última atualização?",
+      'Atualizador do bot', 'YesNo', 'Question', 'Button2')
+    if ($r -eq 'Yes') { Undo-Ultima }
+    exit 0
+  }
+
+  $itens = @(Get-Plano $manifesto)
+  if (-not $itens.Count) {   # nada desta versao se aplica a esta pasta
+    $script:Estado.versao = $manifesto.versao
+    Save-Estado
+    if (-not $Automatico) { Show-Aviso "Nada a mudar no seu bot. Versão $($manifesto.versao) registrada." }
+    exit 0
+  }
+
+  if ($Resposta) {
+    $sim = $Marcar.Split(';'); $nao = $Desmarcar.Split(';')
+    foreach ($i in $itens) {
+      if ($sim -contains $i.caminho) { $i.marcado = $true }
+      if ($nao -contains $i.caminho) { $i.marcado = $false }
+    }
+    $escolha = $Resposta
+    $itens | ForEach-Object { Write-Output ("plano: {0} | {1} | opcional={2} marcado={3}" -f $_.acao, $_.caminho, $_.opcional, $_.marcado) }
+  } else {
+    $janela = New-Janela $manifesto $itens
+    if ($Captura) {
+      $janela.form.Show()
+      [Windows.Forms.Application]::DoEvents()
+      $imagem = New-Object Drawing.Bitmap($janela.form.Width, $janela.form.Height)
+      $janela.form.DrawToBitmap($imagem, (New-Object Drawing.Rectangle(0, 0, $imagem.Width, $imagem.Height)))
+      $imagem.Save($Captura)
+      $janela.form.Close()
+      exit 0
+    }
+    $r = $janela.form.ShowDialog()
+    $escolha = switch ("$r") { 'Yes' { 'agora' } 'Ignore' { 'nunca' } default { 'depois' } }
+    for ($n = 0; $n -lt $janela.opcionais.Count; $n++) { $janela.opcionais[$n].marcado = $janela.lista.GetItemChecked($n) }
+  }
+
+  switch ($escolha) {
+    'agora' {
+      $total = Install-Plano $manifesto $itens
+      Show-Aviso "Bot atualizado para a versão $($manifesto.versao) ($total arquivos). Recarregue o bot no jogo."
+    }
+    'nunca' {
+      $script:Estado.naoPerguntar = $true
+      Save-Estado
+      Show-Aviso "Não vou perguntar mais. Para atualizar, abra 'Verificar Atualizacoes' na pasta do bot."
+    }
+    default {
+      if (-not $Automatico) { break }
+      $script:Estado.lembrarApos = (Get-Date).AddHours(20).ToString('s')
+      Save-Estado
+    }
+  }
+  exit 0
+} catch {
+  if ($Automatico) { exit 0 }   # sem internet ou erro: nunca atrapalha quem so quer jogar
+  Show-Aviso "Não foi possível verificar ou atualizar.`r`n$($_.Exception.Message)"
+  exit 1
+}
