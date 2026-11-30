@@ -1,0 +1,92 @@
+PlayerLabel < UIWidget
+  background-color: alpha
+  text-offset: 3 1
+  focusable: true
+  height: 16
+  font: verdana-11px-rounded
+  text-align: left
+
+  $focus:
+    background-color: #00000055
+
+  Button
+    id: remove
+    !text: tr('X')
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 14
+    height: 14
+    margin-right: 15
+    text-align: center
+    text-offset: 0 1
+    tooltip: Remove profile from the list.
+
+tPanel < Panel
+  margin: 3
+  padding: 3
+
+  TextList
+    id: list
+    height: 200
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    vertical-scrollbar: listScrollBar
+
+  VerticalScrollBar
+    id: listScrollBar
+    anchors.top: list.top
+    anchors.bottom: list.bottom
+    anchors.right: list.right
+    step: 14
+    pixels-scroll: true
+
+  TextEdit
+    id: name
+    anchors.top: list.bottom
+    margin-top: 3
+    anchors.left: parent.left
+    anchors.right: parent.right
+
+  Button
+    id: add
+    text: Add Player
+    anchors.top: prev.bottom
+    margin-top: 3
+    anchors.left: parent.left
+    anchors.right: parent.right
+    font: verdana-11px-rounded
+
+PlayerListWindow < MainWindow
+  !text: tr('Player List')
+  size: 210 365
+  @onEscape: self:hide()
+  font: sans-bold-16px
+  TabBar
+    id: tmpTabBar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    width: 180
+  FlatPanel
+    id: tmpTabContent
+    anchors.top: tmpTabBar.bottom
+    anchors.left: parent.left
+    width: 180
+    anchors.bottom: separator.top
+    margin-bottom: 1
+  HorizontalSeparator
+    id: separator
+    anchors.right: parent.right
+    anchors.left: parent.left
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+  Button
+    id: closeButton
+    !text: tr('Close')
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 15
+    @onClick: self:getParent():hide()
+    size: 76 26
+    margin-right: 0
+

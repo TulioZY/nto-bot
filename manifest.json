@@ -1,0 +1,996 @@
+{
+ "versao": "1.0.0",
+ "notas": [
+  "Manual Keys com prioridade sobre os jutsus",
+  "bijuu yaiba funciona em todas as bijuus",
+  "Dash com kunai agora em arquivo separado (Tobirama e Minato)",
+  "Stack Shift pausa o combo e ganhou botão de ligar e desligar",
+  "Dungeons: caminho novo entre Gaara e Kimimaro",
+  "Sagas e alvos atualizados"
+ ],
+ "arquivos": [
+  {
+   "caminho": "C_Loader 2.0.lua",
+   "hash": "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "66063aecb684fb723b3fc0dff4609db3259c95c74adc4ad2c2cc41a1cd6ac074"
+   ]
+  },
+  {
+   "caminho": "Combo Lab.lua",
+   "hash": "34472756227d484820d11120f166d254dfe5ef5b9471e97f3a1b711c125cae4f",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Contador de Invi.lua",
+   "hash": "e154e9bb6f51894b53a38fa83e1d529c09316b28f068d17a45780ae0e8e8c451",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Contador de Trap.lua",
+   "hash": "0687828fa5ec2b9234fbed3c201558de82c7c437c23ae57b1077a695e6e8c27e",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Counter Spell.lua",
+   "hash": "3eadb91af6478b5ab20e3696374ff2a07d9a22ae824f493e4c1d84e40b9dc90f",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Face Target.lua",
+   "hash": "29c35de884d7a7530410017f327b5f609ad3dc5ec9794463c8331ca470570b07",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "HP.lua",
+   "hash": "d5ca5f11fc879f768d136b43ff5f77eb3c16ded39388688935f9ea9e428d155b",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Kunai Tobirama-Minato.lua",
+   "hash": "65658ff51ed6a07417b4070b120e55a933388f883931e9efe72f1a540d9818e0",
+   "desde": "1.0.0",
+   "tipo": "personagem",
+   "descricao": "dash com kunai (só Tobirama e Minato)",
+   "anteriores": []
+  },
+  {
+   "caminho": "Macros.lua",
+   "hash": "2986dddbc58838e1979bb1959ee4d981cdf08eb56b7332aaf4c7c58d6b78b61d",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "PkTime.lua",
+   "hash": "14886da8510fdebb943e7cd969dcefa18e5d77ed6d3110dbfd87e01a001eca44",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Sense.lua",
+   "hash": "cc435e3e59d092fc4965019c2c04470958c022d59410c62b2c8391d9ce016f97",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Stack Mundo.lua",
+   "hash": "650c8b66ee1cccf9f9ab02452f07956540aa928fdf1dd4bae79b4c2c0cd45237",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Stack Nuibari.lua",
+   "hash": "721c5850644782b2deb0ddfeab4a87047f2e8ed8568b382e207e5321db3544dc",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Stack Shift.lua",
+   "hash": "11b060d6cc44cfedc59d9041c2a07b94be9267bdb9ebb05a7a099fe76516beb1",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "8492239862bbd1be59bc5d1ad75cb4aa3a5161794ddeef8df26a1f35d810e7a8"
+   ]
+  },
+  {
+   "caminho": "Stack+Reta.lua",
+   "hash": "eeaf44a21c6a0a13a1356a70f4e1af3ae5c21b35658e7b7238345fdf22981a5f",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Sunshin + Mundo.lua",
+   "hash": "c9b0e1db9c3f448424a5b2bf935c08cd88911599951194410123bf31393e8b83",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "TiimeSpell.lua",
+   "hash": "190470e4d8d6d548ae8170a3669419b7f2f077e82bf806833045eede661d921c",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Time Spell Enemys.lua",
+   "hash": "79313a821c2939271fd9ccda568bc1865edeb52794ff9a236ee21ece67dde0cb",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "V8 Sunshin Dash + Mouse.lua",
+   "hash": "e0a0890bf8e5204549a990eb68104a20b4c9e0a4fadaaa21e4c802286d86099e",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "_Loader-Estrutura.lua",
+   "hash": "42851e8acd35a2dfb179674683263403ad0384f10d6732b0738ca7681fa43f93",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "aBugMap.lua",
+   "hash": "5f6eb9497431c65604b9146bc4da55a66468b5afb54db846bf2de29438f1ee41",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "auto jump.lua",
+   "hash": "c029708ba1a1729f727a34a9711f85e4867e5d861bc1eef0cf72a5dd36e1db64",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "8b090887149959395f01bd5d831780cf20276ce2772773ccc6ab941848312f6c"
+   ]
+  },
+  {
+   "caminho": "autoFarm.lua",
+   "hash": "ea90ef4168fb246017d778afd3d49fc719230571b1f7a80dfef7cbd7c5b68114",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "autoHagoromo.lua",
+   "hash": "b9ec1e4f59205ba51752203f2d6fc7a520331f4950bb03c49ebc145b8d9938b2",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "autoHospital.lua",
+   "hash": "d69557f7839d8a9d2cc95edeb3178f66e14379b929ec79af6770f442ebdf9591",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "autoSagas.lua",
+   "hash": "23a13e9d148d4a5c4de41096bf597430a0dc574b4a3cea7d3a36337ed6613e66",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/actions.lua",
+   "hash": "dbfb0c73d50d222855d97da86824acdd16d889b6133906ddff25212090c78ab3",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/bank.lua",
+   "hash": "422ef1e72c6ebb1bfe171abe978d8232074d813fad35b78b6446f4fdc2590187",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/buy_supplies.lua",
+   "hash": "fd1044496832101240ac4668a5eec3a99f308bc3e095c34960c000673ceb4a26",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/cavebot.lua",
+   "hash": "5b2ba56db759d91cd0b1208d2d1262b8616ff06dbcdc21fa32fd79414b5394e0",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/cavebot.otui",
+   "hash": "122c3f02990b2772f6ed7e25b3f0a4b1864830408d38d0c8b248daa116fc1ff0",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/clear_tile.lua",
+   "hash": "469e1bbf7060c06b6ac1a6b3d34a3021364a7c723b674cdb61530306968a52d9",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/config.lua",
+   "hash": "dd8e613cb169c763e2babddde1c57f1f72c49d7424335af2caf2e47113944e74",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/config.otui",
+   "hash": "e7887006efe3f75b36b7f5bc880162a46b401c858d1a3f29fe566e38080365a4",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/d_withdraw.lua",
+   "hash": "873ef4cbe6e8b0927ba0b3e4bf85151ab341d0bd4f3302904617f2ac752c66b6",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/depositor.lua",
+   "hash": "0cb8a10a0e7e3d328d9f42371881c5a0341f5156ce2e3d34bd6e9d55206c3d2b",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/doors.lua",
+   "hash": "0cf94a715e266bef867930f7014e058a799c8de7f02a6e7886305616958e0027",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/editor.lua",
+   "hash": "a43f7ad8146671ef50661c37397367fe19fc444dcd89e0a6564744c8e66d5fb5",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/editor.otui",
+   "hash": "5820d5e675bf2b4fcb0bfd8ccc9f2ef52f83205afea3bc218d6135d0e0c1ceec",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/example_functions.lua",
+   "hash": "9bb76b4008bb3c344a76e52184d5917ec8393e05a9f3f12e0fa421c0cfbe0002",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/extension_template.lua",
+   "hash": "76c2eb50b385acd625bba4660fe1af38390c539a69d94d7206a49c2cc8635063",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/imbuing.lua",
+   "hash": "b25343b88da41f4ed0e4b16e24dfcc4373fa94761afcadfe2f8ec29ce91a96cd",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/inbox_withdraw.lua",
+   "hash": "84ff63ec70d826c620a5181aac79ea086ee3d25402cbb9f04a94b3dfc88102c2",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/lure.lua",
+   "hash": "133af89967b19d8fee9c531780ee573f5803fedeea7084b8877491ca55cacaf8",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/minimap.lua",
+   "hash": "8f6a3fd6a58df43ddbd78b5c212eed1fa46d61a071d13187c808d41872281596",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/pos_check.lua",
+   "hash": "66349fc2655d914210430e945fe273d55b49502a15ef8224d064343c41b7b137",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/recorder.lua",
+   "hash": "e29e0c0fc749eb59382fcdfbd994c7bb3a699160e68861cefa2ad458e646c3ed",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/sell_all.lua",
+   "hash": "03ccc071bcc87a9a4b660346d0d1d0c7b71848f3a452af75ddf6ebc2b867ece5",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/stand_lure.lua",
+   "hash": "9fd37c5c983d695ef89a4bd80f07f9e903ce4efa4489b9d67a7498d1c5dedc73",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/supply_check.lua",
+   "hash": "08361bb73717a82bc55843305761cdddae32a1ccfd9b284b3cd9e3d436537e91",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/tasker.lua",
+   "hash": "cafc1c5c86695464e3877082fd0653015d0b07b20d86adac2e402fbee5a35745",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/travel.lua",
+   "hash": "10dcf067bce9edc932ca458e9365eeb1360e7f350bf4fc6be8d79d691f2b4a80",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/walking.lua",
+   "hash": "1763591e08544ee5394a3d91a8f3396cea5b51c909a363f1c35eb0d63fbb95da",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot/withdraw.lua",
+   "hash": "439a886483dbebbbd95cbd5096e8b8032a87643a2d0583431e814f2664b72eca",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/Dungeons_basicas.cfg",
+   "hash": "ed322dde605c31847cc96338745e34269580bcc98202eb9bba8b334ca2c9ae56",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "7a3cf7689d5dd6a4547aa4a4e521da9e628bdbdcd37011b99822f286781cd675"
+   ]
+  },
+  {
+   "caminho": "cavebot_configs/HOSPITAL_Amegakure.cfg",
+   "hash": "815945eb2f546ecd69e95b0b2641bf965899f14a4b9ff7d653ac0e2cb4a08edc",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/HOSPITAL_Iwagakure.cfg",
+   "hash": "53aa65f287b7daf724206d8b0491d4ecb060eae8799ca9377a49731e56c35932",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/HOSPITAL_Kirigakure.cfg",
+   "hash": "682c6ed47b7be12ae263e8604cd997c8bdf10f4dca41c0f260eeffd2cc7f7f0a",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/HOSPITAL_Kumogakure.cfg",
+   "hash": "4d77b2924e2fafd0bb1e4470bbca8be9886164820516d6bc8181b28fe32ee8c4",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/HOSPITAL_Sunagakure.cfg",
+   "hash": "eef019efb65ebd5ed011f6e9c1c4bd650f1f6deba40501f51e4389f3921110b7",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/Hagoromo.cfg",
+   "hash": "c9a63b20dffcc021b96ed05b93c819db2de1b1f18d47c515f24a932538fa1f8f",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/Sagas_Automaticas.cfg",
+   "hash": "48255822fe69af83475ef9027f75d387c3b727a397016bc07c494ab08777a5ba",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "330bf87ae60b8c5c7933b035c16cf738b326767acc182e2579901e83a10c3628"
+   ]
+  },
+  {
+   "caminho": "combo_lab/applied_combo.lua",
+   "hash": "e428aef2dd5ece1ec90bd6f39720b61ad1eb0ad9085afb1a01c39a4cccf7e482",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/automatic.lua",
+   "hash": "0d3985261e3277eec5cf063f6df8e8e77f64180c7a588c2a01bd033f256457eb",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/calibration.lua",
+   "hash": "91f0e90a8e8a4da128e362887857a751fdb53a0bafb1e0e6dc4b67cc299f3cf4",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/calibration_cache.lua",
+   "hash": "bda27847acd1ab30cb948915704166e0f10a6c2615ff6dff21d069f7d11d4bb3",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/collector.lua",
+   "hash": "cc707e687d7039200bb9ed758bd313c35efd9ed33afe268ffd36f352be791e11",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/combo_bridge.lua",
+   "hash": "8037505494a3879d7d468120e9766f2e2c8b105f773e84ae8428ccc35900ea8d",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/core.lua",
+   "hash": "5f0d1af285e1cbabcbdc75189dfa75e825c400317b24914335fa1c5f690d0939",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/equipment.lua",
+   "hash": "e9afc2039857cf29c0582015a0113cf809df0f0e457d686601f3eba14224bf9c",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/equipment_adapter.lua",
+   "hash": "e4c9c59296d817abf378d7fa8ee45f3e10d23bba01def2766a7426e3a5dda35b",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/equipment_transaction.lua",
+   "hash": "fd6129349cc813d8b204e3b11fb0bfbc04b5ce770ff7f22485932aead56204a5",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/evidence.lua",
+   "hash": "99ab3047e36c94de0366dc5b6040bbcc70e972bf2246c95c2ef85d99c778b69c",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/executor.lua",
+   "hash": "71c39764b43dc9d509e657a5428e2ff3134548e980e45b89c1dd96ce0faf4505",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/integration.lua",
+   "hash": "ae4efc8395be73432cd482e7e35ca864668eaf467f9c7a2f44a8e211fc31b6cc",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/measurements.lua",
+   "hash": "ad1970ea932958bbb4aab3a065e3b659002578667c75f8f6a604b38b71169806",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/persistence.lua",
+   "hash": "4a2f7a623586eba145c506b20ad7ce73b07188d1b22be4fd134a749d7a30a1e9",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/rotation_trials.lua",
+   "hash": "db4949a23918e7a3f98c93cf3f7ca7f95f7c94c33830696c4e5bd3066cf0e487",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/runtime.lua",
+   "hash": "55f439ba126534618fb658696d3baf0e73325889b33d2f65704ec9cdb54721a4",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/session.lua",
+   "hash": "6db6eb397704ddf75ef6f872da2196e4379b741f096698bc2817755c107ba162",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/trials.lua",
+   "hash": "f42236790a6574139b8057c0294c5525bb14ac65edf664a0c9501457818a0a01",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/ui.lua",
+   "hash": "05eaf6f9f5536e9136fb020825d81096f4ca69e663edbde349934deb7b7f96ea",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "combo_lab/workflow.lua",
+   "hash": "89450dd6e6efc602af5196d3bc4f54e31ba7a3fa57154571b96f1d2e3bf5164f",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "extras.otui",
+   "hash": "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/alarms.otui",
+   "hash": "02e7cd47a1ae6817a394bf0fbc21ac5b7b1616204241b78be53a7e42045b2fbf",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/cavebot.lua",
+   "hash": "b3003cd8a5233b51a10b1a47a5229a4add3eae1d468175c4ab33adf6c9c9bfb2",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/configs.lua",
+   "hash": "564ee429398398ad203651612cee593040010b247c9da1ebbfb92016206ae290",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/extras.otui",
+   "hash": "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/main.lua",
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/new_cavebot_lib.lua",
+   "hash": "30d90d3f730210ad6de9313a58284b078891d1c2c801b5868300516d673c303a",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/playerlist.lua",
+   "hash": "2157aad2d6c5c1b1a3f84a66e0897fd660533e0ddc62657da338adbd52a27ad1",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/playerlist.otui",
+   "hash": "0a1cee4144f67f57ea2777c18f1208c146549c823699bf7d5642ab5362cb0085",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/spy_level.lua",
+   "hash": "8a80fd399d478dad066050a5629f5750ce749b7bd48c0720496364d29f70533b",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/spyy_level.lua",
+   "hash": "d3424f9b2761599eafe3114bf9edead0ec71f26e8af2519c37ddb93585f50fde",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "finndev/vlib.lua",
+   "hash": "8c4c8726c74856bf571e820e1584252942bd0a9563037dcf304bf2fb4dbc31b1",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "picker/gray.png",
+   "hash": "0ece2bb1225c9db637b0e646c09bde3656c892d7d7722f86fc110eed86e78128",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "picker/palette.png",
+   "hash": "ec1b645f31cffba2c5d36458e0da5781968241e07d03a09de2c4c2912e6bd2df",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "sense/arrow.png",
+   "hash": "b37b10dbd26de5f2afa8f5ada1eb6144e2c6326e686ca0f4b617030e48aab740",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "sense/arrow_white.png",
+   "hash": "80036a47f3dbf3fdba7e7ee577184f2e5a2c4f84a95bdb67d94d339ff5695676",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/creature.lua",
+   "hash": "876d014da2da03522286d06cb5a23ad0a561178c0f450a17415b733572205afa",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/creature_attack.lua",
+   "hash": "6518a5f82bdea109829d8612450b0e6eded64068a9e7a0476ea58c70bea3d6fe",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/creature_editor.lua",
+   "hash": "d7898fd996d90e0d1be9b011c0ceb74bc6f9a1a94217f28137f74561844046c1",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/creature_editor.otui",
+   "hash": "acaa250c78a26d3b00ba6ba3a5a03c3d1f115399b0cfa418886466cc0d7b2dab",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/creature_priority.lua",
+   "hash": "7719535554d24a4cf430b2ce2bc154efd9689cb859290b7e3fdfbf4941d0c075",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/looting.lua",
+   "hash": "34793429c085fda5132515e974ffefa697a03d403a96c2c97123801b7f01e358",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/looting.otui",
+   "hash": "f4670a5092d21663da029e554db0322295e41ec9f1255fc3e2ee29fd8ead4c4c",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/target.lua",
+   "hash": "25711c7c18ee562dd41560aa82a7a4365544373972ad02d6134bad984fd8d099",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/target.otui",
+   "hash": "88c782ab5a5c4ddce763b2e62ca814a62116cda3888c9a776c95cd88b6fabb94",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot/walking.lua",
+   "hash": "8a59a0ce748162e562caad93f6aac29e3b25087bef3aed0af7241137e2d65a6d",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targetbot_configs/1todos.json",
+   "hash": "77adbbd75d3c2e2d0541a9fed30ce4dd9109b49a046ccec3b0a3decf50245657",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "a0ce287872ea5923199b5379f276183192742db451e6043c117ae931cd72b5c0"
+   ]
+  },
+  {
+   "caminho": "targetbot_configs/Sagas_Target.json",
+   "hash": "428fe303da91809409528e32fe24d28917adef9dfaaa3437c7be1f303a34f8dd",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "targethud.lua",
+   "hash": "38ba5d3e712358a8aa33269c4180a57011ffc5e1be06476e0ebb912bfd7b3367",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "uSpellEntry.otui",
+   "hash": "9b1e83698d4e57ec04c30b18845d6cbef9a0a2bfa3bbf61b6bf19e0f330e1ca3",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "xAntiTrapSummon.lua",
+   "hash": "6fb2a101e7ef27866f555e0ae07c0e2d1b52d3548e357a95d1fe062404510728",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "zAuto Escadas.lua",
+   "hash": "cf59b1508d6a05bd98573cb1166ec5c128b1c7bb722ffd8d7b31fc44c2670e6c",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "29deb170655342c572cc6d091f8ca6949a32bccb1d5712a53200fbe36ca64f5f"
+   ]
+  },
+  {
+   "caminho": "zBunshin.lua",
+   "hash": "fc18780bd4e2a5b170ca675d447ca40c0fe556decd8344827290538e612619de",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_AlertaCavebot.lua",
+   "hash": "22933985be8d323849d5d26d268c42bf2bef4581173589cde591a2849b2338d6",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_ColorPicker.lua",
+   "hash": "c1fa80c8342dd758945849dcb4684a17d93f0872d412c1ae8aaaad1564af9f9b",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_Design.lua",
+   "hash": "0ab164fded29b561b29cb61440734f824771dba1679d0d1f8c728cd335d80934",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_HuntResumo.lua",
+   "hash": "d96cdec5634d939b131412746a0354af591562d546f209474c2a1c923b9d26ab",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_SenseEfeito.lua",
+   "hash": "24a928ccad4725305b84d1afc785b6e5f916846f71b92ecc81f28cbf37ad6f8e",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  }
+ ],
+ "removidos": []
+}
