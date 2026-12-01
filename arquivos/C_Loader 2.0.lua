@@ -456,35 +456,7 @@ onTalk(function(name, level, mode, text, channelId, pos)
   end)
 end)
 
----------------------------------- SENSE ---------------------------
-
-macro(1000, function()
-    if storage.Sense then
-        locatePlayer = getPlayerByName(storage.Sense)
-        if not (locatePlayer and locatePlayer:getPosition().z == player:getPosition().z and getDistanceBetween(pos(), locatePlayer:getPosition()) <= 6) then
-      if keyDown('v') then
-            say('sense "' .. storage.Sense)
-      end
-        end
-    end
-end, mainTab)
-
-
-onTalk(function(name, level, mode, text, channelId, pos)
-    if (player:getName() ~= name) then return; end
-    if string.sub(text, 1, 1):lower() == 'x' then
-        local checkMsg = string.sub(text, 2):trim()
-        if checkMsg == '0' then
-            storage.Sense = false;
-        else
-            storage.Sense = checkMsg;
-        end
-    end
-end)
-
-
-
--- Ponteiro Sense integrado exclusivamente em Sense.lua.
+addSeparator()
 
 -------------------- WASD VIRAR ---------------
 

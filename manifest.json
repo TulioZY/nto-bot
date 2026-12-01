@@ -1,18 +1,20 @@
 {
- "versao": "1.7.3",
+ "versao": "1.8.0",
  "notas": [
-  "TargetBot 1todos: ajustes em Miratsu, Aracnideo e Gedou Dog."
+  "Bunshin novo (xBunshin), com campo para escolher o jutsu; substitui o zBunshin.",
+  "Sense antigo (tecla V) removido do C_Loader; use o Painel de Sense."
  ],
  "arquivos": [
   {
    "caminho": "C_Loader 2.0.lua",
-   "hash": "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708",
+   "hash": "2d0874ebefb51d9de3831fd37dc31a0235a0cb89118bcd40bbb4c274f7c942ee",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "66063aecb684fb723b3fc0dff4609db3259c95c74adc4ad2c2cc41a1cd6ac074",
-    "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7"
+    "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7",
+    "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708"
    ]
   },
   {
@@ -1497,6 +1499,14 @@
    ]
   },
   {
+   "caminho": "xBunshin.lua",
+   "hash": "12950fe1ce67d58cec1adc758419216e7877f78a214ad854e4d22fc9a95c6bca",
+   "desde": "1.8.0",
+   "tipo": "opcional",
+   "descricao": "Bunshin com campo para escolher o jutsu (substitui o zBunshin)",
+   "anteriores": []
+  },
+  {
    "caminho": "zAuto Escadas.lua",
    "hash": "cf59b1508d6a05bd98573cb1166ec5c128b1c7bb722ffd8d7b31fc44c2670e6c",
    "desde": "0.9.0",
@@ -1505,14 +1515,6 @@
    "anteriores": [
     "29deb170655342c572cc6d091f8ca6949a32bccb1d5712a53200fbe36ca64f5f"
    ]
-  },
-  {
-   "caminho": "zBunshin.lua",
-   "hash": "fc18780bd4e2a5b170ca675d447ca40c0fe556decd8344827290538e612619de",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
   },
   {
    "caminho": "zz_AlertaCavebot.lua",
@@ -1589,7 +1591,14 @@
    "anteriores": []
   }
  ],
- "removidos": [],
+ "removidos": [
+  {
+   "caminho": "zBunshin.lua",
+   "anteriores": [
+    "fc18780bd4e2a5b170ca675d447ca40c0fe556decd8344827290538e612619de"
+   ]
+  }
+ ],
  "atualizador": {
   "hash": "1a0cd8d534d1e1e76fed6ed8433fa5055c8d4018d4a8768f58fea4caa9d50f7b"
  }
