@@ -1,10 +1,8 @@
 {
- "versao": "1.6.0",
+ "versao": "1.7.0",
  "notas": [
-  "Cavebot do Black Death refeito (rotas TASK e FARM, hunt nova).",
-  "Botao Looting ON/OFF no TargetBot e loot assim que o mob morre; 10 tentativas por item.",
-  "Combo Lab so carrega ao clicar no botao (bot liga mais rapido).",
-  "Painel do passe continua aberto ao recarregar; item de entrega corrigido: Dual Slayer Eletric."
+  "Novo cavebot de Miratsu (rotas TASK e FARM).",
+  "TargetBot 1todos: mobs novos acrescentados."
  ],
  "arquivos": [
   {
@@ -627,6 +625,14 @@
    "anteriores": []
   },
   {
+   "caminho": "cavebot_configs/FARMMiratsu.cfg",
+   "hash": "558e5796a6db49379d9bd7b532461d643b2a4fcf2b58ef701ef734e50900a56f",
+   "desde": "1.7.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Miratsu",
+   "anteriores": []
+  },
+  {
    "caminho": "cavebot_configs/FARMMummy.cfg",
    "hash": "2246f3b4b3e1cb81692b6cb2bb28c1c5daa6e19bb2e075df9e82d61cfbf2813f",
    "desde": "1.4.0",
@@ -924,6 +930,14 @@
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Kimimaro",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/TASKMiratsu.cfg",
+   "hash": "56e2d5bc032c54c82516667849a70083ffec13ae7a5bf78da65e78d82d886831",
+   "desde": "1.7.0",
+   "tipo": "essencial",
+   "descricao": "rota de task: Miratsu",
    "anteriores": []
   },
   {
@@ -1436,13 +1450,14 @@
   },
   {
    "caminho": "targetbot_configs/1todos.json",
-   "hash": "70640f3197bebdcdc829492fee4fdb797b2b3aa49a6ced3ddd091002be47747e",
+   "hash": "9f96990dc08f65f210ffc353c87022e2d89ba775c2f1a1b553dbaa064213c46b",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "a0ce287872ea5923199b5379f276183192742db451e6043c117ae931cd72b5c0",
-    "77adbbd75d3c2e2d0541a9fed30ce4dd9109b49a046ccec3b0a3decf50245657"
+    "77adbbd75d3c2e2d0541a9fed30ce4dd9109b49a046ccec3b0a3decf50245657",
+    "70640f3197bebdcdc829492fee4fdb797b2b3aa49a6ced3ddd091002be47747e"
    ]
   },
   {

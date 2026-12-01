@@ -5276,6 +5276,36 @@
       "closeLure": false,
       "dynamicLure": false,
       "diamondArrows": false
+    },
+    {
+      "regex": "^zaranin$",
+      "lureMax": 3,
+      "dynamicLureDelay": false,
+      "lureMin": 1,
+      "name": "Zaranin",
+      "lureDelay": 250,
+      "closeLure": false,
+      "closeLureAmount": 3,
+      "rePosition": false,
+      "delayFrom": 2,
+      "dontLoot": false,
+      "lureCount": 1,
+      "maxDistance": 10,
+      "rePositionAmount": 5,
+      "anchorRange": 3,
+      "keepDistanceRange": 1,
+      "diamondArrows": false,
+      "priority": 1,
+      "faceMonster": false,
+      "keepDistance": false,
+      "rpSafe": false,
+      "chase": false,
+      "lureCavebot": false,
+      "lure": false,
+      "dynamicLure": false,
+      "anchor": false,
+      "danger": 1,
+      "avoidAttacks": false
     }
   ]
 }
