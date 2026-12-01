@@ -2084,7 +2084,7 @@
       "regex": "^sasori$",
       "diamondArrows": false,
       "lureCount": 1,
-      "priority": 1,
+      "priority": 10,
       "name": "Sasori",
       "dynamicLureDelay": false,
       "dontLoot": false,

@@ -1,8 +1,7 @@
 {
- "versao": "1.7.0",
+ "versao": "1.7.1",
  "notas": [
-  "Novo cavebot de Miratsu (rotas TASK e FARM).",
-  "TargetBot 1todos: mobs novos acrescentados."
+  "TargetBot 1todos: prioridade do Sasori ajustada."
  ],
  "arquivos": [
   {
@@ -1450,14 +1449,15 @@
   },
   {
    "caminho": "targetbot_configs/1todos.json",
-   "hash": "9f96990dc08f65f210ffc353c87022e2d89ba775c2f1a1b553dbaa064213c46b",
+   "hash": "3d4068cfaea742df2c17f4039f6c21e006a2a1579ddd9037fdbfce6c795ce339",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "a0ce287872ea5923199b5379f276183192742db451e6043c117ae931cd72b5c0",
     "77adbbd75d3c2e2d0541a9fed30ce4dd9109b49a046ccec3b0a3decf50245657",
-    "70640f3197bebdcdc829492fee4fdb797b2b3aa49a6ced3ddd091002be47747e"
+    "70640f3197bebdcdc829492fee4fdb797b2b3aa49a6ced3ddd091002be47747e",
+    "9f96990dc08f65f210ffc353c87022e2d89ba775c2f1a1b553dbaa064213c46b"
    ]
   },
   {
