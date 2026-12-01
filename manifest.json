@@ -1,7 +1,7 @@
 {
- "versao": "1.7.2",
+ "versao": "1.7.3",
  "notas": [
-  "TargetBot 1todos: removidos os mobs repetidos."
+  "TargetBot 1todos: ajustes em Miratsu, Aracnideo e Gedou Dog."
  ],
  "arquivos": [
   {
@@ -1449,7 +1449,7 @@
   },
   {
    "caminho": "targetbot_configs/1todos.json",
-   "hash": "1bd7ad546097cb4babb29d75bf4a62e2dd3e8cb354397ca57af47ac45c4bd937",
+   "hash": "f662cd801e387dd21e460b9789ebeb0255775141ef1cee68996782b841aa30c7",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -1458,7 +1458,8 @@
     "77adbbd75d3c2e2d0541a9fed30ce4dd9109b49a046ccec3b0a3decf50245657",
     "70640f3197bebdcdc829492fee4fdb797b2b3aa49a6ced3ddd091002be47747e",
     "9f96990dc08f65f210ffc353c87022e2d89ba775c2f1a1b553dbaa064213c46b",
-    "3d4068cfaea742df2c17f4039f6c21e006a2a1579ddd9037fdbfce6c795ce339"
+    "3d4068cfaea742df2c17f4039f6c21e006a2a1579ddd9037fdbfce6c795ce339",
+    "1bd7ad546097cb4babb29d75bf4a62e2dd3e8cb354397ca57af47ac45c4bd937"
    ]
   },
   {
