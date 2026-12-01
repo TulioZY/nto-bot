@@ -448,9 +448,9 @@ onTalk(function(name, level, mode, text, channelId, pos)
   if ptinvite then
   if name == player:getName() then return end
     if mode ~= 1 then  return end
-    if string.find(text, "pt") and ptinvite == true then
+    if text:lower():match("^%s*pt%s*$") then   -- so "pt" sozinho
         local friend = getPlayerByName(name)
-        g_game.partyInvite(friend:getId())
+        if friend then g_game.partyInvite(friend:getId()) end
       end
     end
   end)

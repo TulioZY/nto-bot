@@ -1,18 +1,20 @@
 {
- "versao": "1.4.0",
+ "versao": "1.5.0",
  "notas": [
-  "Rotas FARM de todas as tasks.",
-  "IDs dos itens de entrega e uteis no loot do TargetBot."
+  "Painel de Sense: lista de jogadores, favoritos, ordem e comando xNome.",
+  "Abre a bolsa equipada ao logar e Registro de Morte (aba User).",
+  "Convite de party so com a palavra pt sozinha; alarme Low Mana corrigido."
  ],
  "arquivos": [
   {
    "caminho": "C_Loader 2.0.lua",
-   "hash": "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7",
+   "hash": "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "66063aecb684fb723b3fc0dff4609db3259c95c74adc4ad2c2cc41a1cd6ac074"
+    "66063aecb684fb723b3fc0dff4609db3259c95c74adc4ad2c2cc41a1cd6ac074",
+    "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7"
    ]
   },
   {
@@ -102,6 +104,14 @@
    "anteriores": []
   },
   {
+   "caminho": "SensePainel.lua",
+   "hash": "22d58f345a0e17b3c30fd768bd4bac51a9dbf66734aae9c76ee6052b9f01021b",
+   "desde": "1.5.0",
+   "tipo": "essencial",
+   "descricao": "painel de sense: lista, favoritos, ordem e xNome",
+   "anteriores": []
+  },
+  {
    "caminho": "Stack Mundo.lua",
    "hash": "cd7ec0d8b48816ddf51f1b925602f7e82fc17eca9458b119cd5c6878d3078dd5",
    "desde": "0.9.0",
@@ -165,6 +175,22 @@
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Util_1Bolsa.lua",
+   "hash": "0294dd2e9a6b1a91ad2b17ba2531d951eebff54ac339dfc37cffdc5cdc9e66ee",
+   "desde": "1.5.0",
+   "tipo": "essencial",
+   "descricao": "abre a bolsa equipada ao logar",
+   "anteriores": []
+  },
+  {
+   "caminho": "Util_3Morte.lua",
+   "hash": "6370f2620a70f9e315dc4506521c25bba6186fb6eb79c299ecc8c40905427787",
+   "desde": "1.5.0",
+   "tipo": "essencial",
+   "descricao": "registro de morte",
    "anteriores": []
   },
   {
@@ -1199,11 +1225,13 @@
   },
   {
    "caminho": "finndev/cavebot.lua",
-   "hash": "b3003cd8a5233b51a10b1a47a5229a4add3eae1d468175c4ab33adf6c9c9bfb2",
+   "hash": "4ae43407bf9ff994f984e3ba5e210d64f34615c8f08f787fa288df78abc4ef0c",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "b3003cd8a5233b51a10b1a47a5229a4add3eae1d468175c4ab33adf6c9c9bfb2"
+   ]
   },
   {
    "caminho": "finndev/configs.lua",
