@@ -1,9 +1,10 @@
 {
- "versao": "1.5.0",
+ "versao": "1.6.0",
  "notas": [
-  "Painel de Sense: lista de jogadores, favoritos, ordem e comando xNome.",
-  "Abre a bolsa equipada ao logar e Registro de Morte (aba User).",
-  "Convite de party so com a palavra pt sozinha; alarme Low Mana corrigido."
+  "Cavebot do Black Death refeito (rotas TASK e FARM, hunt nova).",
+  "Botao Looting ON/OFF no TargetBot e loot assim que o mob morre; 10 tentativas por item.",
+  "Combo Lab so carrega ao clicar no botao (bot liga mais rapido).",
+  "Painel do passe continua aberto ao recarregar; item de entrega corrigido: Dual Slayer Eletric."
  ],
  "arquivos": [
   {
@@ -19,11 +20,13 @@
   },
   {
    "caminho": "Combo Lab.lua",
-   "hash": "34472756227d484820d11120f166d254dfe5ef5b9471e97f3a1b711c125cae4f",
+   "hash": "bb4feea1fc26e86baec2b0c304d03a604a08a176ed618d1737949f2ae6cba574",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "34472756227d484820d11120f166d254dfe5ef5b9471e97f3a1b711c125cae4f"
+   ]
   },
   {
    "caminho": "Contador de Invi.lua",
@@ -215,6 +218,14 @@
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "aLoot.lua",
+   "hash": "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375",
+   "desde": "1.6.0",
+   "tipo": "essencial",
+   "descricao": "botao Looting ON/OFF e lootear assim que o mob morre",
    "anteriores": []
   },
   {
@@ -519,11 +530,13 @@
   },
   {
    "caminho": "cavebot_configs/FARMBlackDeath.cfg",
-   "hash": "098e050cbaaded2551373036dc1727750de4f60b906019b9bdafc175a1427e75",
+   "hash": "4d2977a42afa17aedc31444badf106297f7055fb3418f56af00075d5abbded03",
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: BlackDeath",
-   "anteriores": []
+   "anteriores": [
+    "098e050cbaaded2551373036dc1727750de4f60b906019b9bdafc175a1427e75"
+   ]
   },
   {
    "caminho": "cavebot_configs/FARMDogFear.cfg",
@@ -817,11 +830,13 @@
   },
   {
    "caminho": "cavebot_configs/TASKBlackDeath.cfg",
-   "hash": "045fb0f8239e779fbb03a6b8b69ffeeef73bb6a3a06ce632d7f8045f5f958b66",
+   "hash": "656c67d6ec613c935f99344369108545ae85a5213f0271d1d8f9b368db2eef57",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: BlackDeath",
-   "anteriores": []
+   "anteriores": [
+    "045fb0f8239e779fbb03a6b8b69ffeeef73bb6a3a06ce632d7f8045f5f958b66"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKDogFear.cfg",
@@ -1379,11 +1394,13 @@
   },
   {
    "caminho": "targetbot/looting.lua",
-   "hash": "34793429c085fda5132515e974ffefa697a03d403a96c2c97123801b7f01e358",
+   "hash": "01486d3ba5127a68ae447e11900b1aa7b05f8cc99e4814083a5345b67c032b1a",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "34793429c085fda5132515e974ffefa697a03d403a96c2c97123801b7f01e358"
+   ]
   },
   {
    "caminho": "targetbot/looting.otui",
@@ -1498,11 +1515,13 @@
   },
   {
    "caminho": "zz_BattlePass_Task.lua",
-   "hash": "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901",
+   "hash": "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "auto task do Battle Pass (abate e entrega)",
-   "anteriores": []
+   "anteriores": [
+    "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901"
+   ]
   },
   {
    "caminho": "zz_ColorPicker.lua",

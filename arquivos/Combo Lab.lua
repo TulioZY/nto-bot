@@ -1,4 +1,4 @@
--- Combo Lab v1.4. Staging entrypoint. Libraries are loaded only inside the first macro tick.
+-- Combo Lab v1.4. Staging entrypoint. Libraries are loaded only when the COMBO LAB button is clicked.
 -- No observer, cast, item movement or active-combo mutation at initialization.
 local app,failed,loaded
 local function initialize()
@@ -285,12 +285,22 @@ MainWindow
   app:mount(setupUI,g_ui.getRootWidget())
   -- Validated RAW history may be read; never auto-arm or cast on construction.
   if app.window.hide then app.window:hide() end
+end
+
+-- O botao nasce no primeiro tick (mesmo lugar de antes); o resto so no clique.
+local hasButton=false
+local function createButton()
   -- Native UI.Button has an established click handler and a real hitbox.
   -- The transparent setupUI Panel from v2.0 could render completely invisible.
   -- Keep an open-only button on the Main tab, not a toggle macro.
   assert(type(UI)=='table' and type(UI.Button)=='function','Combo Lab: UI.Button indisponivel')
   if type(setDefaultTab)=='function' then setDefaultTab('Main') end
   local open=UI.Button('COMBO LAB',function()
+    if failed then return end
+    if not app then   -- primeira abertura: carrega as bibliotecas e monta a janela
+      local ok,err=pcall(initialize)
+      if not ok then failed=true;if warn then warn('Combo Lab nao inicializado: '..tostring(err)) end;return end
+    end
     if app and app.window then app.window:show();app.window:raise();app.window:focus() end
   end)
   assert(open,'Combo Lab: botao de abertura indisponivel')
@@ -309,13 +319,16 @@ MainWindow
   end
   if type(open.setBorderWidth)=='function' then pcall(open.setBorderWidth,open,0) end
 end
+
 if type(macro)=='function' then
   macro(100,function()
     if failed then return end
-    if not app then
-      local ok,err=pcall(initialize)
+    if not hasButton then
+      hasButton=true
+      local ok,err=pcall(createButton)
       if not ok then failed=true;if warn then warn('Combo Lab nao inicializado: '..tostring(err)) end;return end
     end
+    if not app then return end
     local ok,err=pcall(function() app:tick() end)
     if not ok then app:stop();app:notice('Erro seguro: '..tostring(err));failed=true end
   end)

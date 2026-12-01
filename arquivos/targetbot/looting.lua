@@ -228,7 +228,7 @@ TargetBot.Looting.lootContainer = function(lootContainers, container)
       nextContainer = item
     elseif itemsById[item:getId()] or (ui.everyItem:isOn() and not item:isContainer()) then
       item.lootTries = (item.lootTries or 0) + 1
-      if item.lootTries < 5 then -- if can't be looted within 0.5s then skip it
+      if item.lootTries <= 10 then -- 10 tentativas de 0.3s (servidor com lag); depois pula -- if can't be looted within 0.5s then skip it
         return TargetBot.Looting.lootItem(lootContainers, item)
       end
     elseif storage.foodItems and storage.foodItems[1] and lastFoodConsumption + 5000 < now then

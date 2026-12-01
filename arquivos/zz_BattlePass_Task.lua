@@ -32,7 +32,7 @@ local DELIVER = {
   ["anbu armor"] = "Anbu",
   ["kamon eye"] = "kamon",
   ["dual slayer"] = "Gamaguren",
-  ["elite dual slayer"] = "Shinobi Skys",
+  ["dual slayer eletric"] = "Shinobi Skys",
   ["kimimaro tunic"] = "Iranki",
   ["dark leg"] = "Venom Snake",
 }
@@ -931,7 +931,7 @@ UIWindow
   end
   ui.startButton.onClick = function() BPTask.start() update() end
   ui.stopButton.onClick = function() BPTask.stop() update() end
-  ui.closeButton.onClick = function() ui:hide() end
+  ui.closeButton.onClick = function() db.windowOpen = false ui:hide() end
   ui:hide()
   return ui
 end
@@ -942,12 +942,18 @@ if db.windowPos then
   window:breakAnchors()
   window:setPosition(db.windowPos)
 end
+-- reabre se estava aberta (Iniciar recarrega o bot ao preparar a rota)
+if db.windowOpen then
+  window:show()
+  window:raise()
+end
 
 macro(500, function()
   if window and window:isVisible() then db.windowPos = { x = window:getX(), y = window:getY() } end
 end)
 
 UI.Button("Battle Pass Tasks", function()
+  db.windowOpen = true
   refresh()
   window:show()
   window:raise()
