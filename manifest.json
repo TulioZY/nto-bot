@@ -1,8 +1,7 @@
 {
- "versao": "1.9.0",
+ "versao": "1.9.1",
  "notas": [
-  "Loot especifico: botao na aba Target abre janela para lootear so 1 ou 2 IDs.",
-  "Painel Extra Macros com novo visual (coluna unica, sem barra de rolagem, sem o texto Utility)."
+  "Follow Target (Follow Attack/Player) agora no pacote; o Follow Player nao alterna mais com o TargetBot."
  ],
  "arquivos": [
   {
@@ -63,6 +62,14 @@
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "Follow Target.lua",
+   "hash": "bf1620081c216bb81c2ba8fd2633adb2590b70aa1e12611268c4fa7cd7d5a2f9",
+   "desde": "1.9.1",
+   "tipo": "opcional",
+   "descricao": "Follow Attack/Player (o Follow Player cede ao TargetBot e nao alterna mais)",
    "anteriores": []
   },
   {
