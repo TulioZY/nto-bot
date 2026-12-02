@@ -1,10 +1,13 @@
 ﻿# Atualizador do bot. Fica em <pasta do bot>\atualizador\ e so mexe dentro da pasta do bot.
 # Nunca toca em storage\ nem vBot_configs\, e nunca devolve arquivo que a pessoa apagou.
+# Modo Reparar instalacao: confere TODOS os arquivos do pacote (nao so os da versao nova) e restaura o que
+# estiver diferente ou faltando, inclusive rotas e targets. Arquivos que nao estao no pacote nao sao tocados.
 param(
   [switch]$Automatico,        # chamada na abertura: fica quieto se nao houver o que perguntar
   [string]$PastaBot,
   [string]$Origem,            # pasta local ou endereco https com manifest.json e arquivos\
-  [string]$Resposta,          # testes: agora | depois | nunca | desfazer (sem janela)
+  [switch]$Reparar,           # abre direto o reparo da instalacao
+  [string]$Resposta,          # testes: agora | depois | nunca | desfazer | reparar | verificar (sem janela)
   [string]$Marcar = '',       # testes: itens opcionais a marcar, separados por ;
   [string]$Desmarcar = '',    # testes: itens a desmarcar, separados por ;
   [string]$Captura,           # testes: salva a imagem da janela e sai
@@ -131,6 +134,33 @@ function Get-Plano($manifesto) {
   return $itens
 }
 
+# reparo: compara TODOS os arquivos do pacote com a pasta (codigo, rotas, targets)
+function Get-PlanoReparo($manifesto) {
+  $itens = @()
+  foreach ($a in $manifesto.arquivos) {
+    $destino = Get-Destino $a.caminho
+    $dado = $a.caminho -match '^(cavebot_configs|targetbot_configs)/'
+    if ([IO.File]::Exists($destino)) {
+      $local = Get-Digest ([IO.File]::ReadAllBytes($destino)) $a.caminho
+      if ($local -eq $a.hash) { continue }
+      $itens += [pscustomobject]@{ acao = 'reparar'; caminho = $a.caminho; hash = $a.hash; opcional = $dado; marcado = $true
+        texto = "$($a.caminho): diferente do pacote" }
+    } else {
+      if ($a.tipo -eq 'personagem') { continue }
+      if (@($script:Estado.recusados) -contains $a.caminho) { continue }
+      $itens += [pscustomobject]@{ acao = 'instalar'; caminho = $a.caminho; hash = $a.hash
+        opcional = ($dado -or $a.tipo -eq 'opcional'); marcado = $true; texto = "$($a.caminho): faltando" }
+    }
+  }
+  foreach ($r in $manifesto.removidos) {
+    $destino = Get-Destino $r.caminho
+    if ([IO.File]::Exists($destino) -and @($r.anteriores) -contains (Get-Digest ([IO.File]::ReadAllBytes($destino)) $r.caminho)) {
+      $itens += [pscustomobject]@{ acao = 'remover'; caminho = $r.caminho; hash = ''; opcional = $false; marcado = $true; texto = '' }
+    }
+  }
+  return $itens
+}
+
 function Install-Plano($manifesto, $itens) {
   $escolhidos = @($itens | Where-Object { $_.marcado })
   # baixa e confere tudo antes de mexer em qualquer arquivo
@@ -192,7 +222,7 @@ function Undo-Ultima {
   Show-Aviso "Voltei para a versão $($d.versao). Recarregue o bot no jogo."
 }
 
-function New-Janela($manifesto, $itens) {
+function New-Janela($manifesto, $itens, [switch]$Reparo) {
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   [Windows.Forms.Application]::EnableVisualStyles()
   $f = New-Object Windows.Forms.Form
@@ -205,16 +235,21 @@ function New-Janela($manifesto, $itens) {
   $f.Font = New-Object Drawing.Font('Segoe UI', 9)
 
   $titulo = New-Object Windows.Forms.Label
-  $titulo.Text = "Versão $($manifesto.versao) disponível (a sua é a $($script:Estado.versao))`r`nBot: $(Split-Path -Leaf $PastaBot)"
+  $titulo.Text = if ($Reparo) { "Reparar instalação (pacote $($manifesto.versao), o seu é o $($script:Estado.versao))`r`nBot: $(Split-Path -Leaf $PastaBot)" } else {
+    "Versão $($manifesto.versao) disponível (a sua é a $($script:Estado.versao))`r`nBot: $(Split-Path -Leaf $PastaBot)" }
   $titulo.SetBounds(14, 10, 492, 36)
   $f.Controls.Add($titulo)
 
-  $linhas = @($manifesto.notas | ForEach-Object { "- $_" })
+  $linhas = if ($Reparo) {
+    @("- Confere cada arquivo do bot com o pacote e restaura o que estiver diferente ou faltando.",
+      "- Não mexe em storage, configurações, nem em arquivos que não são do pacote.",
+      "- Faz backup antes; dá para desfazer abrindo o atualizador de novo.")
+  } else { @($manifesto.notas | ForEach-Object { "- $_" }) }
   $fixos = @($itens | Where-Object { -not $_.opcional })
   if ($fixos.Count) {
     $linhas += ''
     $linhas += 'Arquivos que serão alterados:'
-    $nomes = @{ atualizar = 'atualizar'; instalar = 'novo'; remover = 'remover' }
+    $nomes = @{ atualizar = 'atualizar'; instalar = 'novo'; remover = 'remover'; reparar = 'restaurar' }
     $linhas += $fixos | ForEach-Object { "  $($nomes[$_.acao]): $($_.caminho)" }
   }
   $notas = New-Object Windows.Forms.TextBox
@@ -226,7 +261,8 @@ function New-Janela($manifesto, $itens) {
 
   $opcionais = @($itens | Where-Object { $_.opcional })
   $rotulo = New-Object Windows.Forms.Label
-  $rotulo.Text = if ($opcionais.Count) { 'Marque o que você também quer:' } else { 'Seus arquivos apagados e configurações não serão alterados.' }
+  $rotulo.Text = if ($Reparo -and $opcionais.Count) { 'Rotas, targets e opcionais (marcados serão restaurados):' }
+    elseif ($opcionais.Count) { 'Marque o que você também quer:' } else { 'Seus arquivos apagados e configurações não serão alterados.' }
   $rotulo.SetBounds(14, 240, 492, 18)
   $f.Controls.Add($rotulo)
 
@@ -239,10 +275,12 @@ function New-Janela($manifesto, $itens) {
   $f.Controls.Add($lista)
 
   # aberta pela pessoa: so atualizar ou nao. Os adiamentos so fazem sentido na chamada automatica.
-  $botoes = if ($Automatico) {
+  $botoes = if ($Reparo) {
+    @(@('Reparar agora', 'Yes', 150), @('Fechar', 'Cancel', 150))
+  } elseif ($Automatico) {
     @(@('Atualizar agora', 'Yes', 150), @('Lembrar mais tarde', 'Retry', 150), @('Não perguntar novamente', 'Ignore', 172))
   } else {
-    @(@('Atualizar agora', 'Yes', 150), @('Agora não', 'Cancel', 150))
+    @(@('Atualizar agora', 'Yes', 150), @('Agora não', 'Cancel', 150), @('Reparar instalação', 'Abort', 150))
   }
   $x = 14
   foreach ($b in $botoes) {
@@ -253,6 +291,64 @@ function New-Janela($manifesto, $itens) {
     $x += $b[2] + 10
   }
   return @{ form = $f; lista = $lista; opcionais = $opcionais }
+}
+
+# pequena janela com botoes: devolve o valor do botao clicado (ou $null)
+function Show-Menu($texto, $botoes) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $f = New-Object Windows.Forms.Form
+  $f.Text = 'Atualizador do bot'
+  $f.ClientSize = New-Object Drawing.Size(500, 130)
+  $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
+  $f.Font = New-Object Drawing.Font('Segoe UI', 9)
+  $rotulo = New-Object Windows.Forms.Label
+  $rotulo.Text = $texto
+  $rotulo.SetBounds(14, 12, 472, 50)
+  $f.Controls.Add($rotulo)
+  $script:escolhaMenu = $null
+  $x = 14
+  foreach ($b in $botoes) {
+    $botao = New-Object Windows.Forms.Button
+    $botao.Text = $b[0]; $botao.Tag = $b[1]
+    $botao.SetBounds($x, 80, 150, 32)
+    $botao.Add_Click({ param($quem, $e) $script:escolhaMenu = $quem.Tag; $quem.FindForm().Close() })
+    $f.Controls.Add($botao)
+    $x += 160
+  }
+  [void]$f.ShowDialog()
+  return $script:escolhaMenu
+}
+
+function Invoke-Reparo($manifesto) {
+  $itens = @(Get-PlanoReparo $manifesto)
+  if (-not $itens.Count) {
+    Show-Aviso "Tudo certo: todos os arquivos do bot conferem com o pacote $($manifesto.versao).`r`nSuas configurações e arquivos pessoais não foram tocados."
+    return
+  }
+  if ($Resposta) {
+    $sim = $Marcar.Split(';'); $nao = $Desmarcar.Split(';')
+    foreach ($i in $itens) {
+      if ($sim -contains $i.caminho) { $i.marcado = $true }
+      if ($nao -contains $i.caminho) { $i.marcado = $false }
+    }
+    $itens | ForEach-Object { Write-Output ("plano: {0} | {1} | opcional={2} marcado={3}" -f $_.acao, $_.caminho, $_.opcional, $_.marcado) }
+    if ($Resposta -eq 'verificar') { return }
+  } else {
+    $janela = New-Janela $manifesto $itens -Reparo
+    if ($Captura) {
+      $janela.form.Show()
+      [Windows.Forms.Application]::DoEvents()
+      $imagem = New-Object Drawing.Bitmap($janela.form.Width, $janela.form.Height)
+      $janela.form.DrawToBitmap($imagem, (New-Object Drawing.Rectangle(0, 0, $imagem.Width, $imagem.Height)))
+      $imagem.Save($Captura)
+      $janela.form.Close()
+      return
+    }
+    if ("$($janela.form.ShowDialog())" -ne 'Yes') { return }
+    for ($n = 0; $n -lt $janela.opcionais.Count; $n++) { $janela.opcionais[$n].marcado = $janela.lista.GetItemChecked($n) }
+  }
+  $total = Install-Plano $manifesto $itens
+  Show-Aviso "Reparo concluído: $total arquivos restaurados (pacote $($manifesto.versao)). Recarregue o bot no jogo.`r`nPara desfazer, abra o atualizador de novo."
 }
 
 # ------------------------------------------------------------------
@@ -282,16 +378,23 @@ try {
     exit $LASTEXITCODE
   }
 
+  if (-not $Automatico -and ($Reparar -or $Resposta -eq 'reparar' -or $Resposta -eq 'verificar')) {
+    Invoke-Reparo $manifesto
+    exit 0
+  }
+
   if ((Get-Numero $manifesto.versao) -le (Get-Numero $script:Estado.versao)) {
     if ($Automatico) { exit 0 }
-    if ($Resposta -or $Captura -or -not $script:Estado.desfazer) {
+    if ($Resposta -or $Captura) {
       Show-Aviso "Seu bot já está na versão mais recente ($($script:Estado.versao))."
       exit 0
     }
-    Add-Type -AssemblyName System.Windows.Forms
-    $r = [Windows.Forms.MessageBox]::Show("Seu bot já está na versão mais recente ($($script:Estado.versao)).`r`n`r`nQuer DESFAZER a última atualização?",
-      'Atualizador do bot', 'YesNo', 'Question', 'Button2')
-    if ($r -eq 'Yes') { Undo-Ultima }
+    $botoes = @(, @('Reparar instalação', 'reparar'))
+    if ($script:Estado.desfazer) { $botoes += , @('Desfazer última atualização', 'desfazer') }
+    $botoes += , @('Fechar', 'fechar')
+    $r = Show-Menu "Seu bot já está na versão mais recente ($($script:Estado.versao)).`r`n`r`nSe algo não funciona, 'Reparar instalação' confere todos os arquivos com o pacote e restaura o que estiver diferente." $botoes
+    if ($r -eq 'reparar') { Invoke-Reparo $manifesto }
+    elseif ($r -eq 'desfazer') { Undo-Ultima }
     exit 0
   }
 
@@ -323,7 +426,7 @@ try {
       exit 0
     }
     $r = $janela.form.ShowDialog()
-    $escolha = switch ("$r") { 'Yes' { 'agora' } 'Ignore' { 'nunca' } default { 'depois' } }
+    $escolha = switch ("$r") { 'Yes' { 'agora' } 'Ignore' { 'nunca' } 'Abort' { 'reparar' } default { 'depois' } }
     for ($n = 0; $n -lt $janela.opcionais.Count; $n++) { $janela.opcionais[$n].marcado = $janela.lista.GetItemChecked($n) }
   }
 
@@ -332,6 +435,7 @@ try {
       $total = Install-Plano $manifesto $itens
       Show-Aviso "Bot atualizado para a versão $($manifesto.versao) ($total arquivos). Recarregue o bot no jogo."
     }
+    'reparar' { Invoke-Reparo $manifesto }
     'nunca' {
       $script:Estado.naoPerguntar = $true
       Save-Estado
