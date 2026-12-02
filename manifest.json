@@ -1,7 +1,7 @@
 {
- "versao": "1.9.1",
+ "versao": "1.9.2",
  "notas": [
-  "Follow Target (Follow Attack/Player) agora no pacote; o Follow Player nao alterna mais com o TargetBot."
+  "Time Spell agora fica atrelado ao bot (arquivo TimeSpell.json na pasta), nao ao nome do personagem."
  ],
  "arquivos": [
   {
@@ -174,11 +174,13 @@
   },
   {
    "caminho": "TiimeSpell.lua",
-   "hash": "190470e4d8d6d548ae8170a3669419b7f2f077e82bf806833045eede661d921c",
+   "hash": "4e6fcbd60d233ed50c885d85837d5a2faa176704075ace908509a6dea466d0e4",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "190470e4d8d6d548ae8170a3669419b7f2f077e82bf806833045eede661d921c"
+   ]
   },
   {
    "caminho": "Time Spell Enemys.lua",

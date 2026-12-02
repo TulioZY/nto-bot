@@ -203,18 +203,22 @@ TimeSpellConfig = {
 
 local spellsWidgets = {};
 
-local timeSpellFile = "/bot/" .. configName .. "/"  .. name() .. "_TimeSpell.json";
+-- A lista fica atrelada ao BOT (pasta), nao ao personagem: todos os personagens deste bot usam o mesmo arquivo.
+local timeSpellFile = "/bot/" .. configName .. "/TimeSpell.json";
+-- arquivo antigo (um por personagem): so e lido enquanto o novo ainda nao existe
+local legacyTimeSpellFile = "/bot/" .. configName .. "/" .. name() .. "_TimeSpell.json";
+local loadFile = g_resources.fileExists(timeSpellFile) and timeSpellFile or legacyTimeSpellFile;
 local MainPanel = windowUI.MainPanel;
 
 local editActiveTime = nil;
 local editTotalTime = nil;
 
-if g_resources.fileExists(timeSpellFile) then
+if g_resources.fileExists(loadFile) then
     local status, result = pcall(function() 
-      return json.decode(g_resources.readFileContents(timeSpellFile)) 
+      return json.decode(g_resources.readFileContents(loadFile)) 
     end)
     if not status then
-      return onError("Error loading file (" .. timeSpellFile .. "). To fix the problem, delete TimeSpell.json. Details:" .. result)
+      return onError("Error loading file (" .. loadFile .. "). To fix the problem, delete TimeSpell.json. Details:" .. result)
     end
     TimeSpellConfig = result
     if (type(TimeSpellConfig.spells) ~= 'table') then
@@ -247,6 +251,8 @@ function timeSpellConfigSave()
     g_resources.writeFileContents(timeSpellFile, result);
 end
 
+-- migra o arquivo antigo para o arquivo do bot na primeira carga
+if loadFile ~= timeSpellFile and g_resources.fileExists(loadFile) then timeSpellConfigSave(); end
 ui.title:setOn(TimeSpellConfig.enabled);
 ui.title.onClick = function(widget)
     TimeSpellConfig.enabled = not TimeSpellConfig.enabled;
