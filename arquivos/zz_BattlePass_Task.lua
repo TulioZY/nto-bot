@@ -281,6 +281,7 @@ end
 
 local function where(profile)
   local pos = player:getPosition()
+  if not pos then return "?" end
   if near(pos, TOWN, 12) then return "town" end
   if near(pos, HOSPITAL, 20) then return "hospital" end
   local area = profile and routeArea(profile)
@@ -606,6 +607,32 @@ function BPRoute.finish(name)
   return true
 end
 
+-- Qualquer waypoint (goto) da rota inteira conta como local conhecido: ida, cave, volta, hospital,
+-- Kamui, descanso... Retoma a rota a partir do waypoint mais proximo, no mesmo andar.
+local RESUME_RANGE = 20
+
+local function resumeAtNearest(pos)
+  local list = CaveBot.actionList
+  local children = list and list:getChildren() or {}
+  local best, bestDistance = nil, RESUME_RANGE + 1
+  for index, child in ipairs(children) do
+    if child.action == "goto" then
+      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      if x and tonumber(z) == pos.z then
+        local distance = math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y))
+        if distance < bestDistance then best, bestDistance = index, distance end
+      end
+    end
+  end
+  if not best or not children[best - 1] then return false end
+  -- o CaveBot avanca uma linha depois desta acao: foca a anterior para executar esse waypoint em seguida
+  list:focusChild(children[best - 1])
+  return true
+end
+
+-- Ao reiniciar o bot a posicao ou o perfil podem demorar a carregar: so desliga depois de START_WAIT.
+local startWait, START_WAIT = nil, 10000
+
 function BPRoute.start(name)
   travelTries = {}
   local status = BPTask.status(name)
@@ -614,6 +641,7 @@ function BPRoute.start(name)
     return "retry"
   end
   local place = where(findProfile(name))
+  if place ~= "?" then startWait = nil end
   if place == "kamui" then CaveBot.gotoLabel("Kamui") return true end
   -- na cave sempre entra no loop: o fim da volta decide continuar ou voltar
   if place == "cave" then CaveBot.gotoLabel("hunt") return true end
@@ -623,7 +651,19 @@ function BPRoute.start(name)
     CaveBot.gotoLabel("viagem")
     return true
   end
-  return routeFail("personagem fora dos locais conhecidos da rota.")
+  local at = player:getPosition()
+  if at and resumeAtNearest(at) then
+    startWait = nil
+    return true
+  end
+  startWait = startWait or now
+  if now - startWait < START_WAIT then
+    CaveBot.delay(500)
+    return "retry"
+  end
+  startWait = nil
+  return routeFail("personagem fora dos locais conhecidos da rota" ..
+    (at and (" (" .. at.x .. "," .. at.y .. "," .. at.z .. ")") or "") .. ".")
 end
 
 function BPRoute.beforeTravel(name)

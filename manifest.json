@@ -1,7 +1,8 @@
 {
- "versao": "1.9.2",
+ "versao": "1.9.4",
  "notas": [
-  "Time Spell agora fica atrelado ao bot (arquivo TimeSpell.json na pasta), nao ao nome do personagem."
+  "Rotas FARM e TASK: ao iniciar/reiniciar, qualquer waypoint da rota (ida, cave, volta, hospital, Kamui) conta como local conhecido e a rota continua dali.",
+  "Se o local nao for reconhecido, espera ate 10 s antes de desligar o CaveBot; o aviso mostra a posicao."
  ],
  "arquivos": [
   {
@@ -1552,12 +1553,14 @@
   },
   {
    "caminho": "zz_BattlePass_Task.lua",
-   "hash": "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
+   "hash": "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "auto task do Battle Pass (abate e entrega)",
    "anteriores": [
-    "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901"
+    "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901",
+    "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
+    "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae"
    ]
   },
   {
@@ -1596,11 +1599,14 @@
   },
   {
    "caminho": "zz_RotaFarm.lua",
-   "hash": "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
+   "hash": "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "jumps, escadas, portas e janelas de NPC das rotas de task",
-   "anteriores": []
+   "anteriores": [
+    "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
+    "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181"
+   ]
   },
   {
    "caminho": "zz_SenseEfeito.lua",
