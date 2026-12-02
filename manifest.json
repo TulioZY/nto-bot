@@ -1,8 +1,8 @@
 {
- "versao": "1.8.0",
+ "versao": "1.9.0",
  "notas": [
-  "Bunshin novo (xBunshin), com campo para escolher o jutsu; substitui o zBunshin.",
-  "Sense antigo (tecla V) removido do C_Loader; use o Painel de Sense."
+  "Loot especifico: botao na aba Target abre janela para lootear so 1 ou 2 IDs.",
+  "Painel Extra Macros com novo visual (coluna unica, sem barra de rolagem, sem o texto Utility)."
  ],
  "arquivos": [
   {
@@ -83,11 +83,13 @@
   },
   {
    "caminho": "Macros.lua",
-   "hash": "2986dddbc58838e1979bb1959ee4d981cdf08eb56b7332aaf4c7c58d6b78b61d",
+   "hash": "978f14c411f9c0e0cab1bcb7efa1a1f1ef9933f98a430343eca56267348e9acb",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "2986dddbc58838e1979bb1959ee4d981cdf08eb56b7332aaf4c7c58d6b78b61d"
+   ]
   },
   {
    "caminho": "PkTime.lua",
@@ -221,11 +223,13 @@
   },
   {
    "caminho": "aLoot.lua",
-   "hash": "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375",
+   "hash": "0bd16211353fec63e7e423d98dbe9b97ba6fbb8718bc10f6d43e933895c11350",
    "desde": "1.6.0",
    "tipo": "essencial",
    "descricao": "botao Looting ON/OFF e lootear assim que o mob morre",
-   "anteriores": []
+   "anteriores": [
+    "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375"
+   ]
   },
   {
    "caminho": "auto jump.lua",
@@ -1239,11 +1243,13 @@
   },
   {
    "caminho": "extras.otui",
-   "hash": "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab",
+   "hash": "2902dd5885b5f5172e2cc4d06a76293381e2f958df5c5614dac83b18f03e627d",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab"
+   ]
   },
   {
    "caminho": "finndev/alarms.otui",
@@ -1273,11 +1279,13 @@
   },
   {
    "caminho": "finndev/extras.otui",
-   "hash": "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab",
+   "hash": "2902dd5885b5f5172e2cc4d06a76293381e2f958df5c5614dac83b18f03e627d",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab"
+   ]
   },
   {
    "caminho": "finndev/main.lua",
@@ -1409,12 +1417,13 @@
   },
   {
    "caminho": "targetbot/looting.lua",
-   "hash": "01486d3ba5127a68ae447e11900b1aa7b05f8cc99e4814083a5345b67c032b1a",
+   "hash": "4a9e78de44078e69015d46feaff0666056667e890aa2155008068ae358cf7cc8",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "34793429c085fda5132515e974ffefa697a03d403a96c2c97123801b7f01e358"
+    "34793429c085fda5132515e974ffefa697a03d403a96c2c97123801b7f01e358",
+    "01486d3ba5127a68ae447e11900b1aa7b05f8cc99e4814083a5345b67c032b1a"
    ]
   },
   {
@@ -1552,11 +1561,13 @@
   },
   {
    "caminho": "zz_Design.lua",
-   "hash": "0ab164fded29b561b29cb61440734f824771dba1679d0d1f8c728cd335d80934",
+   "hash": "e54d54dd58a1290ae6ea37dc110c29d975a9c5798f7e4aadb0a5f8be6f9b05f4",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "0ab164fded29b561b29cb61440734f824771dba1679d0d1f8c728cd335d80934"
+   ]
   },
   {
    "caminho": "zz_HuntResumo.lua",

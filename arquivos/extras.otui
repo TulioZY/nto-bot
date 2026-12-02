@@ -1,61 +1,36 @@
 
-ExtrasWindow < MainWindow
-  !text: tr('PANEL MACROS')
-  size: 560 385
-  padding: 28
-  font: sans-bold-16px
+ExtrasWindow < UIWindow
+  size: 300 385
+  background-color: #000000B0
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+
   Label
+    id: header
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.horizontalCenter
-    font: verdana-11px-rounded
-    anchors.top: parent.top
-    text-align: center
-    margin-top: 0
-    text:
-    color: #BEBEBE
-  Label
-    anchors.left: parent.horizontalCenter
     anchors.right: parent.right
-    anchors.top: parent.top
+    margin-top: 10
     text-align: center
-    margin-top: 0
     font: verdana-11px-rounded
-    text:
-    color: #BEBEBE
-  VerticalScrollBar
-    id: contentScroll
-    anchors.top: prev.bottom
-    margin-top: 3
-    anchors.right: parent.right
-    anchors.bottom: separator.top
-    step: 28
-    pixels-scroll: true
-    margin-right: -10
-    margin-top: 13
-    margin-bottom: 16
+    text: ~~ EXTRA MACROS ~~
+    color: #FFFFFF
+
   ScrollablePanel
     id: content
-    anchors.top: prev.top
+    anchors.top: header.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: separator.top
-    vertical-scrollbar: contentScroll
-    margin-bottom: 15
+    margin-top: 10
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 8
     Panel
       id: left
       anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.horizontalCenter
-      margin-top: 5
-      margin-left: 10
-      margin-right: 10
-      layout:
-        type: verticalBox
-        fit-children: true
-    Panel
-      id: right
-      anchors.top: parent.top
-      anchors.left: parent.horizontalCenter
       anchors.right: parent.right
       margin-top: 5
       margin-left: 10
@@ -63,23 +38,21 @@ ExtrasWindow < MainWindow
       layout:
         type: verticalBox
         fit-children: true
-    VerticalSeparator
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.left: parent.horizontalCenter
-      margin-bottom: 0
-      margin-left: 0
+
   HorizontalSeparator
     id: separator
     anchors.right: parent.right
     anchors.left: parent.left
     anchors.bottom: closeButton.top
+    margin-bottom: 6
+    margin-left: 8
+    margin-right: 8
+
   Button
     id: closeButton
-    !text: tr('Close')
-    anchors.right: parent.right
+    text: Fechar
+    font: verdana-11px-rounded
+    anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
-    margin-right: 0
-    size: 76 26
-    margin-bottom: 0
-
+    margin-bottom: 10
+    size: 100 22

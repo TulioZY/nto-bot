@@ -251,7 +251,6 @@ addSeparator()
 
 ------------ MACROS ESQUERDA -------
 
-UI.Label('UTILITY:',leftPanel):setFont('cipsoftFont')
 
 local pillz = UI.Label("~~ Pills ~~",leftPanel)
 pillz:setColor(corText)

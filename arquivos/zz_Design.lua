@@ -538,6 +538,9 @@ shade(contents.botPanel, 0)                    -- aba aberta
 for _, tab in pairs(contents.botTabs and contents.botTabs.tabs or {}) do
   shade(tab.tabPanel, 0)                       -- demais abas
 end
+-- janela Extra Macros (criada no Macros.lua): mesmo tratamento das abas
+local extras = extrasWindow
+if extras then shade(extras, 0) end
 if visited == 0 then warn("[Design] nenhum texto separador encontrado para sombrear.") end
 
 -- fonte e cores do bot em todos os textos das abas. Rotulos e botoes em corText; chaves em
@@ -592,6 +595,7 @@ end
 for _, tab in pairs(contents.botTabs and contents.botTabs.tabs or {}) do
   paintAll(tab.tabPanel, 0)
 end
+if extras then paintAll(extras, 0) end
 applyColors()
 macro(200, applyColors)   -- o cliente repoe a cor ao passar o mouse ou ligar/desligar
 
@@ -636,6 +640,7 @@ for _, tab in pairs(contents.botTabs and contents.botTabs.tabs or {}) do
   local tabName = trim(tab:getText()):lower()
   if tabName ~= "main" then darken(tab.tabPanel, 0, tabName) end
 end
+if extras then darken(extras, 0, "extras") end
 applyDark()
 macro(500, applyDark)
 

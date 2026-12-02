@@ -99,7 +99,7 @@ TargetBot.Looting.getStatus = function()
 end
 
 TargetBot.Looting.process = function(targets, dangerLevel)
-  if (not items[1] and not ui.everyItem:isOn()) or not containers[1] then
+  if (not items[1] and not ui.everyItem:isOn() and not TargetBot.Looting.onlyIds) or not containers[1] then
     status = ""
     return false
   end
@@ -223,10 +223,14 @@ end
 TargetBot.Looting.lootContainer = function(lootContainers, container)
   -- loot items
   local nextContainer = nil
+  -- loot especifico (aLoot.lua): so os IDs escolhidos, ignora a lista e "todos os itens"
+  local only = TargetBot.Looting.onlyIds
   for i, item in ipairs(container:getItems()) do
-    if item:isContainer() and not itemsById[item:getId()] then
+    local wanted
+    if only then wanted = only[item:getId()] else wanted = itemsById[item:getId()] end
+    if item:isContainer() and not wanted then
       nextContainer = item
-    elseif itemsById[item:getId()] or (ui.everyItem:isOn() and not item:isContainer()) then
+    elseif wanted or (not only and ui.everyItem:isOn() and not item:isContainer()) then
       item.lootTries = (item.lootTries or 0) + 1
       if item.lootTries <= 10 then -- 10 tentativas de 0.3s (servidor com lag); depois pula -- if can't be looted within 0.5s then skip it
         return TargetBot.Looting.lootItem(lootContainers, item)

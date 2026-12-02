@@ -82,3 +82,166 @@ TargetBot.isActive = function()
   -- "Looting" so aparece quando ha corpo na fila e da para pegar (sem "No cap" / "No space")
   return #TargetBot.Looting.list > 0 and TargetBot.Looting.getStatus() == "Looting"
 end
+
+
+-- ---------------------------------------------------------------- loot especifico (ate 2 IDs)
+-- Ligado: o looting pega SOMENTE os IDs digitados (ignora a lista de itens e "todos os itens").
+-- Desligado: volta ao looting normal. Os IDs ficam salvos neste personagem.
+storage.lootEsp = storage.lootEsp or {}
+local esp = storage.lootEsp
+
+local accent = corText or "#F072DC"
+local window = setupUI([[
+UIWindow
+  size: 220 190
+  padding: 10
+  background-color: #000000CC
+  draggable: true
+  focusable: true
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ LOOT ESPECIFICO ~~
+    color: ]] .. accent .. [[
+
+
+  Label
+    id: label1
+    anchors.top: header.bottom
+    anchors.left: parent.left
+    margin-top: 12
+    text: ID item 1:
+    font: verdana-11px-rounded
+
+  TextEdit
+    id: edit1
+    anchors.verticalCenter: label1.verticalCenter
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: 80
+
+  Label
+    id: label2
+    anchors.top: label1.bottom
+    anchors.left: parent.left
+    margin-top: 14
+    text: ID item 2:
+    font: verdana-11px-rounded
+
+  TextEdit
+    id: edit2
+    anchors.verticalCenter: label2.verticalCenter
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: 80
+
+  BotSwitch
+    id: onSwitch
+    anchors.top: edit2.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 20
+    text: LOOTAR SO ESSES
+    text-align: center
+    font: verdana-11px-rounded
+    image-source:
+    background-color: #00000066
+    $on:
+      color: ]] .. accent .. [[
+
+    $!on:
+      color: #FFFFFF
+
+  Label
+    id: info
+    anchors.top: onSwitch.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 28
+    text-wrap: true
+    font: verdana-11px-rounded
+    color: #FFFFFF
+
+  Button
+    id: closeButton
+    text: Fechar
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: 80
+]], g_ui.getRootWidget())
+
+window:breakAnchors()
+window:setPosition(esp.pos or { x = 90, y = 130 })
+window:hide()
+
+local espButton = setupUI([[
+BotSwitch
+  height: 20
+  margin-top: 2
+  margin-bottom: 2
+  text-align: center
+  font: verdana-11px-rounded
+]], panel)
+panel:moveChildToIndex(espButton, 7)   -- logo abaixo do botao Looting
+
+local function digits(widget)
+  local text = tostring(widget:getText()):gsub("%s", "")
+  if not text:match("^%d+$") then return nil end
+  local id = tonumber(text)
+  if id < 1 then return nil end
+  return id
+end
+
+-- aplica o estado: define (ou limpa) a lista que o looting.lua consulta
+local function apply()
+  local ids, any = {}, false
+  for _, id in ipairs({ digits(window.edit1) or 0, digits(window.edit2) or 0 }) do
+    if id > 0 then ids[id] = true any = true end
+  end
+  if esp.on and not any then
+    esp.on = false
+    window.info:setText("Digite pelo menos 1 ID")
+  elseif esp.on then
+    window.info:setText("Lootando so os IDs acima")
+  else
+    window.info:setText("Desligado: looting normal")
+  end
+  looting.onlyIds = esp.on and ids or nil
+  window.onSwitch:setOn(esp.on and true or false)
+  espButton:setOn(esp.on and true or false)
+  espButton:setText(esp.on and "Loot especifico: ON" or "Loot especifico: OFF")
+end
+
+window.edit1:setText(esp.id1 or "")
+window.edit2:setText(esp.id2 or "")
+window.edit1:setTooltip("ID do item a lootear (deixe vazio se nao usar)")
+window.edit2:setTooltip("Segundo ID, opcional")
+window.edit1.onTextChange = function(_, text) esp.id1 = text apply() end
+window.edit2.onTextChange = function(_, text) esp.id2 = text apply() end
+window.onSwitch.onClick = function()
+  esp.on = not esp.on
+  apply()
+end
+
+local function fechar()
+  esp.pos = { x = window:getX(), y = window:getY() }
+  window:hide()
+end
+
+window.closeButton.onClick = fechar
+espButton.onClick = function()
+  if window:isVisible() then return fechar() end
+  window:show()
+  window:raise()
+  window:focus()
+end
+apply()
