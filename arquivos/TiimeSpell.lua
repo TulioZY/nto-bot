@@ -76,7 +76,7 @@ MainWindow
       id: activeTimeLabel
       anchors.left: onScreenLabel.left
       anchors.top: onScreen.bottom
-      text: Active Time:
+      text: Active Time (s):
       margin-top: 10
     TextEdit
       id: activeTime
@@ -89,7 +89,7 @@ MainWindow
       id: totalTimeLabel
       anchors.left: activeTimeLabel.left
       anchors.top: activeTime.bottom
-      text: Total Time:
+      text: Total Time (s):
       margin-top: 10
     TextEdit
       id: totalTime
@@ -303,8 +303,8 @@ local refreshSpells = function()
             end
             MainPanel.spellName:setText(spellTable.spell);
             MainPanel.onScreen:setText(spellTable.onScreen);
-            MainPanel.activeTime:setText(spellTable.activeTime);
-            MainPanel.totalTime:setText(spellTable.totalTime);
+            MainPanel.activeTime:setText(spellTable.activeTime / 1000);
+            MainPanel.totalTime:setText(spellTable.totalTime / 1000);
             MainPanel.posX:setText(spellTable.x);
             MainPanel.posY:setText(spellTable.y);
             label:destroy();
@@ -331,8 +331,10 @@ MainPanel.addSpell.onClick = function(widget)
 
     local spellName = MainPanel.spellName:getText():trim():lower();
     local onScreenName = MainPanel.onScreen:getText():trim();
-    local activeTime = tonumber(MainPanel.activeTime:getText()) or 0;
+    -- digitado em segundos (ex.: 25); o arquivo guarda em milissegundos
+    local activeTime = (tonumber(MainPanel.activeTime:getText()) or 0) * 1000;
     local totalTime = tonumber(MainPanel.totalTime:getText());
+    if totalTime then totalTime = totalTime * 1000; end
     local posX = tonumber(MainPanel.posX:getText()) or 0;
     local posY = tonumber(MainPanel.posY:getText()) or 39;
 

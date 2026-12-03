@@ -1,8 +1,7 @@
 {
- "versao": "1.9.4",
+ "versao": "1.9.5",
  "notas": [
-  "Rotas FARM e TASK: ao iniciar/reiniciar, qualquer waypoint da rota (ida, cave, volta, hospital, Kamui) conta como local conhecido e a rota continua dali.",
-  "Se o local nao for reconhecido, espera ate 10 s antes de desligar o CaveBot; o aviso mostra a posicao."
+  "Time Spell: campos Active Time e Total Time agora em segundos (ex.: 25); valores ja salvos continuam validos."
  ],
  "arquivos": [
   {
@@ -175,12 +174,13 @@
   },
   {
    "caminho": "TiimeSpell.lua",
-   "hash": "4e6fcbd60d233ed50c885d85837d5a2faa176704075ace908509a6dea466d0e4",
+   "hash": "0aba8b6607a7fd86bbd3a440e5e634b25cd89b62e5d9afb29fde5762f15e1159",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "190470e4d8d6d548ae8170a3669419b7f2f077e82bf806833045eede661d921c"
+    "190470e4d8d6d548ae8170a3669419b7f2f077e82bf806833045eede661d921c",
+    "4e6fcbd60d233ed50c885d85837d5a2faa176704075ace908509a6dea466d0e4"
    ]
   },
   {
