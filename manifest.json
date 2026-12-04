@@ -1,7 +1,7 @@
 {
- "versao": "1.9.5",
+ "versao": "1.9.6",
  "notas": [
-  "Time Spell: campos Active Time e Total Time agora em segundos (ex.: 25); valores ja salvos continuam validos."
+  "Registro de morte: painel novo (lista de mortes, resumo, quem causou dano, jogadores, linha do tempo, mensagens relevantes), botao Limpar registro; so conta morte real (janela de morte), jutsu de fuga nao registra."
  ],
  "arquivos": [
   {
@@ -201,11 +201,13 @@
   },
   {
    "caminho": "Util_3Morte.lua",
-   "hash": "6370f2620a70f9e315dc4506521c25bba6186fb6eb79c299ecc8c40905427787",
+   "hash": "959d8eaf5568b659ef422402e0890a7bccf34f47617ec9a63f8e56993bcd5217",
    "desde": "1.5.0",
    "tipo": "essencial",
    "descricao": "registro de morte",
-   "anteriores": []
+   "anteriores": [
+    "6370f2620a70f9e315dc4506521c25bba6186fb6eb79c299ecc8c40905427787"
+   ]
   },
   {
    "caminho": "V8 Sunshin Dash + Mouse.lua",
