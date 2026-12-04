@@ -135,6 +135,17 @@ UIWindow
     layout:
       type: verticalBox
       spacing: 2
+
+  Button
+    id: closeX
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -6
+    margin-right: -6
+    size: 16 16
+    color: #FF5555
+    font: verdana-11px-rounded
 ]], g_ui.getRootWidget())
 
 window:breakAnchors()
@@ -325,6 +336,7 @@ local function show(visible)
 end
 
 button.onClick = function() show(not config.visible) end
+window.closeX.onClick = function() show(false) end
 show(config.visible == true)
 
 macro(500, function()

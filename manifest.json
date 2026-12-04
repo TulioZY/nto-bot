@@ -1,7 +1,7 @@
 {
- "versao": "1.9.6",
+ "versao": "1.9.7",
  "notas": [
-  "Registro de morte: painel novo (lista de mortes, resumo, quem causou dano, jogadores, linha do tempo, mensagens relevantes), botao Limpar registro; so conta morte real (janela de morte), jutsu de fuga nao registra."
+  "Painel de Sense: botao X no canto para fechar o painel."
  ],
  "arquivos": [
   {
@@ -116,11 +116,13 @@
   },
   {
    "caminho": "SensePainel.lua",
-   "hash": "22d58f345a0e17b3c30fd768bd4bac51a9dbf66734aae9c76ee6052b9f01021b",
+   "hash": "bede2650283217b6f74c4d4f2eaaed3b7a743bbc926393b3ec85fd61ccfc8832",
    "desde": "1.5.0",
    "tipo": "essencial",
    "descricao": "painel de sense: lista, favoritos, ordem e xNome",
-   "anteriores": []
+   "anteriores": [
+    "22d58f345a0e17b3c30fd768bd4bac51a9dbf66734aae9c76ee6052b9f01021b"
+   ]
   },
   {
    "caminho": "Stack Mundo.lua",
