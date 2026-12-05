@@ -1,9 +1,7 @@
 {
- "versao": "1.10.0",
+ "versao": "1.10.1",
  "notas": [
-  "Paineis novos no estilo do bot: Fugas, Combo (perfis, um jutsu por vez com exhaust do Combo Lab, condicoes), Manual Keys (so com alvo), Buffs (copiar de qualquer bot), Time Spell, Time Spell Enemy e Player List.",
-  "Combo Lab: novo visual, progresso, exhaust por jutsu, historico, copiar relatorio; multi-hit termina com 2,5 s sem hit >= 7000; fala laranja do Lab corrige o Combo; tenta de novo se a confirmacao nao chegar.",
-  "Design do Bot: opacidade do fundo de todos os paineis (Mais ajustes) e visual novo; Efeito Sense com visual novo."
+  "Aba Main: brilho suave ao passar o mouse nos botoes (opcional)."
  ],
  "arquivos": [
   {
@@ -1656,6 +1654,14 @@
    "desde": "1.10.0",
    "tipo": "essencial",
    "descricao": "painel de Manual Keys novo",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_MainHover.lua",
+   "hash": "69239f85d98a415c789d0f35e246317a5a20758fb69dbdfe6a912534e2688173",
+   "desde": "1.10.1",
+   "tipo": "opcional",
+   "descricao": "brilho suave ao passar o mouse nos botoes da aba Main",
    "anteriores": []
   },
   {
