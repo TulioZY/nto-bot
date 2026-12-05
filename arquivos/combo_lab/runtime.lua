@@ -96,6 +96,18 @@ function R.new(a)
   self.active=false;self.selected=false;w:stopTrials(reason or 'user_stop');w:cancel()
   return self:restoreBuffs()
  end
+ -- Antes de um novo ensaio: esquece um ensaio antigo ja encerrado (interrompido/bloqueado) para ele nao atrapalhar o novo.
+ -- Nunca mexe em nada que esteja rodando de verdade.
+ function r:clearStopped()
+  if self.buffWait or self.active then return false end
+  local st=self.automatic and self.automatic:status()
+  if st and (st.armed or st.state=='restoring') then return false end
+  self.buffWaitFailure=nil
+  if st and (st.state=='stopped' or st.state=='blocked') then
+   self.automatic=nil;self.automaticReportCache=nil;self.automaticReportOwner=nil
+  end
+  return true
+ end
  -- Latch prevents stopped/error state falling through to the legacy attack macro.
  function r:nativeTick(native)
   if type(native)=='table' and type(native.allowed)=='function' and type(native.release)=='function' then self.native=native;self.hookSeen=true end
@@ -306,6 +318,7 @@ function R.new(a)
   if type(names)~='table' or #names<1 or #names>12 then return nil,'invalid_names' end
   orangeOverrides=type(orangeOverrides)=='table' and orangeOverrides or {}
   local out,used,seenCast,seenAliases={},{},{},{}
+  local fixes={}
   for index,name in ipairs(names) do
    local requested=norm(name)
    if requested=='' or #requested>200 or requested:find('[\r\n|]') then return nil,'invalid_spell_name' end
@@ -323,10 +336,12 @@ function R.new(a)
     if used[source] then return nil,'duplicate_spell' end
     used[source]=true
     if norm(found.spellCast)=='' or norm(found.orangeSpell)=='' then return nil,'native_spell_incomplete' end
-    if override and norm(override)~=norm(found.orangeSpell) then return nil,'orange_mismatch_native' end
+    -- A fala laranja digitada no Combo Lab vale mais que a do Combo: ela sera corrigida la (fixNativeOranges).
+    local orangeFix=(override and norm(override)~=norm(found.orangeSpell)) and norm(override) or nil
+    if orangeFix then fixes[#fixes+1]={index=source,spellCast=found.spellCast,orange=orangeFix,old=found.orangeSpell} end
     local provisional=type(found.cooldown)~='number' or found.cooldown<=0
     if type(found.distance)~='number' or found.distance<0 then return nil,'native_range_missing' end
-    spell={id='native-'..tostring(source),sourceIndex=source,spellCast=found.spellCast,orangeSpell=found.orangeSpell,aliases=ComboLabPersistence.copyData(found.aliases),distance=found.distance,
+    spell={id='native-'..tostring(source),sourceIndex=source,spellCast=found.spellCast,orangeSpell=orangeFix or found.orangeSpell,aliases=ComboLabPersistence.copyData(found.aliases),distance=found.distance,
      cooldown={kind='configured',unit='ms',valueMs=provisional and 1000 or found.cooldown,provenance={source=provisional and 'provisional_watchdog_only_not_measured' or 'storageProfiles.comboSpells.cooldown',reference=a.scope.config..'/'..found.spellCast}},
      timing={lockMs=100,damageDelayMs=0,provenance={source='explicit exploratory model hypothesis, not measured',reference='oneclick-v1 lock100 delay0'}}}
    else
@@ -353,7 +368,37 @@ function R.new(a)
    end
    out[#out+1]=spell
   end
-  return out
+  return out,nil,fixes
+ end
+ -- Corrige no Combo nativo a fala laranja de um jutsu, com a fala informada no Combo Lab. Guarda copia da configuracao anterior.
+ function r:fixNativeOranges(fixes)
+  if type(a.configurationAdapter)~='function' then return false,'native_config_api_missing' end
+  local okAdapter,ad=pcall(a.configurationAdapter,self)
+  if not okAdapter or type(ad)~='table' then return false,'native_config_api_missing' end
+  local okSafe,safe=pcall(ad.safeToEdit)
+  if not okSafe or safe~=true then return false,'native_config_busy' end
+  local value=ad.readActive()
+  if type(value)~='table' or type(value.comboSpells)~='table' then return false,'native_profile' end
+  local before=ComboLabPersistence.copyData(value)
+  for _,fix in ipairs(fixes) do
+   local row=value.comboSpells[fix.index]
+   if type(row)~='table' or norm(row.spellCast)~=norm(fix.spellCast) then return false,'native_row_changed' end
+   for i,other in ipairs(value.comboSpells) do
+    if i~=fix.index and type(other)=='table' and norm(other.orangeSpell)==fix.orange then return false,'orange_duplicate_native' end
+   end
+   row.orangeSpell=fix.orange
+  end
+  pcall(function()
+   local backupId='orange-fix-'..tostring(a.clock())
+   ad.writeBackup(backupId,ad.encodeJSON({id=backupId,note='orange_fix',before=before}))
+  end)
+  local okWrite,written=pcall(ad.writeActive,value)
+  if not okWrite or written~=true then return false,'native_config_write_failed' end
+  pcall(ad.refreshUI,value)
+  local notes={}
+  for _,fix in ipairs(fixes) do notes[#notes+1]=fix.spellCast..': '..tostring(fix.old)..' -> '..fix.orange end
+  self.orangeFixNote='Fala laranja do Combo corrigida ('..table.concat(notes,'; ')..').'
+  return true
  end
  function r:observeDamageLabel(kind,author,mode,text)
   if not self.labelDiscovery then return end
@@ -412,12 +457,16 @@ function R.new(a)
    if not self.hookSeen or not a.sameScope() then return nil,'native_hook_or_scope_missing' end
    if type(a.pauseBuffs)~='function' or type(a.restoreBuffs)~='function' or
        type(a.buffStatus)~='function' then return nil,'buffs_controls_unavailable' end
-   local catalog,why=self:resolveAutomatic(names,orangeOverrides);if not catalog then return nil,why end
+   local catalog,why,orangeFixes=self:resolveAutomatic(names,orangeOverrides);if not catalog then return nil,why end
    local target,reason=self:trainerTarget();if not target then return nil,reason end
    if not self:rotationEquipment().ready then return nil,'equipment_blocked_empty_hands_manually' end
    if not self.native or type(self.native.release)~='function' then return nil,'native_hook_missing' end
    local offOk,off=pcall(self.native.release)
    if not offOk or off~=true then return nil,'combo_off_unverified' end
+   if orangeFixes and #orangeFixes>0 then
+    local fixed,fixWhy=self:fixNativeOranges(orangeFixes)
+    if not fixed then return nil,fixWhy or 'native_orange_fix_failed' end
+   end
    local pauseOk,snapshot,pauseWhy=pcall(a.pauseBuffs)
    if not pauseOk or type(snapshot)~='table' then return nil,pauseWhy or 'buffs_pause_failed' end
    local checkOk,active,checkWhy=pcall(a.buffStatus,snapshot)

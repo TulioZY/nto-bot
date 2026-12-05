@@ -232,6 +232,7 @@ local settings = storage[panelName]
 
 extrasWindow = UI.createWindow('ExtrasWindow', rootWidget)
 extrasWindow:hide()
+if BotPanelSkin then BotPanelSkin.register(extrasWindow, 69) end
 
 extrasWindow.closeButton.onClick = function(widget)
   extrasWindow:hide()

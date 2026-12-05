@@ -256,7 +256,11 @@ function U.new(a)
     damage_target_unknown_select_exact_text='Selecione um alvo, use um jutsu manualmente nele e tente novamente. Evite atacar outros alvos.',
     ambiguous_alias='Ha jutsus com nomes repetidos no Combo. Confira os nomes antes de continuar.',
     catalog_unresolved='Nao foi possivel resolver o nome do jutsu. Confira o comando e a fala laranja.',
-    orange_mismatch_native='A fala laranja informada diverge do registro existente no Combo Panel. Corrija antes de medir.',
+    orange_mismatch_native='A fala laranja informada diverge da que o jutsu ja tem no Combo.',
+    native_config_busy='Para corrigir a fala laranja no Combo, deixe o Combo desligado e termine a deteccao de recarga. Tente de novo.',
+    orange_duplicate_native='Outro jutsu do Combo ja usa essa fala laranja. Escolha outra fala.',
+    native_row_changed='O Combo mudou durante a correcao da fala laranja. Tente de novo.',
+    native_config_write_failed='Nao foi possivel salvar a fala laranja corrigida no Combo. Tente de novo.',
     invalid_orange_override='Fala laranja invalida. Utilize comando | fala laranja (opcional).',
     native_spell_incomplete='O cadastro existente esta incompleto. Corrija-o no Combo Panel.',
     duplicate_spell='O mesmo jutsu foi adicionado mais de uma vez. Confira os nomes.',
@@ -275,7 +279,11 @@ function U.new(a)
   messages.confirmed_without_eligible_damage='Jutsu confirmado sem dano elegivel. Confira o Trainer e o registro de dano.'
   function s:simpleError(reason)
     local key=tostring(reason or 'unknown_reason')
-    return (messages[key] or 'Nao foi possivel continuar. Confira o alvo e o registro do teste.')..' Motivo: '..key
+    local text=messages[key]
+    if not text and key:find('^cooldown_confirmation_timeout') then
+      text='O jutsu nao confirmou a fala laranja. Confira a fala laranja dele no painel de Combo (botao direito em COMBO) e se ha chakra e sem exhaust.'
+    end
+    return (text or 'Nao foi possivel continuar. Confira o alvo e o registro do teste.')..' Motivo: '..key
   end
   s.jutsuNames={}
   s.multiHitNames={} -- normalized-name -> explicit user opt-in; default OFF
@@ -426,13 +434,17 @@ function U.new(a)
     for _,name in ipairs(self.jutsuNames) do
       local row=self.setup([[Panel
   height: 26
+  background-color: #FFFFFF10
   Label
     id: name
     anchors.left: parent.left
     anchors.right: multiCheck.left
     anchors.verticalCenter: parent.verticalCenter
     text-align: left
+    margin-left: 8
     margin-right: 6
+    font: verdana-11px-rounded
+    color: #FFFFFF
   CheckBox
     id: multiCheck
     anchors.right: multiLabel.left
@@ -447,14 +459,29 @@ function U.new(a)
     margin-right: 5
     width: 35
     text-align: center
+    font: verdana-11px-rounded
   Button
     id: remove
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    size: 26 24
+    margin-right: 4
+    size: 22 20
+    color: #FF5555
     text: x]],self.window.jutsuList)
       local flagged=self.multiHitNames[normalize(name):gsub('%s+',' ')]==true
-      row.name:setText(name)
+      do
+        local shownOrange=self.orangeOverrides[normalize(name):gsub('%s+',' ')]
+        row.name:setText(shownOrange and (name..'  ->  '..shownOrange) or name)
+      end
+      row.name.onDoubleClick=function()
+        if self:isEditingLocked() then self:notice('Interrompa o ensaio antes de editar.');return end
+        local orange=self.orangeOverrides[normalize(name):gsub('%s+',' ')]
+        if self:removeJutsu(name) then
+          self.window.jutsuInput:setText(name..(orange and (' | '..orange) or ''))
+          self:notice('Edite o jutsu (comando | fala laranja) e clique em Adicionar.')
+        end
+      end
+      row.name:setTooltip('Duplo clique: editar este jutsu (comando | fala laranja)')
       local override=self.orangeOverrides[normalize(name):gsub('%s+',' ')]
       if override then row.name:setTooltip('Fala laranja configurada: '..override) end
       row.multiLabel:setColor(flagged and '#7fdfff' or '#bbbbbb')
@@ -486,8 +513,12 @@ function U.new(a)
     if #names>12 then self:notice('Calibracao automatica: maximo 12 jutsus por ensaio para limitar pares e casts.');return false end
     self.buffsManualConfirmed=false
     self.applyProposal=nil;self.lastAutomaticState=nil;self.cacheResetPending=false
+    if type(a.runtime.clearStopped)=='function' then pcall(a.runtime.clearStopped,a.runtime) end
     local ok,why=a.runtime:startAutomatic(names,self.data.mode,true,self:rawDocument(),false,self.multiHitNames,self.orangeOverrides)
-    self:notice(ok and 'Buffs e Buffs Alt pausados. Aguardando os buffs ativos do C_Loader expirarem antes de medir dano/cooldown.' or self:simpleError(why));self:render();return ok
+    local after=a.runtime:automaticStatus()
+    local fixNote=a.runtime.orangeFixNote;a.runtime.orangeFixNote=nil
+    self:notice(ok and ('Buffs e Buffs Alt pausados. Aguardando os buffs ativos do C_Loader expirarem antes de medir dano/cooldown.'..(fixNote and (' '..fixNote) or ''))
+      or (self:simpleError(why)..' [estado '..tostring(after.state)..'/'..tostring(after.reason)..']'));self:render();return ok
   end
   function s:testTarget()
     local ok,why=a.runtime:testAutomaticTarget(true)
@@ -540,6 +571,177 @@ function U.new(a)
     for i=1,math.min(#explanations,maxShown) do lines[#lines+1]=explanations[i] end
     if #explanations>maxShown then lines[#lines+1]='E mais '..(#explanations-maxShown)..' nao incluidos.' end
     return table.concat(lines,'\n')
+  end
+  -- ===== apresentacao (somente leitura): progresso, exhaust/dano por jutsu, historico e relatorio =====
+  local function abbreviate(n)
+    n=tonumber(n) or 0
+    if n>=1000000 then return string.format('%.2fM',n/1000000) end
+    if n>=1000 then return string.format('%.1fk',n/1000) end
+    return string.format('%d',n)
+  end
+  local function historyPath()
+    local base=MAIN_DIRECTORY or ('/bot/'..modules.game_bot.contentsPanel.config:getCurrentOption().text..'/storage/')
+    return base..'combo_lab_historico_ui.json'
+  end
+  function s:loadHistory()
+    if self.history then return self.history end
+    self.history={}
+    pcall(function()
+      local path=historyPath()
+      if g_resources.fileExists(path) then
+        local data=json.decode(g_resources.readFileContents(path))
+        if type(data)=='table' and type(data.entries)=='table' then self.history=data.entries end
+      end
+    end)
+    return self.history
+  end
+  function s:saveHistory()
+    pcall(function() g_resources.writeFileContents(historyPath(),json.encode({entries=self.history},2)) end)
+  end
+  local function characterName()
+    local ok,name=pcall(function() return g_game.getLocalPlayer():getName() end)
+    return ok and name or ''
+  end
+  -- fracao 0..1 do ensaio, a partir do que o executor ja informa (nada e medido aqui)
+  function s:progressFraction(phase,p,hasResult)
+    local n=math.max(1,#self.jutsuNames)
+    if phase=='complete' or (phase=='idle' and hasResult) then return 1 end
+    if phase=='waiting_buffs' or phase=='preparing' then return 0.03 end
+    if phase=='sampling' then
+      local index,valid,goal=tonumber(p.sampleIndex) or 1,tonumber(p.sampleValid) or 0,tonumber(p.sampleGoal) or 5
+      return 0.05+0.40*math.min(1,((index-1)+valid/math.max(1,goal))/n)
+    end
+    if phase=='pairs' then
+      local x,y=tostring(p.text or ''):match('par (%d+)/(%d+)');x,y=tonumber(x),tonumber(y)
+      return 0.45+0.15*((x and y and y>0) and math.min(1,x/y) or 0)
+    end
+    if phase=='optimizing' then
+      local e,l=tonumber(p.evaluated) or 0,tonumber(p.candidateLimit) or 0
+      return 0.60+0.10*(l>0 and math.min(1,e/l) or 0)
+    end
+    if phase=='rotations' then
+      local goal,index=tonumber(p.testGoal) or 0,tonumber(p.testIndex) or 1
+      return 0.70+0.28*(goal>0 and math.min(1,(index-1)/goal) or 0)
+    end
+    if phase=='restoring' then return 0.99 end
+    return 0
+  end
+  -- jutsus na ordem do combo; fora do combo vao no fim
+  local function spellRows(result)
+    local rows,all,map,seen={},{},{},{}
+    for _,sp in ipairs(result.model.spells) do map[sp.id]=sp end
+    local ordered={}
+    for _,id in ipairs(result.winner.order or {}) do if map[id] then ordered[#ordered+1]=map[id];seen[id]=true end end
+    for _,sp in ipairs(result.model.spells) do if not seen[sp.id] then ordered[#ordered+1]=sp end end
+    for _,sp in ipairs(ordered) do
+      local lo,hi,sum,count
+      for _,ms in pairs(sp.pairLocks or {}) do
+        ms=tonumber(ms)
+        if ms then lo=math.min(lo or ms,ms);hi=math.max(hi or ms,ms);sum=(sum or 0)+ms;count=(count or 0)+1;all[#all+1]=ms end
+      end
+      rows[#rows+1]={name=tostring(sp.spellCast),cd=tonumber(sp.cooldownMs),dmg=tonumber(sp.damageMean),lo=lo,hi=hi,inCombo=seen[sp.id]==true,multi=sp.multiHit==true}
+    end
+    local average
+    if #all>0 then local total=0;for _,v in ipairs(all) do total=total+v end;average=total/#all end
+    return rows,average
+  end
+  function s:renderExtras(result,verified,phase,p,st)
+    local w=self.window
+    -- 1) barra de progresso
+    local frac=self:progressFraction(phase,p or {},result~=nil)
+    local color=(phase=='complete' or (phase=='idle' and result)) and '#7EE08A' or ((phase=='blocked') and '#FF6B6B' or ((phase=='stopped') and '#FFCA70' or '#00FFFF'))
+    w.progressFill:setWidth(math.floor(560*frac+0.5))
+    w.progressFill:setBackgroundColor(color)
+    w.progressText:setText((frac>0 and (phase~='idle' or result)) and string.format('%d%%',math.floor(frac*100+0.5)) or '')
+    -- 2) exhaust e dano por jutsu + texto do relatorio
+    local me,whenText=characterName(),os.date('%d/%m/%Y %H:%M')
+    if result and type(result.model)=='table' and type(result.winner)=='table' then
+      local rows,average=spellRows(result)
+      local segments={}
+      if average then
+        segments[#segments+1]=string.format('Exhaust medio entre jutsus: ~%.0f ms\n',average);segments[#segments+1]='#7EE08A'
+      else
+        segments[#segments+1]='Sem exhaust medido neste resultado.\n';segments[#segments+1]='#9A9A9A'
+      end
+      local report={'Combo Lab | '..me..' | '..whenText,string.format('Modo: %s',tostring(result.mode))}
+      for index,row in ipairs(rows) do
+        local label=string.format('%d. %s',index,row.name:sub(1,22))
+        local detail=string.format('  CD %s | dano %s | exhaust %s\n',row.cd and string.format('%.1fs',row.cd/1000) or '?',
+          row.dmg and abbreviate(row.dmg) or '?',row.lo and (row.lo==row.hi and string.format('%.0f',row.lo) or string.format('%.0f-%.0f',row.lo,row.hi))..' ms' or 'n/d')
+        segments[#segments+1]=label..(row.multi and ' (multi-hit)' or '')..'\n';segments[#segments+1]=row.inCombo and '#FFFFFF' or '#7a7a7a'
+        segments[#segments+1]=detail;segments[#segments+1]='#9A9A9A'
+        report[#report+1]=string.format('%d. %s%s | CD %s | dano %s | exhaust %s',index,row.name,row.inCombo and '' or ' (fora do combo)',
+          row.cd and string.format('%.1fs',row.cd/1000) or '?',row.dmg and abbreviate(row.dmg) or '?',row.lo and (string.format('%.0f-%.0f',row.lo,row.hi)..' ms') or 'n/d')
+      end
+      w.exhaust:setColoredText(segments)
+      if average then report[#report+1]=string.format('Exhaust medio: ~%.0f ms',average) end
+      local resultText=w.result:getText() or ''
+      if resultText~='' then report[#report+1]=resultText end
+      local note=w.explanation:getText() or ''
+      if note~='' then report[#report+1]=note end
+      self.lastReport=table.concat(report,'\n')
+      -- 3) historico (so quando o resultado e verificado)
+      if verified then self:recordHistory(result) end
+    else
+      w.exhaust:setText('Sem resultado ainda. Rode "Encontrar melhor combo".')
+      w.exhaust:setColor('#9A9A9A')
+      self.lastReport=nil
+    end
+    self:renderHistory()
+  end
+  function s:recordHistory(result)
+    local names,map={},{}
+    for _,sp in ipairs(result.model.spells) do map[sp.id]=sp.spellCast end
+    for _,id in ipairs(result.winner.order or {}) do names[#names+1]=tostring(map[id] or id) end
+    local stats=result.measured and result.measured.statistics or {}
+    local mean=tonumber(stats.mean) or 0
+    local horizon=tonumber(result.measured and result.measured.horizonMs) or 60000
+    local me=characterName()
+    local id=tostring(result.captureId or '')..'|'..table.concat(names,'>')..'|'..math.floor(mean)
+    local history=self:loadHistory()
+    for _,entry in ipairs(history) do if entry.id==id and entry.character==me then return end end
+    table.insert(history,1,{id=id,character=me,t=os.date('%d/%m %H:%M'),mode=tostring(result.mode),names=names,mean=mean,
+      dps=mean/math.max(1,horizon/1000),est30=tonumber(result.estimatedDamage30)})
+    while #history>40 do table.remove(history) end
+    self:saveHistory()
+  end
+  function s:renderHistory()
+    local w=self.window
+    local me=characterName()
+    local mine={}
+    for _,entry in ipairs(self:loadHistory()) do if entry.character==me then mine[#mine+1]=entry end end
+    if #mine==0 then
+      w.history:setText('Nenhum combo medido ainda neste personagem.')
+      w.history:setColor('#9A9A9A')
+      return
+    end
+    local segments={}
+    for index=1,math.min(#mine,8) do
+      local entry=mine[index]
+      local delta=''
+      for older=index+1,#mine do
+        if mine[older].mode==entry.mode and (tonumber(mine[older].mean) or 0)>0 then
+          local pct=((tonumber(entry.mean) or 0)/mine[older].mean-1)*100
+          delta=string.format('  (%s%.1f%% vs anterior)',pct>=0 and '+' or '',pct)
+          break
+        end
+      end
+      local line=string.format('%s  %s  dano %s  %s/s%s\n',tostring(entry.t),tostring(entry.mode),abbreviate(entry.mean),abbreviate(entry.dps),delta)
+      segments[#segments+1]=line;segments[#segments+1]=(index==1) and '#7EE08A' or '#E6E6E6'
+      local order=table.concat(entry.names or {},' > ')
+      segments[#segments+1]='   '..(#order>46 and order:sub(1,43)..'...' or order)..'\n';segments[#segments+1]='#9A9A9A'
+    end
+    w.history:setColoredText(segments)
+  end
+  function s:copyReport()
+    local text=self.lastReport
+    if not text or text=='' then self:notice('Nenhum resultado para copiar ainda.');return false end
+    local ok=pcall(function() g_window.setClipboardText(text) end)
+    if ok then self:notice('Relatorio copiado para a area de transferencia.');return true end
+    -- sem acesso a area de transferencia: abre uma caixa de texto para copiar manualmente
+    local shown=pcall(function() UI.MultilineEditorWindow(text,{title='Relatorio do Combo Lab',width=520},function() end) end)
+    self:notice(shown and 'Relatorio aberto: selecione tudo e copie (Ctrl+A, Ctrl+C).' or 'Nao foi possivel copiar o relatorio.')
+    return shown
   end
   function s:render()
     if not self.window then return end
@@ -710,6 +912,7 @@ function U.new(a)
     w.apply:setColor('#55ee77')
     w.test:setColor('#87d8ff')
     w.resetCooldowns:setColor('#ff6969')
+    if self.renderExtras then pcall(self.renderExtras,self,result,verified,phase,p,st) end
   end
   local legacyTick=s.tick
   function s:tick()
@@ -761,35 +964,62 @@ function U.new(a)
   -- Historical diagnostic APIs remain methods only; no hidden technical widgets.
   function s:showPage() return false end
   function s:mount(setup,parent)
-    local spec={'MainWindow','  id: comboLabWindow','  text: Combo Lab','  size: 640 715','  anchors.centerIn: parent'}
-    local function widget(kind,id,text,y,height,width,x)
-      spec[#spec+1]='  '..kind;spec[#spec+1]='    id: '..id;spec[#spec+1]='    anchors.left: parent.left';spec[#spec+1]='    anchors.top: parent.top';spec[#spec+1]='    margin-left: '..(x or 12);spec[#spec+1]='    margin-top: '..y;spec[#spec+1]='    size: '..(width or 592)..' '..height
+    -- Visual (so aparencia): janela escura no estilo dos outros paineis do bot. Mesmos ids e mesma logica de antes.
+    local spec={'UIWindow','  id: comboLabWindow','  size: 1024 752','  background-color: #000000C8','  focusable: true','  draggable: true','  anchors.centerIn: parent'}
+    local FONT='verdana-11px-rounded'
+    local function widget(kind,id,text,y,height,width,x,extra)
+      spec[#spec+1]='  '..kind;spec[#spec+1]='    id: '..id;spec[#spec+1]='    anchors.left: parent.left';spec[#spec+1]='    anchors.top: parent.top';spec[#spec+1]='    margin-left: '..(x or 24);spec[#spec+1]='    margin-top: '..y;spec[#spec+1]='    size: '..(width or 592)..' '..height
+      spec[#spec+1]='    font: '..FONT
       if text then spec[#spec+1]='    text: '..text end
       if kind=='Label' then spec[#spec+1]='    text-wrap: true';spec[#spec+1]='    text-align: topLeft' end
+      for _,line in ipairs(extra or {}) do spec[#spec+1]='    '..line end
     end
-    widget('Label','prompt','Jutsus',4,22)
-    widget('TextEdit','jutsuInput','',28,28,460)
-    widget('Button','addJutsu','Adicionar',28,28,122,482)
-    widget('TextList','jutsuList',nil,64,110,572)
+    -- titulos de secao (texto fixo, a logica do Lab nao mexe neles)
+    local function caption(id,text,y,x,width)
+      spec[#spec+1]='  Label';spec[#spec+1]='    id: '..id;spec[#spec+1]='    anchors.left: parent.left';spec[#spec+1]='    anchors.top: parent.top'
+      spec[#spec+1]='    margin-left: '..(x or 24);spec[#spec+1]='    margin-top: '..y;spec[#spec+1]='    size: '..(width or 592)..' 16';spec[#spec+1]='    font: '..FONT
+      spec[#spec+1]='    color: #9A9A9A';spec[#spec+1]='    text: '..text
+    end
+    spec[#spec+1]='  Label';spec[#spec+1]='    id: comboLabHeader';spec[#spec+1]='    anchors.left: parent.left';spec[#spec+1]='    anchors.right: parent.right';spec[#spec+1]='    anchors.top: parent.top'
+    spec[#spec+1]='    margin-top: 10';spec[#spec+1]='    text-align: center';spec[#spec+1]='    font: '..FONT;spec[#spec+1]='    color: #FFFFFF';spec[#spec+1]='    text: ~~ COMBO LAB ~~'
+    widget('Button','comboLabCloseX','X',6,16,16,1000,{'color: #FF5555'})
+    caption('comboLabCaptionJutsus','JUTSUS DO COMBO (comando | fala laranja, se for diferente)',34)
+    widget('TextEdit','jutsuInput','',54,28,460,24,{'color: #FFFFFF','selection-color: #FFFFFF','selection-background-color: #F072DC55'})
+    widget('Button','addJutsu','Adicionar',54,28,122,494,{'color: #7EE08A'})
+    widget('TextList','jutsuList',nil,90,110,572,24,{'background-color: #FFFFFF0A','padding: 2'})
     spec[#spec+1]='    vertical-scrollbar: jutsuScroll'
     spec[#spec+1]='    layout: verticalBox'
-    widget('VerticalScrollBar','jutsuScroll',nil,64,110,14,590)
+    widget('VerticalScrollBar','jutsuScroll',nil,90,110,14,604)
     spec[#spec+1]='    step: 26'
-    widget('Button','explosive','Explosivo',182,28,292)
-    widget('Button','continuous','Dano Continuo',182,28,292,312)
-    widget('Button','find','Encontrar melhor combo',218,32)
-    widget('Label','stage','Pronto para testar',253,23)
-    widget('Label','status','Adicione jutsus e selecione um Trainer.',278,31)
-    widget('Label','explanation','',311,115)
-    widget('Label','result','',436,117)
+    caption('comboLabCaptionMode','MODO DE BUSCA',210)
+    widget('Button','explosive','Explosivo',228,28,292)
+    widget('Button','continuous','Dano Continuo',228,28,292,324)
+    widget('Button','find','Encontrar melhor combo',264,32,592,24,{'color: #00FFFF'})
+    caption('comboLabCaptionState','ESTADO',304)
+    widget('Label','stage','Pronto para testar',322,22)
+    widget('UIWidget','progressTrack',nil,346,8,560,24,{'background-color: #FFFFFF14','phantom: true'})
+    widget('UIWidget','progressFill',nil,346,8,0,24,{'background-color: #00FFFF','phantom: true'})
+    widget('Label','progressText','',341,16,40,588,{'color: #9A9A9A'})
+    widget('Label','status','Adicione jutsus e selecione um Trainer.',360,31,592,24,{'background-color: #FFFFFF0A','padding: 3 6'})
+    caption('comboLabCaptionExplain','AVISOS E EXPLICACAO',398)
+    widget('Label','explanation','',416,115,592,24,{'background-color: #FFFFFF0A','padding: 4 6'})
+    caption('comboLabCaptionResult','RESULTADO',538)
+    widget('Label','result','',556,117,592,24,{'background-color: #FFFFFF0A','padding: 4 6'})
     -- Give the explanatory warning and final report separate, taller areas:
     -- long jutsu names must not overlap the results or the action buttons.
-    -- Keep Fechar inside the MainWindow's clickable content area.
-    widget('Button','resetCooldowns','Resetar cooldowns salvos',561,26,356)
-    widget('Button','comboLabDismissControl','Fechar',561,26,224,380)
-    widget('Button','test','Testar no Target',591,28)
-    widget('Button','apply','Aplicar ao Combo',623,28)
+    -- Keep Fechar inside the window's clickable content area.
+    widget('Button','resetCooldowns','Resetar cooldowns salvos',684,26,292)
+    widget('Button','comboLabDismissControl','Fechar',684,26,292,324)
+    widget('Button','test','Testar no Target',714,28,292)
+    widget('Button','apply','Aplicar ao Combo',714,28,292,324)
+    -- coluna da direita (so leitura): exhaust/dano por jutsu, historico e relatorio
+    caption('comboLabCaptionExhaust','EXHAUST E DANO POR JUTSU (ordem do combo)',34,640,360)
+    widget('Label','exhaust','',52,250,360,640,{'background-color: #FFFFFF0A','padding: 4 6'})
+    caption('comboLabCaptionHistory','HISTORICO DOS ULTIMOS COMBOS',312,640,360)
+    widget('Label','history','',330,370,360,640,{'background-color: #FFFFFF0A','padding: 4 6'})
+    widget('Button','copyReport','Copiar relatorio',714,28,360,640,{'color: #FFCA70'})
     self.setup=setup;self.window=setup(table.concat(spec,'\n'),parent);local w=self.window
+    if BotPanelSkin then BotPanelSkin.register(w, 78) end
     w.find.onClick=function() self:findBest() end
     w.explosive.onClick=function() self:setMode('Burst10') end
     w.continuous.onClick=function() self:setMode('DPS60') end
@@ -807,6 +1037,8 @@ function U.new(a)
     end
     assert(w.comboLabDismissControl, 'Combo Lab: botao Fechar indisponivel')
     w.comboLabDismissControl.onClick=dismissComboLabWindow
+    if w.comboLabCloseX then w.comboLabCloseX.onClick=dismissComboLabWindow end
+    if w.copyReport then w.copyReport.onClick=function() self:copyReport() end end
     w.onEscape=dismissComboLabWindow
     w.onClose=dismissComboLabWindow
     self:renderJutsus()

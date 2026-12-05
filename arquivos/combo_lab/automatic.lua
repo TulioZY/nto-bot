@@ -137,7 +137,7 @@ function A.new(a,o)
   end
   if r.state=='optimizing' then p.text=p.text..' | sem casts'
   elseif r.state=='sampling' and continuous then
-    if cs and cs.multiHitPhase=='isolated' then p.text=p.text..' | MULTI-HIT longo '..tostring(cs.multiShots or 0)..'/5 | hits acumulados '..tostring(cs.hits or 0)..' | observando ate '..tostring(math.floor((cs.multiMinimumObservationMs or 18000)/1000))..'s'
+    if cs and cs.multiHitPhase=='isolated' then p.text=p.text..' | MULTI-HIT longo '..tostring(cs.multiShots or 0)..'/5 | hits acumulados '..tostring(cs.hits or 0)..' | termina com '..tostring((cs.multiQuietMs or 2500)/1000)..'s sem hit >= '..tostring(cs.multiMinHit or 7000)
     elseif cs and cs.multiHitPhase=='draining' then p.text=p.text..' | aguardando dano residual terminar antes de medir isolado'
     else p.text=p.text..' | confirmacoes '..current..'/5 | danos '..tostring(cs and cs.hits or 0) end
   elseif r.state=='sampling' then p.text=p.text..' | '..(resetSince and 'reset' or (pending and 'janela' or 'intervalo'))

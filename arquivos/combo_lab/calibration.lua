@@ -22,8 +22,14 @@ local MULTI_METHOD='isolated_multihit_long_tail_v2'
 -- 18s covers observed 10-15s effects even when some inter-hit gaps are long.
 -- Silence is secondary evidence, never the sole end condition.
 -- Unknown tails >35s fail closed instead of recording a truncated sample.
+-- Multi-hit (2026-12): so contam hits >= MULTI_MIN_HIT (menores = burn/bleed/poison, ignorados). A observacao termina
+-- quando passam MULTI_QUIET_MS sem hit >= MULTI_MIN_HIT, sem tempo minimo fixo. O limite maximo abaixo continua como protecao.
+local MULTI_MIN_HIT=7000
 local MULTI_QUIET_MS=2500
-local MULTI_MIN_OBSERVATION_MS=18000
+local MULTI_MIN_OBSERVATION_MS=0
+-- confirmacao laranja que nao chega (sem chakra, exhaust, lag): tenta de novo antes de desistir
+local CONFIRM_RETRIES=2
+local CONFIRM_RETRY_PAUSE_MS=3000
 local MULTI_MAX_OBSERVATION_MS=35000
 local MULTI_MAX_FIRST_HIT_MS=20000
 local MULTI_PROFILE_BIN_MS=1000
@@ -230,12 +236,15 @@ function M.new(catalog,options)
      -- Residual damage from the FIVE cooldown casts may still be active
      -- after the cooldown itself ended. Do NOT start isolated samples early.
      local elapsed=now-last
-     local silent=now-(current.lastHitAt or last)
-     if elapsed>=MULTI_MIN_OBSERVATION_MS and silent>=MULTI_QUIET_MS then
+     local silent=now-math.max(last,current.lastHitAt or last)
+     -- o cooldown pessoal tambem precisa ter passado: o primeiro tiro isolado confirma logo ao ser enviado
+     local cdIntervals={};for i=2,#current.confirmed do cdIntervals[#cdIntervals+1]=current.confirmed[i]-current.confirmed[i-1] end
+     local personalCd=mean(cdIntervals) or 0
+     if elapsed>=MULTI_MIN_OBSERVATION_MS and elapsed>=personalCd and silent>=MULTI_QUIET_MS then
       current.mode='isolated';nextAttemptAt=now+cfg.quietMs
       return nil
      end
-     if elapsed>=MULTI_MAX_OBSERVATION_MS then
+     if elapsed>=MULTI_MAX_OBSERVATION_MS and silent<MULTI_QUIET_MS then
       return fail('multihit_prior_effect_tail_unresolved:'..s.id)
      end
      return nil
@@ -244,7 +253,18 @@ function M.new(catalog,options)
     if now-last>=cfg.damageTailMs then return finishSample(now) end
     return nil
    end
-   if now-(current.lastConfirmationAt or current.startedAt)>math.max(cfg.attemptTimeoutMs,2*(s.cooldown.valueMs or 0)+1000) then return fail('cooldown_confirmation_timeout:'..s.id) end
+   do
+    local base=math.max(current.lastConfirmationAt or current.startedAt,current.retryAt or 0)
+    if now-base>math.max(cfg.attemptTimeoutMs,2*((s.cooldown and s.cooldown.valueMs) or 0)+1000) then
+     if (current.timeoutRetries or 0)<CONFIRM_RETRIES then
+      current.timeoutRetries=(current.timeoutRetries or 0)+1
+      current.retryAt=now;nextAttemptAt=now+CONFIRM_RETRY_PAUSE_MS
+      c.warnings[#c.warnings+1]='cooldown_confirmation_retry:'..s.id..':'..current.timeoutRetries
+      return nil
+     end
+     return fail('cooldown_confirmation_timeout:'..s.id..(c.lastProblem and (' ['..c.lastProblem..']') or ''))
+    end
+   end
    if now<nextAttemptAt then return nil end
    self.casts=self.casts+1;nextRequestId=nextRequestId+1;current.attempts=current.attempts+1
    current.firstSentAt=current.firstSentAt or now;current.lastSentAt=now;nextAttemptAt=now+cfg.attemptIntervalMs
@@ -264,11 +284,17 @@ function M.new(catalog,options)
  function c:event(e,now,damage,target,character)
   if self.phase=='complete' or self.phase=='blocked' then return false end
   if not finite(now) then return fail('invalid_clock') end
+  if e.kind=='text' and type(e.text)=='string' then
+   local low=e.text:lower()
+   if low:find('exhaust',1,true) or low:find('enough chakra',1,true) or low:find('not enough',1,true) or low:find('cannot',1,true) then
+    c.lastProblem=e.text:sub(1,60)
+   end
+  end
   if e.kind=='text' and damage and damage.target==target then
    if self.phase=='sampling' and current.mode=='isolated' then
     local shot=current.shot
     if shot and now>=shot.firstSentAt then
-     if damage.amount>100 then
+     if damage.amount>=MULTI_MIN_HIT then
       if shot.confirmedAt then
        if #shot.hits>=MAX_SAMPLE_HITS then return fail('multihit_damage_event_limit:'..currentSpell().id) end
        shot.hits[#shot.hits+1]={amount=damage.amount,atMs=now};shot.lastHitAt=now
@@ -280,9 +306,15 @@ function M.new(catalog,options)
      elseif damage.amount<=100 then
       -- Basic hits are diagnostic only, never a definitive end-of-jutsu marker.
       shot.basicHits=(shot.basicHits or 0)+1
+     else
+      shot.lowHits=(shot.lowHits or 0)+1   -- 101..6999: burn/bleed/poison etc., fora da contagem
      end
     end
     return true
+   end
+   do   -- multi-hit na fase de cooldown/drenagem: hits pequenos tambem nao contam
+    local spell=currentSpell()
+    if self.phase=='sampling' and spell and spell.multiHit and damage.amount<MULTI_MIN_HIT then return true end
    end
    if damage.amount<=100 then return false end
    if self.phase=='sampling' and current.firstSentAt and now>=current.firstSentAt then
@@ -374,7 +406,7 @@ function M.new(catalog,options)
   local shot=current.shot
   return {completedSpells=completedSpells,phase=self.phase,index=self.index,total=#spells,confirmed=#current.confirmed,hits=(current.mode=='isolated' and (shot and #shot.hits or 0) or #current.hits),multiHitPhase=multiPhase,multiShots=#current.shots,
    effectObservationElapsedMs=shot and shot.confirmedAt and math.max(0,(self.lastTickAt or shot.confirmedAt)-shot.confirmedAt) or 0,
-   multiMinimumObservationMs=MULTI_MIN_OBSERVATION_MS,pairIndex=self.pairIndex,pairTotal=#pairs,casts=self.casts,error=self.error,ignoredOwnSpells=self.ignoredOwnSpells,reusedSpells=self.reusedSpells,reusedPairs=self.reusedPairs}
+   multiMinimumObservationMs=MULTI_MIN_OBSERVATION_MS,multiQuietMs=MULTI_QUIET_MS,multiMinHit=MULTI_MIN_HIT,pairIndex=self.pairIndex,pairTotal=#pairs,casts=self.casts,error=self.error,ignoredOwnSpells=self.ignoredOwnSpells,reusedSpells=self.reusedSpells,reusedPairs=self.reusedPairs}
  end
  function c:cacheSnapshot()
   -- Only completed 5-confirmation samples and complete directional pairs are exported.

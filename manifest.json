@@ -1,19 +1,30 @@
 {
- "versao": "1.9.7",
+ "versao": "1.10.0",
  "notas": [
-  "Painel de Sense: botao X no canto para fechar o painel."
+  "Paineis novos no estilo do bot: Fugas, Combo (perfis, um jutsu por vez com exhaust do Combo Lab, condicoes), Manual Keys (so com alvo), Buffs (copiar de qualquer bot), Time Spell, Time Spell Enemy e Player List.",
+  "Combo Lab: novo visual, progresso, exhaust por jutsu, historico, copiar relatorio; multi-hit termina com 2,5 s sem hit >= 7000; fala laranja do Lab corrige o Combo; tenta de novo se a confirmacao nao chegar.",
+  "Design do Bot: opacidade do fundo de todos os paineis (Mais ajustes) e visual novo; Efeito Sense com visual novo."
  ],
  "arquivos": [
   {
+   "caminho": "BotPanelSkin.lua",
+   "hash": "c5e61b22e19391b27e858bdbe5a1db58ea8ef0f65412b9e12684cc9cbc585427",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "opacidade do fundo dos paineis (ajuste em DESIGN DO BOT > Mais ajustes)",
+   "anteriores": []
+  },
+  {
    "caminho": "C_Loader 2.0.lua",
-   "hash": "2d0874ebefb51d9de3831fd37dc31a0235a0cb89118bcd40bbb4c274f7c942ee",
+   "hash": "da9a4edddda452b16d60c043f1e1a8f513715f7dcd1b2da86f003c1fab34261d",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "66063aecb684fb723b3fc0dff4609db3259c95c74adc4ad2c2cc41a1cd6ac074",
     "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7",
-    "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708"
+    "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708",
+    "2d0874ebefb51d9de3831fd37dc31a0235a0cb89118bcd40bbb4c274f7c942ee"
    ]
   },
   {
@@ -90,12 +101,13 @@
   },
   {
    "caminho": "Macros.lua",
-   "hash": "978f14c411f9c0e0cab1bcb7efa1a1f1ef9933f98a430343eca56267348e9acb",
+   "hash": "6562bb644459d45c22d8bc5b2dcc883c8734c1ed65551d80559108c3c5c33b14",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "2986dddbc58838e1979bb1959ee4d981cdf08eb56b7332aaf4c7c58d6b78b61d"
+    "2986dddbc58838e1979bb1959ee4d981cdf08eb56b7332aaf4c7c58d6b78b61d",
+    "978f14c411f9c0e0cab1bcb7efa1a1f1ef9933f98a430343eca56267348e9acb"
    ]
   },
   {
@@ -116,12 +128,13 @@
   },
   {
    "caminho": "SensePainel.lua",
-   "hash": "bede2650283217b6f74c4d4f2eaaed3b7a743bbc926393b3ec85fd61ccfc8832",
+   "hash": "5728ea434c939fd45fa1d1c2b0a71a08d60c542d268348ae2cb3646bb4eda72c",
    "desde": "1.5.0",
    "tipo": "essencial",
    "descricao": "painel de sense: lista, favoritos, ordem e xNome",
    "anteriores": [
-    "22d58f345a0e17b3c30fd768bd4bac51a9dbf66734aae9c76ee6052b9f01021b"
+    "22d58f345a0e17b3c30fd768bd4bac51a9dbf66734aae9c76ee6052b9f01021b",
+    "bede2650283217b6f74c4d4f2eaaed3b7a743bbc926393b3ec85fd61ccfc8832"
    ]
   },
   {
@@ -176,13 +189,14 @@
   },
   {
    "caminho": "TiimeSpell.lua",
-   "hash": "0aba8b6607a7fd86bbd3a440e5e634b25cd89b62e5d9afb29fde5762f15e1159",
+   "hash": "6ebe734d4a67edd98d27e5bf28a068c9b63e8172e9a2542eefbe894b352f0cd4",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "190470e4d8d6d548ae8170a3669419b7f2f077e82bf806833045eede661d921c",
-    "4e6fcbd60d233ed50c885d85837d5a2faa176704075ace908509a6dea466d0e4"
+    "4e6fcbd60d233ed50c885d85837d5a2faa176704075ace908509a6dea466d0e4",
+    "0aba8b6607a7fd86bbd3a440e5e634b25cd89b62e5d9afb29fde5762f15e1159"
    ]
   },
   {
@@ -203,12 +217,13 @@
   },
   {
    "caminho": "Util_3Morte.lua",
-   "hash": "959d8eaf5568b659ef422402e0890a7bccf34f47617ec9a63f8e56993bcd5217",
+   "hash": "17a87c48f27e9eda7d520e39b836c984a305ab5d7c7e90e2e855a1ecb8fecf38",
    "desde": "1.5.0",
    "tipo": "essencial",
    "descricao": "registro de morte",
    "anteriores": [
-    "6370f2620a70f9e315dc4506521c25bba6186fb6eb79c299ecc8c40905427787"
+    "6370f2620a70f9e315dc4506521c25bba6186fb6eb79c299ecc8c40905427787",
+    "959d8eaf5568b659ef422402e0890a7bccf34f47617ec9a63f8e56993bcd5217"
    ]
   },
   {
@@ -1089,19 +1104,23 @@
   },
   {
    "caminho": "combo_lab/automatic.lua",
-   "hash": "0d3985261e3277eec5cf063f6df8e8e77f64180c7a588c2a01bd033f256457eb",
+   "hash": "0bdf4600b32f794204eb900f79585ce3a7cbe5fb2dad19baf2e8912dbf38ebcc",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "0d3985261e3277eec5cf063f6df8e8e77f64180c7a588c2a01bd033f256457eb"
+   ]
   },
   {
    "caminho": "combo_lab/calibration.lua",
-   "hash": "91f0e90a8e8a4da128e362887857a751fdb53a0bafb1e0e6dc4b67cc299f3cf4",
+   "hash": "7ae789befdc4cd7a660fd7bfa503cb6b7583e254164db3741066ce3a8b1fd52d",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "91f0e90a8e8a4da128e362887857a751fdb53a0bafb1e0e6dc4b67cc299f3cf4"
+   ]
   },
   {
    "caminho": "combo_lab/calibration_cache.lua",
@@ -1209,11 +1228,13 @@
   },
   {
    "caminho": "combo_lab/runtime.lua",
-   "hash": "55f439ba126534618fb658696d3baf0e73325889b33d2f65704ec9cdb54721a4",
+   "hash": "dfb486bf644484d42b4e7c43fd8f67b727f29e2a89a1d5d4e6264846683e8dd4",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "55f439ba126534618fb658696d3baf0e73325889b33d2f65704ec9cdb54721a4"
+   ]
   },
   {
    "caminho": "combo_lab/session.lua",
@@ -1233,11 +1254,13 @@
   },
   {
    "caminho": "combo_lab/ui.lua",
-   "hash": "05eaf6f9f5536e9136fb020825d81096f4ca69e663edbde349934deb7b7f96ea",
+   "hash": "d0ee5b3eb5ba0652916e4f805278ea093a0551aa42dfd0c61723621c92b8c359",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "05eaf6f9f5536e9136fb020825d81096f4ca69e663edbde349934deb7b7f96ea"
+   ]
   },
   {
    "caminho": "combo_lab/workflow.lua",
@@ -1557,15 +1580,24 @@
   },
   {
    "caminho": "zz_BattlePass_Task.lua",
-   "hash": "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e",
+   "hash": "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "auto task do Battle Pass (abate e entrega)",
    "anteriores": [
     "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901",
     "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
-    "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae"
+    "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae",
+    "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e"
    ]
+  },
+  {
+   "caminho": "zz_Buffs.lua",
+   "hash": "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "painel de Buffs novo",
+   "anteriores": []
   },
   {
    "caminho": "zz_ColorPicker.lua",
@@ -1576,14 +1608,31 @@
    "anteriores": []
   },
   {
+   "caminho": "zz_Combo.lua",
+   "hash": "e1474552e6629432909418dcb025df397850e36ad889185312572f16884097a9",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "painel de Combo novo, perfis e prioridade",
+   "anteriores": []
+  },
+  {
    "caminho": "zz_Design.lua",
-   "hash": "e54d54dd58a1290ae6ea37dc110c29d975a9c5798f7e4aadb0a5f8be6f9b05f4",
+   "hash": "c5d8370cd78de3eb47dcfeaf413c9edbd6e78c20246a6f1b01ce727286ba521d",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "0ab164fded29b561b29cb61440734f824771dba1679d0d1f8c728cd335d80934"
+    "0ab164fded29b561b29cb61440734f824771dba1679d0d1f8c728cd335d80934",
+    "e54d54dd58a1290ae6ea37dc110c29d975a9c5798f7e4aadb0a5f8be6f9b05f4"
    ]
+  },
+  {
+   "caminho": "zz_Fugas.lua",
+   "hash": "1e562caf3049eca24ccdd7fb1be5f7b6ffbc44b4be7d2041f35173a6323822e3",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "painel de Fugas novo",
+   "anteriores": []
   },
   {
    "caminho": "zz_HuntResumo.lua",
@@ -1602,6 +1651,22 @@
    "anteriores": []
   },
   {
+   "caminho": "zz_Keys.lua",
+   "hash": "0ce009ea1cae534a57d972449cc0db9859af2374aaf4577b17d3ddb5c54f6fcb",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "painel de Manual Keys novo",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_PlayerList.lua",
+   "hash": "be48d52bc326784a69652365f21d1db64acf3411b61428af06ec80e536be60df",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "Player List novo",
+   "anteriores": []
+  },
+  {
    "caminho": "zz_RotaFarm.lua",
    "hash": "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190",
    "desde": "1.3.0",
@@ -1614,10 +1679,28 @@
   },
   {
    "caminho": "zz_SenseEfeito.lua",
-   "hash": "24a928ccad4725305b84d1afc785b6e5f916846f71b92ecc81f28cbf37ad6f8e",
+   "hash": "e78459b4bf589af1da7bd4e7fcd6dca6e962ab4095271ad281b08436b90d4564",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
+   "anteriores": [
+    "24a928ccad4725305b84d1afc785b6e5f916846f71b92ecc81f28cbf37ad6f8e"
+   ]
+  },
+  {
+   "caminho": "zz_TimeEnemy.lua",
+   "hash": "4cd89b684c3157264d96e996e623f998be9b52f7bba462bc31f8ad9fa0751243",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "painel de Time Spell Enemy novo",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_TimeSpell.lua",
+   "hash": "1a27fd073aa8e6fd18f6bbb9072e385644c889c9ce3e0bab27fdf4acd3a7d40a",
+   "desde": "1.10.0",
+   "tipo": "essencial",
+   "descricao": "painel de Time Spell novo",
    "anteriores": []
   }
  ],

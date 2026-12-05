@@ -184,10 +184,40 @@ end
 
 -- ---------------------------------------------------------------- janela de opcoes
 local layout = [[
-MainWindow
-  !text: tr('EFEITO SENSE')
-  font: sans-bold-16px
-  size: 400 670
+UIWindow
+  size: 420 700
+  background-color: #000000B0
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+  padding-top: 38
+  padding-left: 18
+  padding-right: 18
+  padding-bottom: 12
+
+  Label
+    id: senseFxHeader
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -28
+    margin-left: -18
+    margin-right: -18
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ EFEITO SENSE ~~
+    color: #FFFFFF
+
+  Button
+    id: senseFxCloseX
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -32
+    margin-right: -14
+    size: 16 16
+    color: #FF5555
+    font: verdana-11px-rounded
 
   Button
     id: missileTab
@@ -414,6 +444,7 @@ layout = layout .. [[
 
 local window = setupUI(layout, g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin then BotPanelSkin.register(window, 69) end
 arrow = createArrow()
 if arrow then paint(arrow, setting("size")) end
 
@@ -507,16 +538,47 @@ window.pickColor.onClick = function()
   end)
 end
 window.closeButton.onClick = function() window:hide() end
+window.senseFxCloseX.onClick = function() window:hide() end
 
 -- galeria: 30 efeitos por pagina, clique para escolher
 local COLUMNS, ROWS = 6, 5
 local PER_PAGE = COLUMNS * ROWS
 
 local gallery = [[
-MainWindow
-  !text: tr('EFEITOS DO SENSE')
-  font: sans-bold-16px
-  size: 400 480
+UIWindow
+  size: 420 500
+  background-color: #000000B0
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+  padding-top: 38
+  padding-left: 18
+  padding-right: 18
+  padding-bottom: 12
+
+  Label
+    id: senseFxGalleryHeader
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -28
+    margin-left: -18
+    margin-right: -18
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ EFEITOS DO SENSE ~~
+    color: #FFFFFF
+
+  Button
+    id: senseFxGalleryX
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -32
+    margin-right: -14
+    size: 16 16
+    color: #FF5555
+    font: verdana-11px-rounded
 ]]
 for i = 1, PER_PAGE do
   local column, row = (i - 1) % COLUMNS, math.floor((i - 1) / COLUMNS)
@@ -565,6 +627,7 @@ gallery = gallery .. [[
 
 local browser = setupUI(gallery, g_ui.getRootWidget())
 browser:hide()
+if BotPanelSkin then BotPanelSkin.register(browser, 69) end
 
 local ids, page, cellId = {}, 1, {}
 
@@ -598,6 +661,7 @@ end
 browser.prevPage.onClick = function() page = page - 1 showPage() end
 browser.nextPage.onClick = function() page = page + 1 showPage() end
 browser.closeButton.onClick = function() browser:hide() end
+browser.senseFxGalleryX.onClick = function() browser:hide() end
 
 window.galleryButton.onClick = function()
   ids = {}

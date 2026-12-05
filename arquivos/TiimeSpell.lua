@@ -202,6 +202,7 @@ TimeSpellConfig = {
 };
 
 local spellsWidgets = {};
+TimeSpellWidgets = spellsWidgets;   -- exposto para o painel novo (zz_TimeSpell.lua)
 
 -- A lista fica atrelada ao BOT (pasta), nao ao personagem: todos os personagens deste bot usam o mesmo arquivo.
 local timeSpellFile = "/bot/" .. configName .. "/TimeSpell.json";

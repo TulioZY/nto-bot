@@ -318,7 +318,7 @@ end
 -- Fun��o melhorada para verificar se alguma tecla manual est� pressionada
 function isAnySelectedKeyPressed()
   for index, value in ipairs(storageProfiles.keySpells) do
-    if value.enabled and keyDown(value.keyPress) then
+    if value.enabled and (not ManualKeyAllowed or ManualKeyAllowed(value)) and keyDown(value.keyPress) then
       -- Se uma tecla manual for pressionada, ativa a fuga correspondente
       if value.spellCast and value.spellCast ~= "" then
         say(value.spellCast)
@@ -736,7 +736,7 @@ end
 
 function isAnySelectedKeyPressed()
     for index, value in ipairs(storageProfiles.keySpells) do
-        if value.enabled and (keyDown(value.keyPress)) then
+        if value.enabled and (not ManualKeyAllowed or ManualKeyAllowed(value)) and (keyDown(value.keyPress)) then
             return true;
         end
     end
@@ -2166,7 +2166,7 @@ macro(100, function()
             else
                 textToSet = textToSet .. ': 0s'
                 if spellConfig.enableMultiple and spellConfig.canReset then
-                    spellConfig.count = 3;
+                    spellConfig.count = spellConfig.amountMultiple or 3;
                     spellConfig.canReset = false;
                 end
                 if spellConfig.enableLifes then
@@ -2393,6 +2393,8 @@ macro(100, function()
     local targetDistance = getDistanceBetween(playerPos, targetPos)
 
     -- Itera sobre os feiti�os do combo e lan�a os que est�o dentro da dist�ncia e sem cooldown
+    -- Prioridade/condicoes do painel de Combo (zz_Combo.lua); se nao existir ou falhar, segue o laco antigo
+    if ComboPriority and ComboPriority.run and ComboPriority.run(targetDistance, target) then return end
     for index, value in ipairs(storageProfiles.comboSpells) do
         if value.enabled and targetDistance <= value.distance then
             if (not value.cooldownSpells or value.cooldownSpells <= now) then
@@ -2479,7 +2481,7 @@ end)
 macro(50, function()
   if not manualLiberada() then return; end
   for index, value in ipairs(storageProfiles.keySpells) do
-      if value.enabled and (keysDown(value.keyPress)) then
+      if value.enabled and (not ManualKeyAllowed or ManualKeyAllowed(value)) and (keysDown(value.keyPress)) then
           ManualPrioridade.usar(value.spellCast)
       end
   end

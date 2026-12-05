@@ -148,6 +148,7 @@ UIWindow
     font: verdana-11px-rounded
 ]], g_ui.getRootWidget())
 
+if BotPanelSkin then BotPanelSkin.register(window, 60) end
 window:breakAnchors()
 config.pos = config.pos or { x = 60, y = 340 }
 window:setPosition(config.pos)

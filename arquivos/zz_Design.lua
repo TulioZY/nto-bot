@@ -73,10 +73,40 @@ local function parseSize(text, name)
 end
 
 local layout = [[
-MainWindow
-  !text: tr('DESIGN DO BOT')
-  font: sans-bold-16px
-  size: 420 530
+UIWindow
+  size: 440 570
+  background-color: #000000B0
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+  padding-top: 38
+  padding-left: 18
+  padding-right: 18
+  padding-bottom: 12
+
+  Label
+    id: designHeader
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -28
+    margin-left: -18
+    margin-right: -18
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ DESIGN DO BOT ~~
+    color: #FFFFFF
+
+  Button
+    id: designCloseX
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -32
+    margin-right: -14
+    size: 16 16
+    color: #FF5555
+    font: verdana-11px-rounded
 
   Label
     id: colorLabel
@@ -252,7 +282,7 @@ layout = layout .. [[
   Button
     id: senseButton
     text: EFEITO SENSE
-    anchors.left: parent.left
+    anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: applyButton.top
     margin-bottom: 8
     width: 190
@@ -294,6 +324,7 @@ layout = layout .. [[
 
 local window = setupUI(layout, g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin then BotPanelSkin.register(window, 69) end
 
 local function showColor(text)
   local color = parseColor(text)
@@ -444,6 +475,7 @@ window.defaultButton.onClick = function()
 end
 
 window.closeButton.onClick = function() window:hide() end
+window.designCloseX.onClick = function() window:hide() end
 
 -- botao no lugar reservado pelo C_Loader (logo abaixo de Hotkeys): fundo escuro e texto RGB lento
 local CYCLE = 12000   -- ms para dar a volta completa nas cores
@@ -706,13 +738,43 @@ macro(500, function()
 end)
 
 -- segunda janela: escurecimento, opacidade dos botoes, barra de vida e temas
-local THEME_FIELDS = { "color", "image", "width", "height", "barColor", "dim", "btnAlpha", "barScale" }
+local THEME_FIELDS = { "color", "image", "width", "height", "barColor", "dim", "btnAlpha", "barScale", "panelOpacity" }
 
 local more = setupUI([[
-MainWindow
-  !text: tr('MAIS AJUSTES')
-  font: sans-bold-16px
-  size: 380 420
+UIWindow
+  size: 420 580
+  background-color: #000000B0
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+  padding-top: 38
+  padding-left: 18
+  padding-right: 18
+  padding-bottom: 12
+
+  Label
+    id: designMoreHeader
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -28
+    margin-left: -18
+    margin-right: -18
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ MAIS AJUSTES ~~
+    color: #FFFFFF
+
+  Button
+    id: designMoreX
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -32
+    margin-right: -14
+    size: 16 16
+    color: #FF5555
+    font: verdana-11px-rounded
 
   Label
     id: dimLabel
@@ -765,9 +827,26 @@ MainWindow
     maximum: 150
     step: 5
 
+  Label
+    id: panelLabel
+    anchors.top: scaleScroll.bottom
+    anchors.left: parent.left
+    text-auto-resize: true
+    margin-top: 12
+
+  HorizontalScrollBar
+    id: panelScroll
+    anchors.top: panelLabel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    minimum: 10
+    maximum: 100
+    step: 5
+
   Button
     id: hideBar
-    anchors.top: scaleScroll.bottom
+    anchors.top: panelScroll.bottom
     anchors.left: parent.left
     margin-top: 10
     width: 200
@@ -844,6 +923,7 @@ MainWindow
     width: 70
 ]], g_ui.getRootWidget())
 more:hide()
+if BotPanelSkin then BotPanelSkin.register(more, 69) end
 
 local loading, selected = false, nil
 
@@ -888,6 +968,14 @@ local function alphaChanged(value)
   applyDark()
 end
 
+-- opacidade do fundo de TODOS os paineis do bot (BotPanelSkin.lua)
+local function panelChanged(value)
+  more.panelLabel:setText("Opacidade do fundo dos paineis: " .. value .. "%")
+  if loading then return end
+  keep("panelOpacity", value)
+  if BotPanelSkin then BotPanelSkin.apply(value) end
+end
+
 local function scaleChanged(value)
   more.scaleLabel:setText("Tamanho da barra de vida: " .. value .. "%")
   if loading then return end
@@ -898,6 +986,7 @@ end
 more.dimScroll.onValueChange = function(widget, value) dimChanged(value) end
 more.alphaScroll.onValueChange = function(widget, value) alphaChanged(value) end
 more.scaleScroll.onValueChange = function(widget, value) scaleChanged(value) end
+more.panelScroll.onValueChange = function(widget, value) panelChanged(value) end
 
 more.hideBar.onClick = function()
   if not PlayerBarDesign then
@@ -951,6 +1040,7 @@ more.deleteTheme.onClick = function()
 end
 
 more.closeButton.onClick = function() more:hide() end
+more.designMoreX.onClick = function() more:hide() end
 
 
 window.moreButton.onClick = function()
@@ -959,6 +1049,8 @@ window.moreButton.onClick = function()
   more.dimScroll:setValue(saved.dim or 0)
   more.alphaScroll:setValue(saved.btnAlpha or 40)
   more.scaleScroll:setValue(saved.barScale or 100)
+  more.panelScroll:setValue(saved.panelOpacity or 70)
+  panelChanged(saved.panelOpacity or 70)
   dimChanged(saved.dim or 0)
   alphaChanged(saved.btnAlpha or 40)
   scaleChanged(saved.barScale or 100)

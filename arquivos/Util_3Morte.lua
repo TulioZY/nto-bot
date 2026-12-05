@@ -333,6 +333,7 @@ UIWindow
     size: 100 22
 ]], g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin then BotPanelSkin.register(window, 69) end
 window.closeButton.onClick = function() window:hide() end
 local rowsPanel = window:recursiveGetChildById("rows")
 local detailPanel = window:recursiveGetChildById("detail")
