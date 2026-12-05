@@ -1,7 +1,8 @@
 {
- "versao": "1.10.1",
+ "versao": "1.11.0",
  "notas": [
-  "Aba Main: brilho suave ao passar o mouse nos botoes (opcional)."
+  "Organizacao: paineis na pasta paineis (carregador zz_Paineis.lua) e arquivos pequenos do mesmo assunto mesclados (Sense, autoCavebot).",
+  "Aba Main: botoes ficam parados ao clicar."
  ],
  "arquivos": [
   {
@@ -118,21 +119,12 @@
   },
   {
    "caminho": "Sense.lua",
-   "hash": "cc435e3e59d092fc4965019c2c04470958c022d59410c62b2c8391d9ce016f97",
+   "hash": "8f349b054cacf3af194b4ffac4073d58246fdcd77b076681fa66d472988916cf",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "SensePainel.lua",
-   "hash": "5728ea434c939fd45fa1d1c2b0a71a08d60c542d268348ae2cb3646bb4eda72c",
-   "desde": "1.5.0",
-   "tipo": "essencial",
-   "descricao": "painel de sense: lista, favoritos, ordem e xNome",
    "anteriores": [
-    "22d58f345a0e17b3c30fd768bd4bac51a9dbf66734aae9c76ee6052b9f01021b",
-    "bede2650283217b6f74c4d4f2eaaed3b7a743bbc926393b3ec85fd61ccfc8832"
+    "cc435e3e59d092fc4965019c2c04470958c022d59410c62b2c8391d9ce016f97"
    ]
   },
   {
@@ -269,24 +261,16 @@
    ]
   },
   {
-   "caminho": "autoFarm.lua",
-   "hash": "ea90ef4168fb246017d778afd3d49fc719230571b1f7a80dfef7cbd7c5b68114",
-   "desde": "0.9.0",
+   "caminho": "autoCavebot.lua",
+   "hash": "113af0f8d649eb5e2f68107fbcfc4d43a487ba1ff7c3050bf9eb84d9818df5e4",
+   "desde": "1.11.0",
    "tipo": "essencial",
-   "descricao": "",
+   "descricao": "funcoes do CaveBot automatico: farm, hospital e alerta (reune autoFarm, autoHospital e zz_AlertaCavebot)",
    "anteriores": []
   },
   {
    "caminho": "autoHagoromo.lua",
    "hash": "b9ec1e4f59205ba51752203f2d6fc7a520331f4950bb03c49ebc145b8d9938b2",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "autoHospital.lua",
-   "hash": "d69557f7839d8a9d2cc95edeb3178f66e14379b929ec79af6770f442ebdf9591",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -1379,6 +1363,78 @@
    "anteriores": []
   },
   {
+   "caminho": "paineis/zz_Buffs.lua",
+   "hash": "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "painel de Buffs",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_Combo.lua",
+   "hash": "e1474552e6629432909418dcb025df397850e36ad889185312572f16884097a9",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "painel de Combo",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_Fugas.lua",
+   "hash": "1e562caf3049eca24ccdd7fb1be5f7b6ffbc44b4be7d2041f35173a6323822e3",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "painel de Fugas",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_Keys.lua",
+   "hash": "0ce009ea1cae534a57d972449cc0db9859af2374aaf4577b17d3ddb5c54f6fcb",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "painel de Manual Keys",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_MainHover.lua",
+   "hash": "ca55f4b8d1bf4956f6b34117827b2481db53c7e30a3ad67437018b8447be8b70",
+   "desde": "1.11.0",
+   "tipo": "opcional",
+   "descricao": "brilho nos botoes da aba Main e botoes parados ao clicar",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_PlayerList.lua",
+   "hash": "be48d52bc326784a69652365f21d1db64acf3411b61428af06ec80e536be60df",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "Player List",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_SenseEfeito.lua",
+   "hash": "e78459b4bf589af1da7bd4e7fcd6dca6e962ab4095271ad281b08436b90d4564",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "janelas do Efeito Sense",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_TimeEnemy.lua",
+   "hash": "4cd89b684c3157264d96e996e623f998be9b52f7bba462bc31f8ad9fa0751243",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "painel de Time Spell Enemy",
+   "anteriores": []
+  },
+  {
+   "caminho": "paineis/zz_TimeSpell.lua",
+   "hash": "1a27fd073aa8e6fd18f6bbb9072e385644c889c9ce3e0bab27fdf4acd3a7d40a",
+   "desde": "1.11.0",
+   "tipo": "essencial",
+   "descricao": "painel de Time Spell",
+   "anteriores": []
+  },
+  {
    "caminho": "picker/gray.png",
    "hash": "0ece2bb1225c9db637b0e646c09bde3656c892d7d7722f86fc110eed86e78128",
    "desde": "0.9.0",
@@ -1561,14 +1617,6 @@
    ]
   },
   {
-   "caminho": "zz_AlertaCavebot.lua",
-   "hash": "22933985be8d323849d5d26d268c42bf2bef4581173589cde591a2849b2338d6",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
-  },
-  {
    "caminho": "zz_BattlePass_Blocos.lua",
    "hash": "9f20c69d5ea419d6506ed26d5de140ad49cd9142b757b56cf4994daa916c9206",
    "desde": "1.3.0",
@@ -1590,27 +1638,11 @@
    ]
   },
   {
-   "caminho": "zz_Buffs.lua",
-   "hash": "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691",
-   "desde": "1.10.0",
-   "tipo": "essencial",
-   "descricao": "painel de Buffs novo",
-   "anteriores": []
-  },
-  {
    "caminho": "zz_ColorPicker.lua",
    "hash": "c1fa80c8342dd758945849dcb4684a17d93f0872d412c1ae8aaaad1564af9f9b",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "zz_Combo.lua",
-   "hash": "e1474552e6629432909418dcb025df397850e36ad889185312572f16884097a9",
-   "desde": "1.10.0",
-   "tipo": "essencial",
-   "descricao": "painel de Combo novo, perfis e prioridade",
    "anteriores": []
   },
   {
@@ -1623,14 +1655,6 @@
     "0ab164fded29b561b29cb61440734f824771dba1679d0d1f8c728cd335d80934",
     "e54d54dd58a1290ae6ea37dc110c29d975a9c5798f7e4aadb0a5f8be6f9b05f4"
    ]
-  },
-  {
-   "caminho": "zz_Fugas.lua",
-   "hash": "1e562caf3049eca24ccdd7fb1be5f7b6ffbc44b4be7d2041f35173a6323822e3",
-   "desde": "1.10.0",
-   "tipo": "essencial",
-   "descricao": "painel de Fugas novo",
-   "anteriores": []
   },
   {
    "caminho": "zz_HuntResumo.lua",
@@ -1649,27 +1673,11 @@
    "anteriores": []
   },
   {
-   "caminho": "zz_Keys.lua",
-   "hash": "0ce009ea1cae534a57d972449cc0db9859af2374aaf4577b17d3ddb5c54f6fcb",
-   "desde": "1.10.0",
+   "caminho": "zz_Paineis.lua",
+   "hash": "a8a3a2324f9103be582f799267d91d3335876904f83b122f63161e01de5adf95",
+   "desde": "1.11.0",
    "tipo": "essencial",
-   "descricao": "painel de Manual Keys novo",
-   "anteriores": []
-  },
-  {
-   "caminho": "zz_MainHover.lua",
-   "hash": "69239f85d98a415c789d0f35e246317a5a20758fb69dbdfe6a912534e2688173",
-   "desde": "1.10.1",
-   "tipo": "opcional",
-   "descricao": "brilho suave ao passar o mouse nos botoes da aba Main",
-   "anteriores": []
-  },
-  {
-   "caminho": "zz_PlayerList.lua",
-   "hash": "be48d52bc326784a69652365f21d1db64acf3411b61428af06ec80e536be60df",
-   "desde": "1.10.0",
-   "tipo": "essencial",
-   "descricao": "Player List novo",
+   "descricao": "carregador dos paineis da pasta paineis",
    "anteriores": []
   },
   {
@@ -1682,39 +1690,94 @@
     "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
     "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181"
    ]
-  },
-  {
-   "caminho": "zz_SenseEfeito.lua",
-   "hash": "e78459b4bf589af1da7bd4e7fcd6dca6e962ab4095271ad281b08436b90d4564",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": [
-    "24a928ccad4725305b84d1afc785b6e5f916846f71b92ecc81f28cbf37ad6f8e"
-   ]
-  },
-  {
-   "caminho": "zz_TimeEnemy.lua",
-   "hash": "4cd89b684c3157264d96e996e623f998be9b52f7bba462bc31f8ad9fa0751243",
-   "desde": "1.10.0",
-   "tipo": "essencial",
-   "descricao": "painel de Time Spell Enemy novo",
-   "anteriores": []
-  },
-  {
-   "caminho": "zz_TimeSpell.lua",
-   "hash": "1a27fd073aa8e6fd18f6bbb9072e385644c889c9ce3e0bab27fdf4acd3a7d40a",
-   "desde": "1.10.0",
-   "tipo": "essencial",
-   "descricao": "painel de Time Spell novo",
-   "anteriores": []
   }
  ],
  "removidos": [
   {
+   "caminho": "SensePainel.lua",
+   "anteriores": [
+    "22d58f345a0e17b3c30fd768bd4bac51a9dbf66734aae9c76ee6052b9f01021b",
+    "bede2650283217b6f74c4d4f2eaaed3b7a743bbc926393b3ec85fd61ccfc8832",
+    "5728ea434c939fd45fa1d1c2b0a71a08d60c542d268348ae2cb3646bb4eda72c"
+   ]
+  },
+  {
+   "caminho": "autoFarm.lua",
+   "anteriores": [
+    "ea90ef4168fb246017d778afd3d49fc719230571b1f7a80dfef7cbd7c5b68114"
+   ]
+  },
+  {
+   "caminho": "autoHospital.lua",
+   "anteriores": [
+    "d69557f7839d8a9d2cc95edeb3178f66e14379b929ec79af6770f442ebdf9591"
+   ]
+  },
+  {
    "caminho": "zBunshin.lua",
    "anteriores": [
     "fc18780bd4e2a5b170ca675d447ca40c0fe556decd8344827290538e612619de"
+   ]
+  },
+  {
+   "caminho": "zz_AlertaCavebot.lua",
+   "anteriores": [
+    "22933985be8d323849d5d26d268c42bf2bef4581173589cde591a2849b2338d6"
+   ]
+  },
+  {
+   "caminho": "zz_Buffs.lua",
+   "anteriores": [
+    "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691"
+   ]
+  },
+  {
+   "caminho": "zz_Combo.lua",
+   "anteriores": [
+    "e1474552e6629432909418dcb025df397850e36ad889185312572f16884097a9"
+   ]
+  },
+  {
+   "caminho": "zz_Fugas.lua",
+   "anteriores": [
+    "1e562caf3049eca24ccdd7fb1be5f7b6ffbc44b4be7d2041f35173a6323822e3"
+   ]
+  },
+  {
+   "caminho": "zz_Keys.lua",
+   "anteriores": [
+    "0ce009ea1cae534a57d972449cc0db9859af2374aaf4577b17d3ddb5c54f6fcb"
+   ]
+  },
+  {
+   "caminho": "zz_MainHover.lua",
+   "anteriores": [
+    "69239f85d98a415c789d0f35e246317a5a20758fb69dbdfe6a912534e2688173"
+   ]
+  },
+  {
+   "caminho": "zz_PlayerList.lua",
+   "anteriores": [
+    "be48d52bc326784a69652365f21d1db64acf3411b61428af06ec80e536be60df"
+   ]
+  },
+  {
+   "caminho": "zz_SenseEfeito.lua",
+   "anteriores": [
+    "24a928ccad4725305b84d1afc785b6e5f916846f71b92ecc81f28cbf37ad6f8e",
+    "e78459b4bf589af1da7bd4e7fcd6dca6e962ab4095271ad281b08436b90d4564"
+   ]
+  },
+  {
+   "caminho": "zz_TimeEnemy.lua",
+   "anteriores": [
+    "4cd89b684c3157264d96e996e623f998be9b52f7bba462bc31f8ad9fa0751243"
+   ]
+  },
+  {
+   "caminho": "zz_TimeSpell.lua",
+   "anteriores": [
+    "1a27fd073aa8e6fd18f6bbb9072e385644c889c9ce3e0bab27fdf4acd3a7d40a"
    ]
   }
  ],

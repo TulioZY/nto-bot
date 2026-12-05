@@ -1,4 +1,5 @@
--- Botoes da aba MAIN: ao passar o mouse, um brilho suave cresce de leve atras do botao e some ao sair.
+-- Botoes da aba MAIN: (1) ao passar o mouse, um brilho suave cresce de leve atras do botao e some ao sair;
+-- (2) todos os botoes ficam parados ao clicar (o estilo 'pressed' do cliente deslocava o texto de alguns).
 -- O BOTAO em si nao muda de tamanho nem de posicao (isso fazia o cliente disparar sair/entrar do mouse e o botao
 -- "piscar"): quem cresce e um retangulo de brilho separado, que ignora o mouse (phantom).
 -- Para desligar: apagar este arquivo. Nao troca fonte nem cor do texto e nao altera nenhuma funcao dos botoes.
@@ -27,6 +28,26 @@ local function isTarget(widget)
   return style:find("Button", 1, true) ~= nil or style:find("Switch", 1, true) ~= nil
 end
 
+-- Botao parado ao clicar: o estilo "pressed" do cliente desloca o texto (e alguns botoes mexem nas margens).
+-- Guardamos o natural e voltamos a ele toda vez que o estilo do botao for reaplicado.
+local function freeze(widget)
+  local gotOffset, offset = pcall(function() return widget:getTextOffset() end)
+  local natural = {
+    ox = (gotOffset and type(offset) == "table" and offset.x) or 0,
+    oy = (gotOffset and type(offset) == "table" and offset.y) or 0,
+    mt = widget:getMarginTop(), mb = widget:getMarginBottom(),
+  }
+  local previousStyle = widget.onStyleApply
+  widget.onStyleApply = function(self, ...)
+    pcall(function()
+      widget:setTextOffset({ x = natural.ox, y = natural.oy })
+      if widget:getMarginTop() ~= natural.mt then widget:setMarginTop(natural.mt) end
+      if widget:getMarginBottom() ~= natural.mb then widget:setMarginBottom(natural.mb) end
+    end)
+    if previousStyle then return previousStyle(self, ...) end
+  end
+end
+
 local function attach(widget)
   local w, h = widget:getWidth(), widget:getHeight()
   if type(w) ~= "number" or type(h) ~= "number" or w <= 0 or h <= 0 then return end
@@ -34,6 +55,7 @@ local function attach(widget)
     .. w .. " " .. h .. "\n  background-color: #FFFFFF00\n", widget)
   if not glow then return end
   widget.hoverAttached = true       -- marca no proprio widget: nao liga duas vezes
+  pcall(freeze, widget)
   local state = { progress = 0, target = 0, glow = glow, w = w, h = h }
   local previous = widget.onHoverChange
   widget.onHoverChange = function(self, hovered)
