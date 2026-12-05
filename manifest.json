@@ -1,7 +1,7 @@
 {
- "versao": "1.13.1",
+ "versao": "1.13.2",
  "notas": [
-  "Auto Dungeons agora e instalado direto (essencial)"
+  "Enemy Spells: nao lista mais as magias do proprio personagem"
  ],
  "arquivos": [
   {
@@ -190,11 +190,13 @@
   },
   {
    "caminho": "Time Spell Enemys.lua",
-   "hash": "79313a821c2939271fd9ccda568bc1865edeb52794ff9a236ee21ece67dde0cb",
+   "hash": "aaff58cddda39229ecc32943d2bfd629485085606396e96107bc24e7a4b943a2",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "79313a821c2939271fd9ccda568bc1865edeb52794ff9a236ee21ece67dde0cb"
+   ]
   },
   {
    "caminho": "Util_1Bolsa.lua",

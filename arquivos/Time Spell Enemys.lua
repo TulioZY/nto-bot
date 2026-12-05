@@ -492,7 +492,7 @@ timeEnemy.refreshList = function()
 end
 
 timeEnemy.doCheckCreature = function(name)
-  if (name == player:getName():lower()) then
+  if (tostring(name):lower() == player:getName():lower()) then
       return false;  -- Ignora as magias que o próprio jogador solta
   end
   if (enemy_data.target and g_game.isAttacking() and (g_game.getAttackingCreature():getName() == name)) then
