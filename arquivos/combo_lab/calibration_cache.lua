@@ -26,6 +26,17 @@ local function sameContext(saved,requested)
  if old and new and old==new then return true,'state_mask_only' end
  return false,'context_changed'
 end
+-- Diz o que mudou entre o contexto salvo e o atual (para o usuario entender por que o cache nao foi aproveitado).
+local function contextDiff(saved,requested)
+ if type(saved)~='string' or saved=='' then return 'cache vazio' end
+ local checks={{'equipamento','"equipment"="(.-)";"policy"'},{'alvo','"targetText"="(.-)"'},{'politica','"policy"="(.-)"'},{'personagem/mundo/config','"scope"=(%b{})'}}
+ local changed={}
+ for _,c in ipairs(checks) do
+  if (saved:match(c[2]) or '')~=(requested:match(c[2]) or '') then changed[#changed+1]=c[1] end
+ end
+ if #changed==0 then return 'contexto diferente' end
+ return table.concat(changed,', ')
+end
 local function norm(s)
  if type(s)~='string' then return '' end
  return s:lower():gsub('^%s+',''):gsub('%s+$',''):gsub('%s+',' ')
@@ -50,7 +61,7 @@ local function validSpell(s,r)
    if s.multiHit==true or r.damageMethod~='grouped_by_orange_window_v2' or r.allHits~=5 then return false end
  end
   if s.multiHit==true then
-   if not num(r.effectLastHitMs) or not num(r.effectObservationMs) or r.effectObservationMs<18000 or type(r.effectDamageSchedule)~='table' or #r.effectDamageSchedule<1 or #r.effectDamageSchedule>36 then return false end
+   if not num(r.effectLastHitMs) or not num(r.effectObservationMs) or r.effectObservationMs<r.effectLastHitMs or type(r.effectDamageSchedule)~='table' or #r.effectDamageSchedule<1 or #r.effectDamageSchedule>36 then return false end
    local total,last=0,-1
    for _,part in ipairs(r.effectDamageSchedule) do
     if type(part)~='table' or not num(part.offsetMs) or not num(part.damage) or part.damage<=0 or part.offsetMs<=last or part.offsetMs>35000 then return false end
@@ -111,10 +122,10 @@ function M.new(files,scope)
   local out={spells={},pairs={},hits=0,pairsReused=0}
   if type(fingerprint)~='string' or fingerprint=='' or type(catalog)~='table' then return out end
   local doc=read()
-  if not doc then out.cacheReason='no_existing_cache';return out end
-  if doc.pairRepetitions~=repetitions then out.cacheReason='pair_repetitions_changed';return out end
+  if not doc then out.cacheReason='no_existing_cache';out.changed='nenhum cache salvo';return out end
+  if doc.pairRepetitions~=repetitions then out.cacheReason='pair_repetitions_changed';out.changed='repeticoes de par';return out end
   local compatible,reason=sameContext(doc.contextKey,fingerprint)
-  if not compatible then out.cacheReason='context_changed_equipment_target_or_policy';return out end
+  if not compatible then out.cacheReason='context_changed_equipment_target_or_policy';out.changed=contextDiff(doc.contextKey,fingerprint);return out end
   out.contextMatch=reason
   local lookup={}
   for _,s in ipairs(catalog) do
@@ -129,6 +140,7 @@ function M.new(files,scope)
    local saved=doc.pairs[lookup[a.id]..' >> '..lookup[b.id]]
    if validPair(saved,repetitions) then out.pairs[a.id..'>'..b.id]=copy(saved);out.pairsReused=out.pairsReused+1 end
   end end end
+  if out.hits==0 then out.changed='jutsus ainda nao medidos ou medidas salvas invalidas' end
   return out
  end
  function api:save(snapshot,catalog,fingerprint,repetitions)

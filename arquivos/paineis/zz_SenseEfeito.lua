@@ -539,6 +539,21 @@ window.pickColor.onClick = function()
 end
 window.closeButton.onClick = function() window:hide() end
 window.senseFxCloseX.onClick = function() window:hide() end
+-- X de fechar: sobe o botao e, se o clique nao chegar nele (fica acima da area util da janela), fecha pelo clique na janela
+local function bindCloseX(win, x)
+  pcall(function() x:raise() end)
+  local prev = win.onMouseRelease
+  win.onMouseRelease = function(self, pos, button)
+    local ok, hit = pcall(function()
+      local r = x:getRect()
+      return x:isVisible() and r and pos.x >= r.x and pos.x < r.x + r.width and pos.y >= r.y and pos.y < r.y + r.height
+    end)
+    if ok and hit and (button == nil or button == 1 or button == MouseLeftButton) then win:hide() return true end
+    if prev then return prev(self, pos, button) end
+  end
+end
+
+bindCloseX(window, window.senseFxCloseX)
 
 -- galeria: 30 efeitos por pagina, clique para escolher
 local COLUMNS, ROWS = 6, 5
@@ -662,6 +677,7 @@ browser.prevPage.onClick = function() page = page - 1 showPage() end
 browser.nextPage.onClick = function() page = page + 1 showPage() end
 browser.closeButton.onClick = function() browser:hide() end
 browser.senseFxGalleryX.onClick = function() browser:hide() end
+bindCloseX(browser, browser.senseFxGalleryX)
 
 window.galleryButton.onClick = function()
   ids = {}

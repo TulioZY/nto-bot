@@ -53,8 +53,11 @@ function C.nextSpell(map,order,state,nowMs,options)
   options=options or {}
   if state.pending then return nil,nil,'awaiting_confirmation' end
   local earliest=huge
+  -- Regra do combo nativo (C_Loader/painel de Combo): o primeiro jutsu pronto da lista, de cima para baixo.
+  -- options.policy=='cursor' mantem o rodizio antigo.
+  local startAt=options.policy=='cursor' and state.cursor or 1
   for offset=0,#order-1 do
-    local i=((state.cursor-1+offset)%#order)+1
+    local i=((startAt-1+offset)%#order)+1
     local s=map[order[i]]
     local at=ready(s,state,options)
     if at<=nowMs then return s.id,nowMs,i end
@@ -67,9 +70,10 @@ function C.confirm(map,order,state,id,confirmedAt,index)
   local s=assert(map[id],'unknown spell')
   assert(order[index]==id,'confirmation index mismatch')
   state.readyAt[id]=math.max(state.readyAt[id] or 0,confirmedAt+s.cooldownMs)
-  state.lockUntil=math.max(state.lockUntil,confirmedAt+s.lockMs)
+  local scale=state.lockScale or 1
+  state.lockUntil=math.max(state.lockUntil,confirmedAt+math.max(s.lockMs,state.minLockMs or 0)*scale)
   if s.group then state.groupReadyAt[s.group]=math.max(state.groupReadyAt[s.group] or 0,confirmedAt+s.groupCooldownMs) end
-  for other,ms in pairs(s.pairLocks or {}) do state.pairReadyAt[other]=math.max(state.pairReadyAt[other] or 0,confirmedAt+ms) end
+  for other,ms in pairs(s.pairLocks or {}) do state.pairReadyAt[other]=math.max(state.pairReadyAt[other] or 0,confirmedAt+ms*scale) end
   state.cursor=index%#order+1
   state.pending=nil
 end
@@ -96,6 +100,9 @@ local function simulate(spells,order,horizon,options,incremental)
   if not number(gapBudget) then return {ok=false,errors={fail('invalid_continuity_gap')}} end
   local function nextTick(t) if interval==0 then return t end return math.ceil(t/interval)*interval end
   local st=C.newState()
+  -- Exhaust minimo entre dois jutsus (~500 ms no jogo): o modelo mede 100 ms, o que deixava a simulacao otimista demais.
+  st.minLockMs=options.exhaustMs or 500
+  st.lockScale=options.lockScale or 1
   local result={ok=true,order=copy(order),horizonMs=horizon,casts={},timeline={},idleMs=0,avoidableIdleMs=0,unavoidableIdleMs=0,busyLockMs=0,globalBlockedMs=0,confirmationWaitMs=0,tickWaitMs=0,assumptions={'successful_confirmation','constant_damage_mean','all_initially_ready'}}
   result.timingIdealized=options.tickMs==nil or options.confirmationLatencyMs==nil
   result.tickMs=interval;result.confirmationLatencyMs=latency
@@ -284,6 +291,12 @@ function C.searchPlan(count)
 end
 function C.optimize(spells,mode,options)
   options=copy(options or {}); spells=copy(spells)
+  -- Mesma lista de jutsus => mesma busca => mesmo resultado (a ordem em que foram marcados nao importa).
+  do
+    local plain=type(spells)=='table'
+    if plain then for _,s in ipairs(spells) do if type(s)~='table' or s.id==nil then plain=false end end end
+    if plain then table.sort(spells,function(x,y) return tostring(x.spellCast or x.id)<tostring(y.spellCast or y.id) end) end
+  end
   local job={done=false,cancelled=false,evaluated=0,top={},discards={},discardCount=0,truncated=false}
   local map,errors=C.validate(spells)
   if not map or (mode~='Burst10' and mode~='DPS60') then job.done=true; job.errors=errors; if map then job.errors={fail('invalid_mode')} end; return job end
@@ -321,7 +334,9 @@ function C.optimize(spells,mode,options)
     local penalty=(damage/horizon)*(0.55*excessive+1.80*math.max(0,longest-budget))
     -- Front-loaded burst damage is a mild preference, not a hard constraint.
     local openingBonus=burst and 0.04*(r.first3sDamage or 0) or 0
-    return damage-penalty+openingBonus
+    -- Cada jutsu a mais custa um pouco: so entra se acrescentar de verdade (evita jutsu "enfeite" no fim do combo).
+    local complexity=damage*0.0015*#(r.order or {})
+    return damage-penalty+openingBonus-complexity
   end
   local function better(a,b)
     local ax,bx=score(a),score(b)
@@ -330,12 +345,32 @@ function C.optimize(spells,mode,options)
     if a[gapKey]~=b[gapKey] then return a[gapKey]<b[gapKey] end
     local fields=mode=='Burst10' and {'damage10','first3sDamage','damage60'} or {'damage60','postOpeningDps','damage10'}
     for _,k in ipairs(fields) do if a[k]~=b[k] then return (a[k] or -huge)>(b[k] or -huge) end end
+    if #a.order~=#b.order then return #a.order<#b.order end
+    local ka,kb={},{}
+    for i,id in ipairs(a.order) do ka[i]=tostring(map[id] and map[id].spellCast or id) end
+    for i,id in ipairs(b.order) do kb[i]=tostring(map[id] and map[id].spellCast or id) end
+    local sa,sb=table.concat(ka,'|'),table.concat(kb,'|')
+    if sa~=sb then return sa<sb end
     return a.candidateIndex<b.candidateIndex
   end
   local function evaluate(order,r)
       job.evaluated=job.evaluated+1
       if not r.ok then discard(order,r.errors);return end
       r.candidateIndex=job.evaluated
+      r.order=copy(order)
+      -- Jutsu que nunca sai nos primeiros 15 s (o cooldown dos de cima volta antes) so atrapalha: descarta e testa a lista sem ele.
+      do
+        local used,unused={},{}
+        for _,c in ipairs(r.casts or {}) do if c.atMs<15000 then used[c.id]=true end end
+        for _,id in ipairs(order) do if not used[id] then unused[#unused+1]=id end end
+        if #unused>0 and #unused<#order then
+          local pruned={};for _,id in ipairs(order) do if used[id] then pruned[#pruned+1]=id end end
+          job.prunedCount=(job.prunedCount or 0)+1
+          if job.queuePruned then job.queuePruned(pruned) end
+          discard(order,{{code='unused_spells',spells=unused}},nil)
+          return
+        end
+      end
       r.continuityCertified=options.maxCastGapMs~=nil and r.maxCastGapMs<=options.maxCastGapMs
       r.certification=r.continuityCertified and 'model_cast_continuity' or 'not_certified'
       if not r.continuityCertified then r.certificationReason='maxCastGapMs_required_or_exceeded' end
@@ -359,7 +394,12 @@ function C.optimize(spells,mode,options)
       if improved(job.bestCoverage) then job.bestCoverage={order=copy(order),maxCastGapMs=r[gapKey],continuityScore=r.continuityScore} end
       if #order==#spells and improved(job.bestFullCoverage) then job.bestFullCoverage={order=copy(order),maxCastGapMs=r[gapKey],continuityScore=r.continuityScore} end
       if #reasons>0 then discard(order,reasons,r); return r end
-      job.top[#job.top+1]=r;table.sort(job.top,better)
+      -- insercao ordenada (busca binaria): o top agora guarda centenas de ordens sem custo de reordenar tudo
+      do
+        local lo,hi=1,#job.top+1
+        while lo<hi do local mid=math.floor((lo+hi)/2);if better(r,job.top[mid]) then hi=mid else lo=mid+1 end end
+        table.insert(job.top,lo,r)
+      end
       if #job.top>(options.topK or 10) then
         local dropped=table.remove(job.top)
         discard(dropped.order,{{code='outside_top_k',rankCutoff=options.topK or 10}},dropped)
@@ -374,7 +414,10 @@ function C.optimize(spells,mode,options)
   job.searchMethod=small and 'exhaustive_permutations' or 'incremental_neighborhood_heuristic'
   job.scheduler='explicit_continuations'
   if not small then job.truncated=true;job.searchComplete=false end
+  local extra={}
+  job.queuePruned=function(v) extra[#extra+1]=v end
   local size,depth,indices,used,order=maxSize,1,{},{},{}
+  local restarts,lcg,climbBest=0,12345,nil
   local stage,offset,base,previous,ri,ai,pos,si,sj='seed',1,nil,nil,1,1,1,1,2
   local function generate()
     if small then
@@ -392,6 +435,7 @@ function C.optimize(spells,mode,options)
       if depth==size then return copy(order),'enumeration' end
       depth=depth+1;return
     end
+    if #extra>0 then return table.remove(extra,1),'pruned' end
     if stage=='seed' then
       stage='rotation';local v={};for i=1,maxSize do v[i]=all[i] end;return v,'full_seed'
     elseif stage=='rotation' then
@@ -402,9 +446,22 @@ function C.optimize(spells,mode,options)
       stage='reverse';return
     elseif stage=='reverse' then
       stage='start';local v={};for i=maxSize,1,-1 do v[#v+1]=all[i] end;return v,'reverse'
+    elseif stage=='restart' then
+      -- Subida terminou: recomeca de um ponto variado (sequencia fixa, sempre a mesma) ate esgotar o limite de candidatos.
+      restarts=restarts+1
+      job.restarts=restarts
+      if restarts>60000 then job.stopReason='restart_cap';return nil,nil,true end
+      local function rnd(n) lcg=(lcg*16807)%2147483647;return lcg%n+1 end
+      local v={};for i=1,#all do v[i]=all[i] end
+      for i=#v,2,-1 do local j=rnd(i);v[i],v[j]=v[j],v[i] end
+      local keep=math.min(maxSize,math.max(math.min(3,#all),rnd(maxSize)))
+      while #v>keep do table.remove(v) end
+      climbBest=nil;stage='start'
+      return v,'restart'
     elseif stage=='start' then
-      if not best then return nil,nil,true end
-      base=copy(best.order);previous=best.candidateIndex
+      local from=climbBest or best
+      if not from then job.stopReason='no_start';return nil,nil,true end
+      base=copy(from.order);previous=from.candidateIndex
       ri=1;ai=1;pos=1;si=1;sj=2;stage='remove';return
     elseif stage=='remove' then
       if ri<=#base then local v=copy(base);table.remove(v,ri);ri=ri+1;return v,'removal' end
@@ -418,7 +475,7 @@ function C.optimize(spells,mode,options)
       return v,'insertion'
     elseif stage=='swap' then
       if si>=#base then
-        if best.candidateIndex==previous then return nil,nil,true end
+        if (climbBest or best).candidateIndex==previous then stage='restart';return end
         stage='start';return
       end
       local v=copy(base);v[si],v[sj]=v[sj],v[si];sj=sj+1
@@ -432,11 +489,14 @@ function C.optimize(spells,mode,options)
       if active.advance then r=active.advance() else r=active end
       if r then
         local scored=evaluate(activeOrder,r)
-        if scored and (not best or better(scored,best)) then best=scored end
+        if scored and (not best or better(scored,best)) then best=scored;job.lastImprove=job.evaluated end
+        if scored and (not climbBest or better(scored,climbBest)) then climbBest=scored end
         active=nil
       end
       return
     end
+    -- sem nenhuma melhora do melhor candidato nas ultimas 3000 avaliacoes: o espaco util ja foi coberto
+    if not small and job.evaluated>=4000 and job.evaluated-(job.lastImprove or 0)>=3000 then job.done=true;job.truncated=false;job.searchComplete=false;job.stopReason='sem_melhora';return end
     local candidate,kind,complete=generate()
     if complete then
       job.done=true;job.searchComplete=small and not job.truncated and maxSize==#spells
@@ -446,13 +506,13 @@ function C.optimize(spells,mode,options)
     if not candidate or #candidate==0 then return end
     local parts={};for _,id in ipairs(candidate) do local v=tostring(id);parts[#parts+1]=type(id)..#v..':'..v end
     local key=table.concat(parts,'|')
-    if visited[key] then return end
-    if job.evaluated>=limit then job.done=true;job.truncated=true;job.searchComplete=false;return end
+    if visited[key] then job.visitedHits=(job.visitedHits or 0)+1;return end
+    if job.evaluated>=limit then job.done=true;job.truncated=true;job.searchComplete=false;job.stopReason='candidate_limit';return end
     visited[key]=true
     job.searchOperations=job.searchOperations or {}
     job.searchOperations[kind]=(job.searchOperations[kind] or 0)+1
     activeOrder=candidate;activeKind=kind
-    active=simulate(spells,candidate,60000,options,true)
+    active=simulate(spells,candidate,mode=='Burst10' and 15000 or 60000,options,true)
   end
   function job:step(budget)
     if self.done then return self end

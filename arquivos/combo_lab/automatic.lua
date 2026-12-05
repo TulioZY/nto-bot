@@ -1,5 +1,35 @@
 -- Pure orchestrator; adapters exclusively own game IO. No initialization effects.
 local A={VERSION='1.9.0'}
+-- Log de diagnostico (storage/combo_lab_log.txt): so texto, nunca altera o combo. Mantem os ultimos ~250 KB.
+local function LOG(...)
+ local args={...};local count=0;for k in pairs(args) do if type(k)=='number' and k>count then count=k end end
+ pcall(function()
+  if not (g_resources and g_resources.writeFileContents) then return end
+  local base=MAIN_DIRECTORY or ('/bot/'..modules.game_bot.contentsPanel.config:getCurrentOption().text..'/storage/')
+  local path=base..'combo_lab_log.txt'
+  local parts={};for i=1,count do parts[#parts+1]=tostring(args[i]) end
+  local old='';if g_resources.fileExists(path) then old=g_resources.readFileContents(path) or '' end
+  if #old>250000 then old=old:sub(-200000);old=old:gsub('^[^\n]*\n','') end
+  g_resources.writeFileContents(path,old..os.date('%d/%m %H:%M:%S')..' '..table.concat(parts,' ')..'\n')
+ end)
+end
+local FINAL_REPS=4   -- rodadas totais (1 da triagem + 3) dos finalistas; a pontuacao usa a MEDIANA (um pico de lag nao decide)
+local function median(v)
+ local s={};for i,x in ipairs(v) do s[i]=x end;table.sort(s)
+ local n=#s;if n==0 then return 0 end
+ if n%2==1 then return s[(n+1)/2] end
+ return (s[n/2]+s[n/2+1])/2
+end
+-- Memoria do melhor combo (por personagem e modo): o proximo ensaio o testa de novo e so troca se o novo for claramente melhor.
+local function memPath() local base=MAIN_DIRECTORY or ('/bot/'..modules.game_bot.contentsPanel.config:getCurrentOption().text..'/storage/');return base..'combo_lab_melhor_v1.json' end
+local function memLoad()
+ local ok,v=pcall(function() local path=memPath();if g_resources.fileExists(path) then return json.decode(g_resources.readFileContents(path)) end end)
+ if ok and type(v)=='table' and type(v.entries)=='table' then return v end
+ return {entries={}}
+end
+local function memSave(doc) pcall(function() g_resources.writeFileContents(memPath(),json.encode(doc,2)) end) end
+ComboLabLog=LOG
+local function ORD(order) local t={};for i,id in ipairs(order or {}) do t[i]=tostring(id) end return table.concat(t,' > ') end
 local function num(x) return type(x)=='number' and x==x and x>=0 and x<math.huge end
 local function str(x) return type(x)=='string' and #x>0 and #x<=4096 end
 local function norm(x) return x:lower():gsub('^%s+',''):gsub('%s+$',''):gsub('%s+',' ') end
@@ -28,7 +58,7 @@ function A.new(a,o)
  local scope=copy(o.scope);local context=copy(o.context)
  if type(scope)~='table' or type(context)~='table' or not str(o.captureId) then return nil,'metadata_required' end
  local r={state='idle',armed=false};local out={schema='combo-lab-automatic-v1',validated=false,canExecute=false,scope=scope,context=context,captureId=o.captureId,attempts={},samples={},rotationRecords={},associationPolicy=windowMode and 'controlled_attempt_window_candidate' or 'timestamp_candidate',aliasPolicy=o.aliasPolicy,ignoredOwnAliases=0,diagnostics={},warnings={'ignored_external_spells_may_still_deal_damage','bounded_drain_cannot_exclude_all_late_tails','candidate_damage_not_causal','alias_correlation_not_network_identity','cooldown_intervals_are_observed_upper_bounds','candidate_damage_not_causal','no_legacy_baseline'}}
- local catalog,aliases,target,started,last,nextAt,pending,index,job,model,runner,candidate,repetition,busy,restoring,terminal
+ local catalog,aliases,target,started,last,nextAt,pending,index,job,model,runner,candidate,repetition,busy,restoring,terminal,robust
  local calibration,cacheSavedSamples,cacheSavedPairs,cacheCommittedSpells
  local rotationPlan,plannedIndex,rotationStage
  local CONTINUITY_BUDGET_MS=700
@@ -89,6 +119,7 @@ function A.new(a,o)
  end
  local function finish(state,reason)
   if terminal then return nil,r.reason end
+  LOG('fim do ensaio:',tostring(state),tostring(reason))
   r.armed=false;terminal=state;r.reason=reason;r.state=state
   if pending then pending.reason=reason;pending.outcome='incomplete';pending=nil end
   if job and not job.done then job:cancel() end
@@ -189,7 +220,7 @@ function A.new(a,o)
    calibration,err=a.calibration.new(catalog,{attemptIntervalMs=o.attemptIntervalMs or 20,pairRepetitions=o.pairRepetitions or 2,cached=reused})
    if not calibration then return nil,err end
    out.cache={loadedSpells=calibration:status().reusedSpells or 0,loadedPairs=calibration:status().reusedPairs or 0,
-    cacheReason=reused.cacheReason,contextMatch=reused.contextMatch}
+    cacheReason=reused.cacheReason,changed=reused.changed,contextMatch=reused.contextMatch}
    cacheCommittedSpells=out.cache.loadedSpells
   end
   scope.experimentalConsent=true;self.armed=true;self.state='preparing';index=1
@@ -209,7 +240,7 @@ function A.new(a,o)
     item.cooldowns[#item.cooldowns+1]={kind='operational',valueMs=m.cooldownMs,unit='ms',verifiedInGame=false,serverCooldownCertified=false,attemptResolutionMs=out.calibration.config.attemptIntervalMs,provenance={source='five orange confirmations in bounded repeated attempts',reference=out.captureId..'/'..s.id}}
    end
   end
-  model={spells={},options={tickMs=cfg.tickMs,confirmationLatencyMs=0},assumptions={}}
+  model={spells={},options={tickMs=100,confirmationLatencyMs=0},assumptions={}}
   local latencies={}
   for _,s in ipairs(catalog) do
    local values,send,delay={},{},{}
@@ -223,7 +254,7 @@ function A.new(a,o)
   end
   model.options.confirmationLatencyMs=stats(latencies).mean or (continuous and cfg.tickMs or 0);out.model=copy(model)
   local opts=copy(model.options)
-  opts.topK=math.max(80,cfg.topN*20) -- pool for genuinely different opening patterns
+  opts.topK=math.max(400,cfg.topN*20) -- pool for genuinely different opening patterns
   local plan=type(a.core.searchPlan)=='function' and a.core.searchPlan(#model.spells)
   if plan then
     cfg.maxCandidates=math.min(100000,plan.candidateLimit)
@@ -237,6 +268,14 @@ function A.new(a,o)
   opts.maxCandidates=cfg.maxCandidates
   opts.continuityGapMs=700
   opts.candidateLimit=cfg.maxCandidates
+  do
+   LOG('=== NOVO ENSAIO | modo '..tostring(out.mode)..' | '..#model.spells..' jutsus | cache: '..tostring(out.cache and out.cache.loadedSpells)..' jutsus, '..tostring(out.cache and out.cache.loadedPairs)..' pares'..((out.cache and out.cache.changed) and (' (motivo: '..tostring(out.cache.changed)..')') or ''))
+   for _,s in ipairs(model.spells) do
+    local sum,n=0,0;for _,ms in pairs(s.pairLocks or {}) do sum=sum+ms;n=n+1 end
+    LOG('  jutsu',s.id,'| dano',math.floor(s.damageMean or 0),'| cooldown',s.cooldownMs,'| multi',tostring(s.multiHit),'| exhaust medio dos pares',n>0 and math.floor(sum/n) or '-','| alcance',s.distance)
+   end
+   LOG('  opcoes: tick',tostring(model.options.tickMs),'latencia',tostring(model.options.confirmationLatencyMs),'| limite de candidatos',tostring(cfg.maxCandidates),'| prazo',tostring(cfg.searchDeadlineMs))
+  end
   searchStarted=last;job=a.core.optimize(model.spells,out.mode,opts);if job.errors then return finish('blocked','simulation_failed') end;r.state='optimizing'
  end
  -- Adaptive validation: every candidate once, then two EXTRA runs
@@ -261,11 +300,24 @@ function A.new(a,o)
    return x.candidate<y.candidate
   end)
   local finalists={}
-  for i=1,math.min(2,#screening) do
-   local ci=screening[i].candidate
-   finalists[#finalists+1]=ci
-   for rep=2,3 do rotationPlan[#rotationPlan+1]={candidate=ci,repetition=rep,stage='final'} end
+  -- A melhor ordem da simulacao (candidata 1) sempre disputa a final: com ela como referencia a regra de empate de 3% estabiliza o resultado.
+  local chosen={}
+  for i=1,math.min(2,#screening) do chosen[i]=screening[i].candidate end
+  -- ...mas so se ela nao foi claramente pior na triagem (>3% abaixo do melhor): senao gastaria as rodadas finais com ela
+  if #chosen>=2 and chosen[1]~=1 and chosen[2]~=1 then
+   if out.candidates[1] and out.candidates[1].previousBest then chosen[2]=1   -- o melhor anterior sempre e retestado na final
+   else
+    for _,s in ipairs(screening) do
+     if s.candidate==1 and s.score>=screening[1].score*0.97 then chosen[2]=1 end
+    end
+   end
   end
+  for i=1,#chosen do
+   local ci=chosen[i]
+   finalists[#finalists+1]=ci
+   for rep=2,FINAL_REPS do rotationPlan[#rotationPlan+1]={candidate=ci,repetition=rep,stage='final'} end
+  end
+  for _,s in ipairs(screening) do LOG('triagem candidata',s.candidate,ORD(out.candidates[s.candidate].order),'| dano',math.floor(s.damage or 0),'| pontuacao',math.floor(s.score or 0),'| maior pausa ms',tostring(s.continuity and s.continuity.maxConfirmedGapMs),'| pausas longas ms',tostring(s.continuity and s.continuity.longConfirmedGapMs)) end
   out.testPlan.screeningRanking=copy(screening)
   out.testPlan.finalists=copy(finalists)
   rotationStage='final'
@@ -281,6 +333,7 @@ function A.new(a,o)
   if not runner then return finish('blocked',why) end
   local ok,err=runner:start(true,scope);if not ok then return finish('blocked',err) end;r.state='rotations'
  end
+ local conclude
  local function choose()
   local ranked={}
   local finalist={};for _,i in ipairs(out.testPlan.finalists or {}) do finalist[i]=true end
@@ -298,11 +351,11 @@ function A.new(a,o)
      confirmed[#confirmed+1]=cont.confirmedCasts
     end
    end
-   local expected=finalist[i] and 3 or 1
+   local expected=finalist[i] and FINAL_REPS or 1
    if #v~=expected then return finish('blocked','adaptive_complete_runs_required:'..i) end
    local st=stats(v);st.unit='damage'
    ranked[#ranked+1]={candidate=i,order=copy(c.order),measured=st,
-    balancedScore=stats(weighted).mean,
+    balancedScore=median(weighted),
     continuity={maxGapMs=stats(gaps).max,meanMaxGapMs=stats(gaps).mean,longGapMs=stats(excesses).mean,
       confirmedCasts=stats(confirmed).mean,thresholdMs=CONTINUITY_BUDGET_MS,source='confirmed_orange_during_real_rotation'},
     finalist=finalist[i]==true,horizonMs=out.mode=='Burst10' and 10000 or 60000}
@@ -313,7 +366,26 @@ function A.new(a,o)
    if x.measured.mean~=y.measured.mean then return x.measured.mean>y.measured.mean end
    return x.candidate<y.candidate
   end)
+  -- Medidas no jogo tem ruido (lag, hits): finalistas a menos de 3% um do outro empatam, e vence o melhor na simulacao (menor indice).
+  do
+   local top=ranked[1]
+   if top and top.finalist and top.balancedScore>0 then
+    local pick=top
+    for _,r in ipairs(ranked) do
+     if r.finalist and r.balancedScore>=top.balancedScore*0.97 and r.candidate<pick.candidate then pick=r end
+    end
+    if pick~=top then
+     for i,r in ipairs(ranked) do if r==pick then table.remove(ranked,i);break end end
+     table.insert(ranked,1,pick)
+    end
+   end
+  end
+  return conclude(ranked)
+ end
+ conclude=function(ranked)
+  for i,rk in ipairs(ranked) do LOG('final',i,'candidata',rk.candidate,ORD(rk.order),rk.finalist and '(finalista)' or '','| pontuacao',math.floor(rk.balancedScore or 0),'| dano medio',math.floor(rk.measured and rk.measured.mean or 0),'| maior pausa ms',tostring(rk.continuity and rk.continuity.maxGapMs)) end
   out.ranking=ranked;out.winner=ranked[1]
+  LOG('VENCEDOR:',ORD(ranked[1].order))
   out.continuity=out.continuity or {}
   out.continuity.winner=copy(out.winner.continuity)
   out.continuity.warning=(out.winner.continuity and out.winner.continuity.maxGapMs>CONTINUITY_BUDGET_MS) or false
@@ -323,8 +395,57 @@ function A.new(a,o)
   local sim;if type(a.core.simulate30s)=='function' then sim=a.core.simulate30s(model.spells,out.winner.order,model.options) else sim=a.core.simulate(model.spells,out.winner.order,30000,model.options) end
   if not sim or not sim.ok then return finish('blocked','simulation30_failed') end
   out.simulation30=sim;out.estimatedDamage30=sim.estimatedDamage30 or sim.totalDamage;out.estimatedDamage30Unit='damage / 30 s';out.measured={horizonMs=out.winner.horizonMs,unit='damage',statistics=copy(out.winner.measured)}
-  out.uncertainty='adaptive screening and finalist ranking balance observed damage with confirmed-cast gaps; 700ms is a heuristic, not a guarantee. '..(continuous and 'Five per-cast damage windows sum matching hit messages, but overlapping multi-hit tails or external damage cannot be causally assigned; orange intervals are operational upper bounds, not exact server cooldown/exhaust.' or 'Candidate attribution and configured timing are exploratory, not causal.')
+  out.uncertainty=(out.testPlan and out.testPlan.strategy=='simulation_only' and 'Resultado por simulacao com a regra do combo nativo (primeiro jutsu pronto); a nota usa exhaust/latencia maiores para ser robusta. Use o Teste automatico para validar no jogo. ' or 'adaptive screening and finalist ranking balance observed damage with confirmed-cast gaps; 700ms is a heuristic, not a guarantee. ')..(continuous and 'Five per-cast damage windows sum matching hit messages, but overlapping multi-hit tails or external damage cannot be causally assigned; orange intervals are operational upper bounds, not exact server cooldown/exhaust.' or 'Candidate attribution and configured timing are exploratory, not causal.')
   return finish('complete','completed')
+ end
+ -- Nota robusta: cada ordem e simulada com exhaust/latencia nominais e maiores (deterministico, sem sorteio).
+ local SCEN={{w=0.5,scale=1.0,lat=0},{w=0.25,scale=1.15,lat=30},{w=0.25,scale=1.3,lat=60}}
+ local function robustScore(res,count)
+  local burst=out.mode=='Burst10'
+  local damage=(burst and res.damage10 or res.damage60) or 0
+  local horizon=burst and 10000 or 60000
+  local longest=(burst and res.burst10MaxCastGapMs or res.maxCastGapMs) or horizon
+  local excessive=(burst and res.burst10LongCastGapMs or res.longCastGapMs) or 0
+  local penalty=(damage/horizon)*(0.55*excessive+1.80*math.max(0,longest-CONTINUITY_BUDGET_MS))
+  local opening=burst and 0.04*(res.first3sDamage or 0) or 0
+  return damage-penalty+opening-damage*0.0015*count,damage,longest
+ end
+ local function stepRobust()
+  local item=robust.list[robust.i]
+  if item then
+   local horizon=out.mode=='Burst10' and 15000 or 60000
+   local total,damage0,gap0,worst,casts0=0,0,0,0,0
+   for k,sc in ipairs(SCEN) do
+    local opts=copy(model.options);opts.lockScale=sc.scale;opts.confirmationLatencyMs=(opts.confirmationLatencyMs or 0)+sc.lat
+    local res=a.core.simulate(model.spells,item.order,horizon,opts)
+    if not res or not res.ok then return finish('blocked','simulation_failed') end
+    local s,d,g=robustScore(res,#item.order)
+    total=total+sc.w*s;worst=math.max(worst,g)
+    if k==1 then damage0=d;gap0=g;casts0=#res.casts end
+   end
+   robust.items[#robust.items+1]={order=copy(item.order),score=total,damage=damage0,gap=gap0,worstGap=worst,casts=casts0}
+   robust.i=robust.i+1
+   return
+  end
+  local cast={};for _,s in ipairs(model.spells) do cast[s.id]=tostring(s.spellCast) end
+  local function key(order) local k={};for i,id in ipairs(order) do k[i]=cast[id] or tostring(id) end return table.concat(k,'|') end
+  table.sort(robust.items,function(x,y)
+   if math.abs(x.score-y.score)>0.000001 then return x.score>y.score end
+   if #x.order~=#y.order then return #x.order<#y.order end
+   return key(x.order)<key(y.order)
+  end)
+  local ranked={}
+  for i,it in ipairs(robust.items) do
+   if i<=10 then
+    ranked[i]={candidate=i,order=copy(it.order),measured={mean=it.damage,count=1,unit='damage',simulated=true},balancedScore=it.score,
+     continuity={maxGapMs=it.gap,meanMaxGapMs=it.gap,longGapMs=0,confirmedCasts=it.casts,thresholdMs=CONTINUITY_BUDGET_MS,worstScenarioGapMs=it.worstGap,source='simulation_first_ready_policy'},
+     finalist=(i==1),horizonMs=out.mode=='Burst10' and 10000 or 60000,predictedGapMs=it.gap}
+   end
+  end
+  robust=nil
+  if #ranked==0 then return finish('blocked','no_candidates') end
+  for i,rk in ipairs(ranked) do if i<=5 then LOG('simulado',i,ORD(rk.order),'| nota robusta',math.floor(rk.balancedScore),'| dano',math.floor(rk.measured.mean),'| maior pausa prevista ms',rk.predictedGapMs) end end
+  return conclude(ranked)
  end
  local function tick()
   if restoring then if type(a.restoreTick)~='function' then restored(false) else restored(call('restoreTick')) end;return end
@@ -425,6 +546,7 @@ function A.new(a,o)
    local p={id=s.id,sequence=#out.attempts+1,sentAtMs=n,deadlineMs=n+(windowMode and cfg.maxWindowMs or cfg.sampleWindowMs),hits={},events={},outcome='pending'};out.attempts[#out.attempts+1]=p;pending=p
    local ok=call('cast',s.spellCast,target,p.sequence);p.dispatchAccepted=ok==true;if ok~=true then return finish('blocked','cast_failed') end
   elseif r.state=='optimizing' then
+   if robust then return stepRobust() end
    local sliceClock=type(a.budgetClock)=='function' and 'budgetClock' or 'clock'
    local sliceStart=call(sliceClock)
    if not num(sliceStart) then return finish('blocked','budget_clock') end
@@ -442,6 +564,10 @@ function A.new(a,o)
     if #job.top<cfg.topN then return finish('blocked','search_deadline_insufficient_candidates') end
    end
    if job.done then out.search={complete=job.searchComplete,truncated=job.truncated,workUnits=job.workUnits,evaluated=job.evaluated,candidateLimit=job.candidateLimit,elapsedMs=n-searchStarted,reason=out.searchDeadlineReached and 'search_deadline_partial' or (job.truncated and 'candidate_limit' or 'complete')};out.candidates=selectedCandidates(job.top,cfg.topN)
+    do
+     LOG('busca: avaliados',tostring(job.evaluated),'de',tostring(job.candidateLimit),'| completa',tostring(job.searchComplete),'| truncada',tostring(job.truncated),'| motivo',tostring(out.search and out.search.reason),'| tempo ms',tostring(out.search and out.search.elapsedMs),'| descartados',tostring(job.discardCount),'| podados (jutsu parado)',tostring(job.prunedCount or 0),'| recomecos',tostring(job.restarts or 0),'| repetidos ignorados',tostring(job.visitedHits or 0),'| parou por',tostring(job.stopReason or 'convergiu'))
+     for i,c in ipairs(job.top) do if i<=10 then LOG('  top',i,ORD(c.order),'| pontuacao',math.floor(c.continuityScore or 0),'| dano60',math.floor(c.damage60 or 0),'| dano10',math.floor(c.damage10 or 0),'| maior pausa ms',tostring(c.maxCastGapMs),'| pausa 10s',tostring(c.burst10MaxCastGapMs)) end end
+    end
     local full=job.bestFullCoverage or job.bestCoverage
     out.continuity={thresholdMs=CONTINUITY_BUDGET_MS,simulatedBestGapMs=full and full.maxCastGapMs or nil,
       fullSetSearched=job.searchComplete==true and job.bestFullCoverage~=nil,
@@ -452,11 +578,28 @@ function A.new(a,o)
         'Mesmo na melhor ordem simulada com todos os jutsus, ha intervalos acima de 700ms. Recomenda-se adicionar mais jutsus (aviso, nao bloqueio).' or
         'As ordens simuladas ate agora apresentam intervalos acima de 700ms; uma busca parcial nao prova que sao inevitaveis. Considere adicionar jutsus.'
     end
-    if #out.candidates==0 then return finish('blocked','no_candidates') end
-    rotationPlan={};for i=1,#out.candidates do rotationPlan[#rotationPlan+1]={candidate=i,repetition=1,stage='screening'} end
-    plannedIndex=1;rotationStage='screening'
-    out.testPlan={strategy='adaptive_5x1_top2_plus2',screeningCount=#out.candidates,finalistCount=math.min(2,#out.candidates),plannedTotal=#out.candidates+math.min(2,#out.candidates)*2,completed=0}
-    newRunner()
+    if #job.top==0 then return finish('blocked','no_candidates') end
+    -- Sem teste no jogo: as melhores ordens da simulacao passam por uma nota robusta (exhaust/latencia maiores) e a melhor vence.
+    robust={list={},i=1,items={}}
+    do
+     -- Pool diverso: ate 3 ordens de cada CONJUNTO de jutsus (os 40 melhores conjuntos). Antes o pool enchia com permutacoes do mesmo conjunto
+     -- e conjuntos melhores no cenario robusto (ex.: com outro jutsu complementar) nem chegavam a ser avaliados.
+     local castOf={};for _,s in ipairs(model.spells) do castOf[s.id]=tostring(s.spellCast) end
+     local function setKey(order) local k={};for i,id in ipairs(order) do k[i]=castOf[id] or tostring(id) end table.sort(k);return table.concat(k,'|') end
+     local perSet,sets,seen={}, {}, {}
+     for _,c in ipairs(job.top) do
+      local sk=setKey(c.order)
+      local g=perSet[sk]
+      if not g then g={};perSet[sk]=g;sets[#sets+1]=sk end
+      local ok=ORD(c.order)
+      if #g<3 and not seen[ok] then g[#g+1]=c;seen[ok]=true end
+     end
+     for i,sk in ipairs(sets) do
+      if i<=40 then for _,c in ipairs(perSet[sk]) do robust.list[#robust.list+1]=c end end
+     end
+     LOG('pool robusto:',#robust.list,'ordens de',math.min(40,#sets),'conjuntos de jutsus (de',#sets,'conjuntos no top)')
+    end
+    out.testPlan={strategy='simulation_only',plannedTotal=0,completed=0,screeningCount=0,finalistCount=0}
    end
   elseif r.state=='rotations' then
    runner:tick();if not runner:status().armed then local record=runner:result();record.automaticCandidate=candidate;record.automaticRepetition=repetition;record.automaticStage=rotationStage;record.restore={ok=false,deferredToParent=true};record.persistence={ok=false,retainedInParent=true};out.rotationRecords[#out.rotationRecords+1]=record;runner=nil

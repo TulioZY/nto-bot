@@ -476,6 +476,21 @@ end
 
 window.closeButton.onClick = function() window:hide() end
 window.designCloseX.onClick = function() window:hide() end
+-- X de fechar: sobe o botao e, se o clique nao chegar nele (fica acima da area util da janela), fecha pelo clique na janela
+local function bindCloseX(win, x)
+  pcall(function() x:raise() end)
+  local prev = win.onMouseRelease
+  win.onMouseRelease = function(self, pos, button)
+    local ok, hit = pcall(function()
+      local r = x:getRect()
+      return x:isVisible() and r and pos.x >= r.x and pos.x < r.x + r.width and pos.y >= r.y and pos.y < r.y + r.height
+    end)
+    if ok and hit and (button == nil or button == 1 or button == MouseLeftButton) then win:hide() return true end
+    if prev then return prev(self, pos, button) end
+  end
+end
+
+bindCloseX(window, window.designCloseX)
 
 -- botao no lugar reservado pelo C_Loader (logo abaixo de Hotkeys): fundo escuro e texto RGB lento
 local CYCLE = 12000   -- ms para dar a volta completa nas cores
@@ -1041,6 +1056,7 @@ end
 
 more.closeButton.onClick = function() more:hide() end
 more.designMoreX.onClick = function() more:hide() end
+bindCloseX(more, more.designMoreX)
 
 
 window.moreButton.onClick = function()

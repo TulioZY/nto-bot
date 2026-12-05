@@ -796,8 +796,10 @@ local function applyOptions()
   ComboPriority.options.oneAtATime = options.oneAtATime == true
 end
 
+local builtSignature, listSignature
 local function save()
   scriptFuncs.saveProfile(STORAGE_DIRECTORY, storageProfiles)
+  if listSignature then builtSignature = listSignature() end
   syncActive()
 end
 
@@ -1054,7 +1056,16 @@ local function makeRow(entry)
   return row
 end
 
+listSignature = function()
+  local parts = {}
+  for _, e in ipairs(list()) do
+    parts[#parts + 1] = table.concat({ tostring(e.spellCast), tostring(e.orangeSpell), tostring(e.enabled), tostring(e.cooldown), tostring(e.distance), tostring(e.index) }, "|")
+  end
+  return table.concat(parts, ";")
+end
+
 build = function()
+  builtSignature = listSignature()
   for _, widget in ipairs(rowsPanel:getChildren()) do widget:destroy() end
   rows = {}
   local jutsus = list()
@@ -1350,6 +1361,8 @@ end)
 -- situacao (pronto / recarga) em tempo real
 macro(400, function()
   if not window:isVisible() then return end
+  -- a lista mudou por fora (ex.: Combo Lab aplicou um combo): reconstroi as linhas na hora
+  if builtSignature ~= nil and listSignature() ~= builtSignature then pcall(build) end
   for _, row in ipairs(rows) do paintState(row) end
 end)
 

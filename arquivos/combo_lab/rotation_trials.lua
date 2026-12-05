@@ -190,7 +190,7 @@ function M.new(a,spells,candidates,o)
    if out.state=='warmup' then
     if n<warmUntil then return nil,'warmup' end
     if g.resetReady~=true then
-     if n>=warmUntil+30000 then return finish('reset_timeout') end
+     if n>=warmUntil+120000 then return finish('reset_timeout') end
      return nil,'waiting_reset'
     end
     begin(n)

@@ -1,8 +1,7 @@
 {
- "versao": "1.11.0",
+ "versao": "1.12.0",
  "notas": [
-  "Organizacao: paineis na pasta paineis (carregador zz_Paineis.lua) e arquivos pequenos do mesmo assunto mesclados (Sense, autoCavebot).",
-  "Aba Main: botoes ficam parados ao clicar."
+  "Combo Lab: busca deterministica, Teste automatico no jogo, log, limpar historico, barra de progresso real; X de fechar dos paineis Design e Sense Efeito"
  ],
  "arquivos": [
   {
@@ -1086,12 +1085,13 @@
   },
   {
    "caminho": "combo_lab/automatic.lua",
-   "hash": "0bdf4600b32f794204eb900f79585ce3a7cbe5fb2dad19baf2e8912dbf38ebcc",
+   "hash": "70795c7ee50c074b84ebadd97ebd21e84dd82dfd7694cfe9ea06ca6574761420",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "0d3985261e3277eec5cf063f6df8e8e77f64180c7a588c2a01bd033f256457eb"
+    "0d3985261e3277eec5cf063f6df8e8e77f64180c7a588c2a01bd033f256457eb",
+    "0bdf4600b32f794204eb900f79585ce3a7cbe5fb2dad19baf2e8912dbf38ebcc"
    ]
   },
   {
@@ -1106,11 +1106,13 @@
   },
   {
    "caminho": "combo_lab/calibration_cache.lua",
-   "hash": "bda27847acd1ab30cb948915704166e0f10a6c2615ff6dff21d069f7d11d4bb3",
+   "hash": "44fe430c978c418997309f46ff6f19d64c17186a8980188a99e2e7c46c08cb3a",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "bda27847acd1ab30cb948915704166e0f10a6c2615ff6dff21d069f7d11d4bb3"
+   ]
   },
   {
    "caminho": "combo_lab/collector.lua",
@@ -1130,11 +1132,13 @@
   },
   {
    "caminho": "combo_lab/core.lua",
-   "hash": "5f0d1af285e1cbabcbdc75189dfa75e825c400317b24914335fa1c5f690d0939",
+   "hash": "eeebfb720d229ca1a9e9de52930c19e5c1745ebaa9c282601c6ec99f084d6f50",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "5f0d1af285e1cbabcbdc75189dfa75e825c400317b24914335fa1c5f690d0939"
+   ]
   },
   {
    "caminho": "combo_lab/equipment.lua",
@@ -1202,20 +1206,23 @@
   },
   {
    "caminho": "combo_lab/rotation_trials.lua",
-   "hash": "db4949a23918e7a3f98c93cf3f7ca7f95f7c94c33830696c4e5bd3066cf0e487",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "combo_lab/runtime.lua",
-   "hash": "dfb486bf644484d42b4e7c43fd8f67b727f29e2a89a1d5d4e6264846683e8dd4",
+   "hash": "abf332c90a2b1514e69b229eaf4757cd7cbf608d2317e8b246ea3d8cf9ccb1f1",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "55f439ba126534618fb658696d3baf0e73325889b33d2f65704ec9cdb54721a4"
+    "db4949a23918e7a3f98c93cf3f7ca7f95f7c94c33830696c4e5bd3066cf0e487"
+   ]
+  },
+  {
+   "caminho": "combo_lab/runtime.lua",
+   "hash": "55643918185c1418a45709bd2f4660ff8d16870c75c126b2fa76be784d1477d7",
+   "desde": "0.9.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "55f439ba126534618fb658696d3baf0e73325889b33d2f65704ec9cdb54721a4",
+    "dfb486bf644484d42b4e7c43fd8f67b727f29e2a89a1d5d4e6264846683e8dd4"
    ]
   },
   {
@@ -1236,12 +1243,13 @@
   },
   {
    "caminho": "combo_lab/ui.lua",
-   "hash": "d0ee5b3eb5ba0652916e4f805278ea093a0551aa42dfd0c61723621c92b8c359",
+   "hash": "8ee9ffef171784a028cb60bb9b322763e061a3cd127445c2dc7805e8259ccb9d",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "05eaf6f9f5536e9136fb020825d81096f4ca69e663edbde349934deb7b7f96ea"
+    "05eaf6f9f5536e9136fb020825d81096f4ca69e663edbde349934deb7b7f96ea",
+    "d0ee5b3eb5ba0652916e4f805278ea093a0551aa42dfd0c61723621c92b8c359"
    ]
   },
   {
@@ -1372,11 +1380,13 @@
   },
   {
    "caminho": "paineis/zz_Combo.lua",
-   "hash": "e1474552e6629432909418dcb025df397850e36ad889185312572f16884097a9",
+   "hash": "d16a7c01d059b694e2bf575bc7ea0dd6942be991cae9f9ce988e47ae7eb4b288",
    "desde": "1.11.0",
    "tipo": "essencial",
    "descricao": "painel de Combo",
-   "anteriores": []
+   "anteriores": [
+    "e1474552e6629432909418dcb025df397850e36ad889185312572f16884097a9"
+   ]
   },
   {
    "caminho": "paineis/zz_Fugas.lua",
@@ -1412,11 +1422,13 @@
   },
   {
    "caminho": "paineis/zz_SenseEfeito.lua",
-   "hash": "e78459b4bf589af1da7bd4e7fcd6dca6e962ab4095271ad281b08436b90d4564",
+   "hash": "e4db28cc2faa89c8cd000c6471c6556b4a630ab6307c17fc904af40d982f1f0a",
    "desde": "1.11.0",
    "tipo": "essencial",
    "descricao": "janelas do Efeito Sense",
-   "anteriores": []
+   "anteriores": [
+    "e78459b4bf589af1da7bd4e7fcd6dca6e962ab4095271ad281b08436b90d4564"
+   ]
   },
   {
    "caminho": "paineis/zz_TimeEnemy.lua",
@@ -1647,13 +1659,14 @@
   },
   {
    "caminho": "zz_Design.lua",
-   "hash": "c5d8370cd78de3eb47dcfeaf413c9edbd6e78c20246a6f1b01ce727286ba521d",
+   "hash": "4c4381fb2c4dc1fc96d325744ae4480a5a5b9adfa39ef65594cf438c13b04e32",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "0ab164fded29b561b29cb61440734f824771dba1679d0d1f8c728cd335d80934",
-    "e54d54dd58a1290ae6ea37dc110c29d975a9c5798f7e4aadb0a5f8be6f9b05f4"
+    "e54d54dd58a1290ae6ea37dc110c29d975a9c5798f7e4aadb0a5f8be6f9b05f4",
+    "c5d8370cd78de3eb47dcfeaf413c9edbd6e78c20246a6f1b01ce727286ba521d"
    ]
   },
   {

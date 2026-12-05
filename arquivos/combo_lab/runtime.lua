@@ -11,6 +11,18 @@ local function stable(v)
  local keys={};for k in pairs(v) do keys[#keys+1]=k end;table.sort(keys,function(x,y)return tostring(x)<tostring(y) end)
  local out={};for _,k in ipairs(keys) do out[#out+1]=stable(k)..'='..stable(v[k]) end;return '{'..table.concat(out,';')..'}'
 end
+-- Chave do perfil nativo sem o que muda sozinho durante o uso (recarga em andamento e posicao dos widgets).
+local function profileKey(p)
+ if type(p)~='table' then return stable(p) end
+ local c={};for k,v in pairs(p) do c[k]=v end
+ if type(p.comboSpells)=='table' then
+  c.comboSpells={}
+  for i,row in ipairs(p.comboSpells) do
+   if type(row)=='table' then local r={};for k,v in pairs(row) do if k~='cooldownSpells' and k~='widgetPos' then r[k]=v end end;c.comboSpells[i]=r else c.comboSpells[i]=row end
+  end
+ end
+ return stable(c)
+end
 -- Structural readback avoids building huge concatenated strings for RAW records.
 local function equal(x,y)
  if type(x)~=type(y) then return false end
@@ -89,6 +101,7 @@ function R.new(a)
   self.active=false;self.labelDiscovery=false;self.configurationProposal=nil
   -- Cancel pending start before restoring macro states. No automatic trial
   -- has been armed, so waiting produces no casts or diagnostic RAW files.
+  if self.validation and not self.validation.finished and self.validationFinish then pcall(self.validationFinish,self,'interrompido; mantido o melhor combo ja medido.') end
   self.buffWait=nil
   self.buffWaitFailure=reason or 'user_stop'
   if self.automatic then self.automatic:stop(reason or 'user_stop') end
@@ -157,6 +170,7 @@ function R.new(a)
   w:event({kind=kind,author=author,mode=mode,text=text})
  end
  function r:tick()
+  if self.validation then pcall(self.validationStep,self) end
   if self.buffWait then
    local waiting=self.buffWait
    local function fail(reason)
@@ -259,7 +273,7 @@ function R.new(a)
   local initial=self.initialConditions or {}
   -- Baseline equality controls comparison, not full resources or eligibility.
   -- Missing observables limit comparison; they do not introduce an HP guard.
-  local reset=(initial.mana==nil or mana==initial.mana) and (initial.maxMana==nil or maxMana==initial.maxMana) and (initial.states==nil or states==initial.states)
+  local reset=(initial.mana==nil or (type(mana)=='number' and type(initial.mana)=='number' and mana>=initial.mana) or mana==initial.mana) and (initial.maxMana==nil or maxMana==initial.maxMana) and (initial.states==nil or states==initial.states)
   local g={contextUnchanged=a.sameScope(),targetAlive=trainer~=nil,
    targetVisible=true,sameFloor=true,lineOfSight=true,hpSafe=true,resourcesSafe=true,
    manualClear=nativeOk and botsClear(),fugaClear=nativeOk,
@@ -300,7 +314,7 @@ function R.new(a)
     if a.files.write(file,encoded)==false then return false end;local raw=a.files.read(file)
     if raw~=encoded or not equal(a.files.decode(raw),record) then return false end
     self.lastRotationRecordId=recordId;return {id=recordId,file=file,readback=true}
-   end},candidate.spells,orders,{aliasPolicy='catalog_only_v1',mode=candidate.mode,topN=#orders,periodMs=50,confirmationMs=5000,retryIntervalMs=50,cyclic=cyclic==true,durationMs=cyclic and 60000 or nil,maxCasts=cyclic and 600 or 10000})
+   end},candidate.spells,orders,{aliasPolicy='catalog_only_v1',mode=candidate.mode,topN=#orders,periodMs=100,confirmationMs=5000,retryIntervalMs=50,cyclic=cyclic==true,durationMs=cyclic and 60000 or nil,maxCasts=cyclic and 600 or 10000})
   if not runner then return nil,reason end
   self.rotation=runner;self.rotationContext=a.observeContext and a.observeContext() or nil
   if a.ensureEvents then a.ensureEvents() end
@@ -432,7 +446,7 @@ function R.new(a)
  end
  function r:automaticCandidate()
   local result,why=self:automaticResult();if not result then return nil,why end
-  if not a.sameScope() or stable(a.configurationRead())~=self.automaticProfile then return nil,'native_profile_changed' end
+  if not a.sameScope() or profileKey(a.configurationRead())~=self.automaticProfile then return nil,'native_profile_changed' end
   return {order=ComboLabPersistence.copyData(result.winner.order),spells=ComboLabPersistence.copyData(result.model.spells),mode=result.mode,exploratory=true,evidenceValidated=false,rotationScope=ComboLabPersistence.copyData(a.scope),
    assumptions=ComboLabPersistence.copyData(result.model.assumptions),
    provenance={source='persisted automatic exploratory experiment',reference=result.captureId,artifact=ComboLabPersistence.copyData(result.persistence.receipt),model=ComboLabPersistence.copyData(result.model.provenance)}}
@@ -452,6 +466,7 @@ function R.new(a)
  end
  function r:startAutomatic(names,mode,explicit,raw,resumeAfterBuffs,multiHitNames,orangeOverrides)
   if explicit~=true then return nil,'explicit_consent_required' end
+  if not resumeAfterBuffs then self.validation=nil end
   if not resumeAfterBuffs then
    if self.active or self.configurationUnknown then return nil,'busy_or_configuration_unknown' end
    if not self.hookSeen or not a.sameScope() then return nil,'native_hook_or_scope_missing' end
@@ -518,9 +533,9 @@ function R.new(a)
   local experimentContext=context();experimentContext.target=label;experimentContext.initialConditions=ComboLabPersistence.copyData(self.initialConditions)
 
   experimentContext.comparisonLimited=true;experimentContext.buffs=self.initialConditions.buffs
-  local originalProfile=stable(a.configurationRead())
+  local originalProfile=profileKey(a.configurationRead())
   self.automaticProfile=originalProfile
-  local function unchanged() return stable(a.configurationRead())==originalProfile end
+  local function unchanged() return profileKey(a.configurationRead())==originalProfile end
   local function restore()
    self.active=false;local ok,v=pcall(self.native.release);local e=self:rotationEquipment()
    local buffsRestored=self:restoreBuffs()
@@ -584,22 +599,255 @@ function R.new(a)
   if not started then self.active=false;self.automatic=nil;self:restoreBuffs() end
   return started,reason
  end
- function r:testAutomaticTarget(explicit)
-  if explicit~=true then return nil,'explicit_consent_required' end
-  local result,why=self:automaticResult();if not result then return nil,why end
-  if self.active then return nil,'trial_active' end
+ -- Teste automatico: a simulacao nao ordena bem os combos reais (principalmente jutsus extras), entao quem decide e o dano medido no jogo.
+ -- Testa o melhor combo ja lembrado, os melhores conjuntos simulados e o vencedor + 1 jutsu extra. O dano real de cada ordem e lembrado
+ -- (storage/combo_lab_real_v1.json): ordens ja testadas com os mesmos dados nao sao repetidas e o resultado nunca piora entre execucoes.
+ function r:validationInfo() return self.validation and self.validation.text or nil end
+  -- progresso do Teste automatico (para a barra): combos medidos / total previsto (inclui as rodadas de refino ainda por vir)
+ function r:validationProgress()
+  local v=self.validation;if not v then return nil end
+  local total,pending=#(v.queue or {}),0
+  for _,q in ipairs(v.queue or {}) do if not q.real then pending=pending+1 end end
+  local done=total-pending
+  local planned=0
+  if not v.finished and v.add and (v.round or 0)<2 and (v.horizon or 10000)<=10000 then planned=6*(2-(v.round or 0)) end
+  local frac=v.finished and 1 or math.min(0.99,done/math.max(1,total+planned))
+  return {finished=v.finished==true,done=done,total=total,fraction=frac,round=v.round or 0}
+ end
+ function r:validationFinish(...) return self.validationFinishImpl(self,...) end
+ local REAL_FILE='combo_lab_real_v1.json'
+ local function copyData(v) return ComboLabPersistence.copyData(v) end
+ local function realLoad()
+  local ok,raw=pcall(a.files.read,REAL_FILE)
+  if ok and type(raw)=='string' then
+   local good,doc=pcall(a.files.decode,raw)
+   if good and type(doc)=='table' and type(doc.entries)=='table' then return doc end
+  end
+  return {entries={}}
+ end
+ local function realSave(doc) pcall(function() local enc=a.files.encode(doc);if type(enc)=='string' then a.files.write(REAL_FILE,enc) end end) end
+ local function realScore(damage,gap,horizon)
+  local excess=math.max(0,gap-700)
+  return damage-(damage/horizon)*(0.55*excess+1.80*excess)
+ end
+ local function startValidationRun(self,order)
+  local v=self.validation
+  local result=v.result
   local check,reason=self.automatic:testTarget();if not check then return nil,reason end
   local saved=self.automatic;self.automatic=nil
-  -- Reuse the real guarded rotation path with the winning cyclic order.
   local oldResults,oldExport=w.results,w.exportResult
-  w.results=function() return {top={result.winner}} end
-  w.exportResult=function() return {spells=result.model.spells,order=result.winner.order,mode=result.mode} end
+  local entry={order=order}
+  w.results=function() return {top={entry}} end
+  w.exportResult=function() return {spells=result.model.spells,order=order,mode=result.mode} end
   self.sourceRaw=result.raw
   local ok,x,y=pcall(self.startRotation,self,1,1,false,true,false,result.scope.targetText)
   w.results,w.exportResult=oldResults,oldExport
   self.automatic=saved
   if not ok then self:stop('test_failed');return nil,'test_failed' end
+  if x then v.running=true end
   return x,y
+ end
+ local function names(v,order) local t={};for i,id in ipairs(order) do t[i]=v.castOf[id] or tostring(id) end return t end
+ local function finishValidation(self,text)
+  local v=self.validation;if not v then return end
+  v.finished=true;v.running=false;v.text=text
+  local result=v.result
+  -- ranking final: ordens com dano medido primeiro (melhor nota real), depois o restante da simulacao
+  local measured={}
+  for _,q in ipairs(v.queue) do if q.real and not q.real.skipped then measured[#measured+1]=q end end
+  table.sort(measured,function(x,y) if x.real.score~=y.real.score then return x.real.score>y.real.score end return #x.order<#y.order end)
+  if #measured>0 then
+   local ranking={}
+   for i,q in ipairs(measured) do
+    ranking[#ranking+1]={candidate=i,order=copyData(q.order),measured={mean=q.real.damage,count=1,unit='damage',realTest=true},balancedScore=q.real.score,
+     continuity={maxGapMs=q.real.gap,meanMaxGapMs=q.real.gap,longGapMs=0,confirmedCasts=0,thresholdMs=700,source='real_test'},
+     finalist=(i==1),horizonMs=v.horizon,predictedGapMs=q.real.gap,realTested=true,remembered=q.known~=nil,tag=q.tag}
+   end
+   local have={};for _,rk in ipairs(ranking) do have[table.concat(rk.order,'|')]=true end
+   for _,old in ipairs(result.ranking or {}) do if not have[table.concat(old.order,'|')] and #ranking<10 then ranking[#ranking+1]=old end end
+   result.ranking=ranking;result.winner=ranking[1];result.estimatedDamage30=nil
+   if type(result.measured)=='table' then result.measured.statistics=copyData(ranking[1].measured);result.measured.horizonMs=v.horizon end
+   if type(result.continuity)=='table' then result.continuity.winner=copyData(ranking[1].continuity) end
+  end
+  result.validation={text=text,finished=true}
+  if type(ComboLabLog)=='function' then pcall(ComboLabLog,'Teste automatico: '..text) end
+ end
+ r.validationFinishImpl=finishValidation
+ local function nextIndex(v)
+  for i=1,#v.queue do local q=v.queue[i];if not q.real then return i end end
+ end
+ local function beginNext(self)
+  local v=self.validation
+  local i=nextIndex(v)
+  if not i and v.add and (v.round or 0)<2 and v.horizon<=10000 then
+   -- Refino no jogo: variacoes do melhor combo medido (mover o ultimo jutsu para cima, trocar vizinhos). Ate 6 novas por rodada, 2 rodadas.
+   v.round=(v.round or 0)+1
+   local best;local bs=-math.huge
+   for _,q in ipairs(v.queue) do if q.real and not q.real.skipped and q.real.score>bs then best=q;bs=q.real.score end end
+   if best then
+    local o,n=best.order,#best.order
+    local cand={}
+    local function copyOrder() local c={};for k,x in ipairs(o) do c[k]=x end return c end
+    if n>=3 then for p=n-1,1,-1 do local c=copyOrder();local last=table.remove(c,n);table.insert(c,p,last);cand[#cand+1]=c end end
+    for k=1,n-1 do local c=copyOrder();c[k],c[k+1]=c[k+1],c[k];cand[#cand+1]=c end
+    local added=0
+    for _,c in ipairs(cand) do if added<6 and v.add(c,'refino '..v.round,best.predGap) then local q=v.queue[#v.queue];if not q.real then added=added+1 end end end
+    if type(ComboLabLog)=='function' then pcall(ComboLabLog,'Teste automatico: refino rodada '..v.round..' em cima de '..table.concat(names(v,best.order),' > ')..' | '..added..' novos para testar') end
+    i=nextIndex(v)
+   end
+  end
+  if not i then
+   local best=v.queue[1];local bestScore=-math.huge
+   for _,q in ipairs(v.queue) do if q.real and not q.real.skipped and q.real.score>bestScore then best=q;bestScore=q.real.score end end
+   local list=table.concat(names(v,best.order),' > ')
+   return finishValidation(self,string.format('concluido (%d combos; %d testados agora). Melhor no jogo: %.0f de dano, maior pausa %.2fs.',#v.queue,v.ran,best.real.damage,best.real.gap/1000))
+  end
+  v.cur=i
+  local q=v.queue[i]
+  v.text=string.format('Teste automatico: combo %d de %d (%s)...',i,#v.queue,q.tag or '')
+  local ok,why=startValidationRun(self,q.order)
+  if not ok then return finishValidation(self,'Teste automatico interrompido: '..tostring(why)..'. Os combos ja medidos foram considerados.') end
+ end
+ function r:validationStep()
+  local v=self.validation;if not v or v.finished then return end
+  if v.waiting then
+   if a.clock()<(v.nextAt or 0) then return end
+   v.waiting=nil;return beginNext(self)
+  end
+  if not v.running or self.active then return end
+  v.running=false
+  local rec=self.rotation and self.rotation:result()
+  local run=rec and rec.runs and rec.runs[1]
+  if not run or not run.complete then return finishValidation(self,'Teste automatico interrompido ('..tostring(rec and rec.reason or 'sem resultado')..'). Os combos ja medidos foram considerados.') end
+  local q=v.queue[v.cur]
+  local horizon=tonumber(run.observedMs) or v.horizon
+  local prev,maxGap=0,0
+  for _,cast in ipairs(run.casts or {}) do
+   local tm=cast.confirmedAtMs and (cast.confirmedAtMs-run.startedAtMs)
+   if tm and tm>=prev and tm<horizon and cast.outcome=='confirmed' then maxGap=math.max(maxGap,tm-prev);prev=tm end
+  end
+  maxGap=math.max(maxGap,horizon-prev)
+  local damage=tonumber(run.candidateDamage) or 0
+  v.ran=v.ran+1
+  local score=realScore(damage,maxGap,v.horizon)
+  local line=string.format('%s: dano %.0f, maior pausa %.2fs',table.concat(names(v,q.order),' > '),damage,maxGap/1000)
+  -- pico de lag isolado (pausa muito acima do previsto): repete uma vez e fica com a melhor medida
+  local limit=math.max((q.predGap or 700)*1.5,(q.predGap or 700)+300)
+  if maxGap>limit and not q.retried then
+   q.retried=true;q.first={damage=damage,gap=maxGap,score=score}
+   if type(ComboLabLog)=='function' then pcall(ComboLabLog,'Teste automatico '..line..' -> pausa fora do normal, repetindo') end
+   v.waiting=true;v.nextAt=a.clock()+500;v.text='Pausa fora do normal (lag?). Repetindo este combo...'
+   return
+  end
+  if q.first and q.first.score>score then damage,maxGap,score=q.first.damage,q.first.gap,q.first.score end
+  q.real={damage=damage,gap=maxGap,score=score}
+  if type(ComboLabLog)=='function' then pcall(ComboLabLog,'Teste automatico '..line..' -> nota real '..math.floor(score)) end
+  -- lembra o resultado real (mesmos dados de jutsus => mesmo resultado)
+  local doc=realLoad();local kept={}
+  for _,e in ipairs(doc.entries) do if not (e.character==a.scope.character and e.mode==v.result.mode and e.fp==q.fp) then kept[#kept+1]=e end end
+  kept[#kept+1]={character=a.scope.character,mode=v.result.mode,fp=q.fp,names=names(v,q.order),damage=damage,gap=maxGap,score=score,at=os.date('%d/%m %H:%M')}
+  while #kept>300 do table.remove(kept,1) end
+  doc.entries=kept;realSave(doc)
+  v.waiting=true;v.nextAt=a.clock()+500
+ end
+ function r:testAutomaticTarget(explicit)
+  if explicit~=true then return nil,'explicit_consent_required' end
+  local result,why=self:automaticResult();if not result then return nil,why end
+  if self.active then return nil,'trial_active' end
+  if type(result.ranking)~='table' or #result.ranking==0 then return nil,'result_insufficient' end
+  local check,reason=self.automatic:testTarget();if not check then if type(ComboLabLog)=='function' then pcall(ComboLabLog,'Teste automatico nao iniciou: '..tostring(reason)) end;return nil,reason end
+  local spells=result.model.spells
+  local byId,castOf,idOf={}, {}, {}
+  for _,s in ipairs(spells) do byId[s.id]=s;castOf[s.id]=tostring(s.spellCast);idOf[tostring(s.spellCast)]=s.id end
+  local v={result=result,castOf=castOf,queue={},ran=0,horizon=result.mode=='DPS60' and 60000 or 10000}
+  local function fpOf(order)
+   local p={}
+   for i,id in ipairs(order) do local s=byId[id];p[i]=castOf[id]..':'..math.floor((s.damageMean or 0)/5000+0.5)..':'..math.floor((s.cooldownMs or 0)/100+0.5) end
+   return result.mode..'#'..table.concat(p,'|')
+  end
+  local doc=realLoad()
+  local function known(order)
+   local f=fpOf(order)
+   for _,e in ipairs(doc.entries) do if e.character==a.scope.character and e.fp==f then return e end end
+  end
+  local seen={}
+  local function add(order,tag,predGap)
+   local k=table.concat(order,'|');if seen[k] then return false end;seen[k]=true
+   local q={order=copyData(order),tag=tag,predGap=predGap,fp=fpOf(order)}
+   local e=known(order)
+   if e then q.known=e;q.real={damage=e.damage,gap=e.gap,score=e.score} end
+   v.queue[#v.queue+1]=q
+   return true
+  end
+  v.add=add
+  -- 1) melhor combo ja medido antes que ainda vale para estes dados
+  do
+   local best
+   for _,e in ipairs(doc.entries) do
+    if e.character==a.scope.character and type(e.names)=='table' and type(e.fp)=='string' and e.fp:sub(1,#result.mode+1)==result.mode..'#' then
+     local ids,ok={},true
+     for _,n in ipairs(e.names) do if idOf[n] then ids[#ids+1]=idOf[n] else ok=false end end
+     if ok and #ids>0 and fpOf(ids)==e.fp and (not best or e.score>best.score) then best={score=e.score,ids=ids} end
+    end
+   end
+   if best then add(best.ids,'melhor ja medido',nil) end
+  end
+  -- 1b) os 2 melhores vencedores do historico do Lab (medidos em ensaios anteriores) que ainda usam so jutsus desta lista
+  do
+   local list={}
+   local okr,raw=pcall(a.files.read,'combo_lab_historico_ui.json')
+   if okr and type(raw)=='string' then
+    local g,hd=pcall(a.files.decode,raw)
+    if g and type(hd)=='table' and type(hd.entries)=='table' then
+     for _,e in ipairs(hd.entries) do
+      if e.character==a.scope.character and e.mode==result.mode and type(e.names)=='string' then
+       local ids,ok2={},true
+       for n in (e.names..' > '):gmatch('(.-) > ') do if idOf[n] then ids[#ids+1]=idOf[n] else ok2=false end end
+       if ok2 and #ids>0 then list[#list+1]={ids=ids,mean=tonumber(e.mean) or 0} end
+      end
+     end
+    end
+   end
+   table.sort(list,function(x,y) return x.mean>y.mean end)
+   for i=1,math.min(2,#list) do add(list[i].ids,'historico',nil) end
+  end
+  -- 2) melhores CONJUNTOS simulados (um por conjunto, ate 2)
+  do
+   local sets,count={},0
+   for _,entry in ipairs(result.ranking) do
+    local k={};for i,id in ipairs(entry.order) do k[i]=castOf[id] or tostring(id) end table.sort(k)
+    local sk=table.concat(k,'|')
+    if not sets[sk] and count<2 then sets[sk]=true;count=count+1;add(entry.order,'simulado',entry.predictedGapMs) end
+   end
+  end
+  -- 3) vencedor simulado + 1 jutsu extra no fim (ate 3): a simulacao subestima o ganho de extras, so o jogo mostra
+  do
+   local base=result.ranking[1].order
+   local inOrder={};for _,id in ipairs(base) do inOrder[id]=true end
+   local extras={};for _,s in ipairs(spells) do if not inOrder[s.id] then extras[#extras+1]=s end end
+   table.sort(extras,function(x,y)
+    local dx=(x.damageMean or 0)/math.max(1,x.cooldownMs or 1);local dy=(y.damageMean or 0)/math.max(1,y.cooldownMs or 1)
+    if dx~=dy then return dx>dy end return tostring(x.spellCast)<tostring(y.spellCast) end)
+   for i=1,math.min(3,#extras) do
+    local o=copyData(base);o[#o+1]=extras[i].id;add(o,'com extra: '..tostring(extras[i].spellCast),result.ranking[1].predictedGapMs)
+   end
+  end
+  -- limite de rodadas novas (cada uma dura ~15 s no Burst10)
+  local maxRuns=result.mode=='DPS60' and 4 or 8
+  local runs,remembered=0,0
+  for _,q in ipairs(v.queue) do
+   if q.real then remembered=remembered+1
+   else runs=runs+1;if runs>maxRuns then q.real={damage=0,gap=99999,score=-1,skipped=true} end end
+  end
+  v.text=string.format('Teste automatico: %d combos (%d ja medidos antes, %d a testar agora)...',#v.queue,remembered,math.min(runs,maxRuns))
+  self.validation=v
+  if type(ComboLabLog)=='function' then pcall(ComboLabLog,'Teste automatico iniciado: '..#v.queue..' combos ('..remembered..' ja medidos, '..math.min(runs,maxRuns)..' a testar)');for qi,q in ipairs(v.queue) do pcall(ComboLabLog,'  fila',qi,q.tag or '',table.concat(names(v,q.order),' > '),q.real and ('| ja medido '..math.floor(q.real.damage)) or '') end end
+  local i=nextIndex(v)
+  if not i then finishValidation(self,'todos os combos ja tinham medida salva.');return true end
+  v.cur=i
+  local ok,x=startValidationRun(self,v.queue[i].order)
+  if not ok then local why2=x;self.validation=nil;return nil,why2 end
+  return ok
  end
  -- Configuration approval is not evidence; this path never arms the executor.
  local bridge

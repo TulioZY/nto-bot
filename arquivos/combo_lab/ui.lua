@@ -522,7 +522,7 @@ function U.new(a)
   end
   function s:testTarget()
     local ok,why=a.runtime:testAutomaticTarget(true)
-    self:notice(ok and 'Testando no alvo. Use Interromper para parar.' or self:simpleError(why));self:render();return ok
+    self:notice(ok and 'Teste automatico: validando o combo no alvo. Se as pausas passarem do previsto, ele testa o proximo candidato. Use Interromper para parar.' or self:simpleError(why));self:render();return ok
   end
   function s:applyBest()
     if not self.applyProposal then
@@ -603,7 +603,16 @@ function U.new(a)
     return ok and name or ''
   end
   -- fracao 0..1 do ensaio, a partir do que o executor ja informa (nada e medido aqui)
+  -- Barra: 0-50% medicao + simulacao; 50-100% Teste automatico no jogo (so chega a 100% quando ele termina)
   function s:progressFraction(phase,p,hasResult)
+    local vp=a.runtime and a.runtime.validationProgress and a.runtime:validationProgress()
+    if phase=='complete' or (phase=='idle' and hasResult) then
+      if vp and not vp.finished then return 0.5+0.49*vp.fraction end
+      return 1
+    end
+    return 0.5*self:progressFractionRaw(phase,p,hasResult)
+  end
+  function s:progressFractionRaw(phase,p,hasResult)
     local n=math.max(1,#self.jutsuNames)
     if phase=='complete' or (phase=='idle' and hasResult) then return 1 end
     if phase=='waiting_buffs' or phase=='preparing' then return 0.03 end
@@ -649,7 +658,9 @@ function U.new(a)
     local w=self.window
     -- 1) barra de progresso
     local frac=self:progressFraction(phase,p or {},result~=nil)
-    local color=(phase=='complete' or (phase=='idle' and result)) and '#7EE08A' or ((phase=='blocked') and '#FF6B6B' or ((phase=='stopped') and '#FFCA70' or '#00FFFF'))
+    local vpNow=a.runtime and a.runtime.validationProgress and a.runtime:validationProgress()
+    local validatingNow=vpNow and not vpNow.finished
+    local color=((phase=='complete' or (phase=='idle' and result)) and not validatingNow) and '#7EE08A' or ((phase=='blocked') and '#FF6B6B' or ((phase=='stopped') and '#FFCA70' or '#00FFFF'))
     w.progressFill:setWidth(math.floor(560*frac+0.5))
     w.progressFill:setBackgroundColor(color)
     w.progressText:setText((frac>0 and (phase~='idle' or result)) and string.format('%d%%',math.floor(frac*100+0.5)) or '')
@@ -733,6 +744,16 @@ function U.new(a)
     end
     w.history:setColoredText(segments)
   end
+  function s:clearHistory()
+    local me=characterName()
+    local kept={}
+    for _,entry in ipairs(self:loadHistory()) do if entry.character~=me then kept[#kept+1]=entry end end
+    self.history=kept
+    self:saveHistory()
+    self:renderHistory()
+    self:notice('Historico de combos limpo.')
+    return true
+  end
   function s:copyReport()
     local text=self.lastReport
     if not text or text=='' then self:notice('Nenhum resultado para copiar ainda.');return false end
@@ -790,9 +811,21 @@ function U.new(a)
       local horizon=tonumber(result.measured and result.measured.horizonMs) or 60000
       local count=tonumber(measurement.count) or 0
       local plan=result.testPlan or {}
+      if result.winner and result.winner.realTested then
+        text=string.format('Melhor combo (%s) | medido no jogo\nDano medido em %.0fs: %.0f | DPS: %.0f | maior pausa: %.2fs',
+          result.mode=='DPS60' and 'DPS60' or 'Burst10',horizon/1000,mean,mean/math.max(1,horizon/1000),(tonumber(result.winner.predictedGapMs) or 0)/1000)
+        if result.validation then text=text..'\nTeste automatico: '..tostring(result.validation.text) end
+      elseif plan.strategy=='simulation_only' then
+        text=string.format('Melhor combo (%s) | simulado\nDano previsto em %.0fs: %.0f | DPS: %.0f',
+          result.mode=='DPS60' and 'DPS60' or 'Burst10',horizon/1000,mean,mean/math.max(1,horizon/1000))
+        local gap=result.winner and result.winner.predictedGapMs
+        if gap then text=text..string.format(' | maior pausa prevista: %.2fs',gap/1000) end
+        if result.validation then text=text..'\nTeste automatico: '..tostring(result.validation.text) end
+      else
       text=string.format('Melhor combo (%s) | %d/%d testes\nDano medio em %.0fs: %.0f | DPS: %.0f (%d repeticoes)',
         result.mode=='DPS60' and 'DPS60' or 'Burst10',tonumber(plan.completed) or 0,tonumber(plan.plannedTotal) or 0,
         horizon/1000,mean,mean/math.max(1,horizon/1000),count)
+      end
       text=text..'\nOrdem: '..table.concat(names,' > ')
       if type(result.estimatedDamage30)=='number' then text=text..string.format('\nEstimativa simulada em 30s: %.0f',result.estimatedDamage30) end
       if result.search and result.search.truncated then text=text..'\nBusca parcial; nao garante melhor ordem global.' end
@@ -819,6 +852,12 @@ function U.new(a)
     }
     local label=stages[phase] or {'Combo Lab: '..tostring(phase),'#b4d8ed'}
     if result and phase=='idle' then label=stages.complete end
+    do
+      local vp=a.runtime and a.runtime.validationProgress and a.runtime:validationProgress()
+      if vp and not vp.finished and (phase=='complete' or phase=='idle') then
+        label={string.format('Validando no jogo | %d de ~%d combos medidos',vp.done,vp.total+(vp.round<2 and 6*(2-vp.round) or 0)),'#7bcaff'}
+      end
+    end
     if not result and phase=='complete' then
       label={'Lista ou modo alterados: inicie nova analise','#ffca70'}
       w.status:setText('Resultado anterior nao corresponde mais aos jutsus selecionados.')
@@ -862,7 +901,7 @@ function U.new(a)
           extra='Storage: '..reused..'/'..total..' jutsus e '..pairs..' pares reutilizados; medindo apenas o restante.'
         end
       elseif phase=='sampling' or phase=='pairs' then
-        extra='Sem medidas compativeis no storage: calibrando para salvar e reutilizar no proximo ensaio.'
+        extra='Sem medidas compativeis no storage'..(st.cache.changed and (' (motivo: '..tostring(st.cache.changed)..')') or '')..': calibrando para salvar e reutilizar no proximo ensaio.'
       end
     elseif phase=='idle' and #self.jutsuNames>0 then
       extra='Lista salva automaticamente. Para retirar um jutsu, clique no X ao lado.'
@@ -917,6 +956,10 @@ function U.new(a)
   local legacyTick=s.tick
   function s:tick()
     legacyTick(self)
+    do
+      local vtext=a.runtime and a.runtime.validationInfo and a.runtime:validationInfo()
+      if vtext and vtext~=self.lastValidationText then self.lastValidationText=vtext;self:notice(vtext) end
+    end
     if a.runtime then
       local st=a.runtime:automaticStatus()
       if st.state~=self.lastAutomaticState or st.reason~=self.lastAutomaticReason or (st.progress and st.progress.text~=self.lastAutomaticProgress) then
@@ -935,6 +978,11 @@ function U.new(a)
               text='Resultado calculado; veja o ranking abaixo. Aplicar/Testar bloqueados ate validar registro e restauracao. Salvo='..tostring(proof.ok)..' ('..tostring(proof.reason or 'sem recibo')..') | restore='..tostring(restore.ok)
             end
             self:notice(text)
+            -- a simulacao nao ordena bem os combos reais: o teste no jogo roda sozinho em seguida (Interromper cancela)
+            if verified and report.captureId and self.autoValidatedCapture~=report.captureId then
+              self.autoValidatedCapture=report.captureId
+              self:testTarget()
+            end
           else self:notice('Teste concluido, mas o relatorio nao esta disponivel nesta sessao. Confira o resumo salvo.') end
         elseif st.reason and st.reason~='user_stop' then
           self:notice(self:simpleError(st.reason))
@@ -1010,14 +1058,15 @@ function U.new(a)
     -- Keep Fechar inside the window's clickable content area.
     widget('Button','resetCooldowns','Resetar cooldowns salvos',684,26,292)
     widget('Button','comboLabDismissControl','Fechar',684,26,292,324)
-    widget('Button','test','Testar no Target',714,28,292)
+    widget('Button','test','Teste automatico',714,28,292)
     widget('Button','apply','Aplicar ao Combo',714,28,292,324)
     -- coluna da direita (so leitura): exhaust/dano por jutsu, historico e relatorio
     caption('comboLabCaptionExhaust','EXHAUST E DANO POR JUTSU (ordem do combo)',34,640,360)
     widget('Label','exhaust','',52,250,360,640,{'background-color: #FFFFFF0A','padding: 4 6'})
     caption('comboLabCaptionHistory','HISTORICO DOS ULTIMOS COMBOS',312,640,360)
     widget('Label','history','',330,370,360,640,{'background-color: #FFFFFF0A','padding: 4 6'})
-    widget('Button','copyReport','Copiar relatorio',714,28,360,640,{'color: #FFCA70'})
+    widget('Button','copyReport','Copiar relatorio',714,28,174,640,{'color: #FFCA70'})
+    widget('Button','clearHistory','Limpar historico',714,28,174,826,{'color: #FF9A9A'})
     self.setup=setup;self.window=setup(table.concat(spec,'\n'),parent);local w=self.window
     if BotPanelSkin then BotPanelSkin.register(w, 78) end
     w.find.onClick=function() self:findBest() end
@@ -1039,6 +1088,7 @@ function U.new(a)
     w.comboLabDismissControl.onClick=dismissComboLabWindow
     if w.comboLabCloseX then w.comboLabCloseX.onClick=dismissComboLabWindow end
     if w.copyReport then w.copyReport.onClick=function() self:copyReport() end end
+    if w.clearHistory then w.clearHistory.onClick=function() self:clearHistory() end end
     w.onEscape=dismissComboLabWindow
     w.onClose=dismissComboLabWindow
     self:renderJutsus()
