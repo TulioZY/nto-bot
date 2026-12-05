@@ -1,7 +1,7 @@
 {
- "versao": "1.12.0",
+ "versao": "1.13.0",
  "notas": [
-  "Combo Lab: busca deterministica, Teste automatico no jogo, log, limpar historico, barra de progresso real; X de fechar dos paineis Design e Sense Efeito"
+  "Auto Dungeons (aba Macros): le os cooldowns do !dungeon, pula as indisponiveis e termina no DP"
  ],
  "arquivos": [
   {
@@ -505,6 +505,14 @@
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/Dungeons_auto.cfg",
+   "hash": "bcd15e4cc298c22b54fef352065e9c2285544d2ceb1b4622a8119003aa8589f0",
+   "desde": "1.13.0",
+   "tipo": "opcional",
+   "descricao": "rota do Auto Dungeons",
    "anteriores": []
   },
   {
@@ -1627,6 +1635,14 @@
    "anteriores": [
     "29deb170655342c572cc6d091f8ca6949a32bccb1d5712a53200fbe36ca64f5f"
    ]
+  },
+  {
+   "caminho": "zz_AutoDungeon.lua",
+   "hash": "cf7bd0205c73c640073e230600d8ed870d193193c9566fa5c2fe6306fe2666ea",
+   "desde": "1.13.0",
+   "tipo": "opcional",
+   "descricao": "Auto Dungeons (aba Macros): le os cooldowns do !dungeon e faz as dungeons em sequencia",
+   "anteriores": []
   },
   {
    "caminho": "zz_BattlePass_Blocos.lua",
