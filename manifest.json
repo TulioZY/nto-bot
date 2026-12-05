@@ -1,7 +1,7 @@
 {
- "versao": "1.13.0",
+ "versao": "1.13.1",
  "notas": [
-  "Auto Dungeons (aba Macros): le os cooldowns do !dungeon, pula as indisponiveis e termina no DP"
+  "Auto Dungeons agora e instalado direto (essencial)"
  ],
  "arquivos": [
   {
@@ -510,8 +510,8 @@
   {
    "caminho": "cavebot_configs/Dungeons_auto.cfg",
    "hash": "bcd15e4cc298c22b54fef352065e9c2285544d2ceb1b4622a8119003aa8589f0",
-   "desde": "1.13.0",
-   "tipo": "opcional",
+   "desde": "1.13.1",
+   "tipo": "essencial",
    "descricao": "rota do Auto Dungeons",
    "anteriores": []
   },
@@ -1639,8 +1639,8 @@
   {
    "caminho": "zz_AutoDungeon.lua",
    "hash": "cf7bd0205c73c640073e230600d8ed870d193193c9566fa5c2fe6306fe2666ea",
-   "desde": "1.13.0",
-   "tipo": "opcional",
+   "desde": "1.13.1",
+   "tipo": "essencial",
    "descricao": "Auto Dungeons (aba Macros): le os cooldowns do !dungeon e faz as dungeons em sequencia",
    "anteriores": []
   },
