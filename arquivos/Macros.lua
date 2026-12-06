@@ -104,22 +104,6 @@ end)
 
 addSeparator()
 
------------------- Nuibari -------------
-
-local nuibarii = UI.Label()
-nuibarii:setColor(corText)
-nuibarii:setText("~~ Nuibari ~~")
-
-hotkey(".", " ", function()  
-    local target = g_game.getAttackingCreature()
-    if g_game.isAttacking() then
-      g_game.setChaseMode(1)
-      usewith(3072, target)
-    end
-end)
-
-addSeparator()
-
 --------------- Time Spell Nuibari --------------
 
 storage.widgetPos = storage.widgetPos or {}
@@ -249,6 +233,21 @@ ui.editMusica.onClick = function(widget)
 end
 
 addSeparator()
+
+------------------ Nuibari (painel EXTRAS) -------------
+
+local nuibarii = UI.Label("~~ Nuibari ~~", leftPanel)
+nuibarii:setColor(corText)
+
+hotkey(".", " ", function()  
+    local target = g_game.getAttackingCreature()
+    if g_game.isAttacking() then
+      g_game.setChaseMode(1)
+      usewith(3072, target)
+    end
+end, leftPanel)
+
+UI.Separator(leftPanel)
 
 ------------ MACROS ESQUERDA -------
 

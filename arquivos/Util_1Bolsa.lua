@@ -1,13 +1,14 @@
 -- Abre ao logar somente a bolsa equipada (slot das costas). Nao abre as bolsas de dentro dela.
 setDefaultTab("User")
+local host = extrasWindow and extrasWindow.content and extrasWindow.content.left   -- painel EXTRAS (se nao existir, fica na aba)
 
 local accent = corText or "#F072DC"
 local BACK_SLOT = 3
 
 if storage.utilBag == nil then storage.utilBag = true end
 
-UI.Separator()
-local title = UI.Label("~~ Utilidades ~~")
+UI.Separator(host)
+local title = UI.Label("~~ Utilidades ~~", host)
 title:setColor(accent)
 
 local button = setupUI([[
@@ -24,7 +25,7 @@ BotSwitch
 
   $!on:
     color: #FFFFFF
-]])
+]], host)
 
 local tries, nextTry = 0, now + 2000   -- espera o inventario e as janelas do login
 

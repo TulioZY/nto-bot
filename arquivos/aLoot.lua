@@ -201,6 +201,36 @@ local function digits(widget)
   return id
 end
 
+-- Elementos (IDs 15163 a 15182): botao "Loot: TUDO / SO ELEMENTOS". Em "SO ELEMENTOS" o looting pega apenas
+-- esses itens (passes e o resto ficam no corpo). Em "TUDO" funciona como sempre (lista de itens do TargetBot).
+-- O Loot especifico, quando ligado, tem prioridade e desliga este modo. Fica salvo por personagem.
+local ELEM_FIRST, ELEM_LAST = 15163, 15182
+local espIds = nil
+local elemIds = {}
+for id = ELEM_FIRST, ELEM_LAST do elemIds[id] = true end
+
+local elemButton = setupUI([[
+BotSwitch
+  height: 20
+  margin-top: 2
+  margin-bottom: 2
+  text-align: center
+  font: verdana-11px-rounded
+]], panel)
+panel:moveChildToIndex(elemButton, 8)   -- logo abaixo do Loot especifico
+
+local function refreshOnly()
+  if espIds then
+    looting.onlyIds = espIds
+  elseif storage.lootElementos then
+    looting.onlyIds = elemIds
+  else
+    looting.onlyIds = nil
+  end
+  elemButton:setOn(storage.lootElementos and true or false)
+  elemButton:setText(storage.lootElementos and "Loot: SO ELEMENTOS" or "Loot: TUDO")
+end
+
 -- aplica o estado: define (ou limpa) a lista que o looting.lua consulta
 local function apply()
   local ids, any = {}, false
@@ -215,7 +245,9 @@ local function apply()
   else
     window.info:setText("Desligado: looting normal")
   end
-  looting.onlyIds = esp.on and ids or nil
+  espIds = esp.on and ids or nil
+  if esp.on then storage.lootElementos = false end   -- loot especifico tem prioridade
+  refreshOnly()
   window.onSwitch:setOn(esp.on and true or false)
   espButton:setOn(esp.on and true or false)
   espButton:setText(esp.on and "Loot especifico: ON" or "Loot especifico: OFF")
@@ -235,6 +267,12 @@ end
 local function fechar()
   esp.pos = { x = window:getX(), y = window:getY() }
   window:hide()
+end
+
+elemButton.onClick = function()
+  storage.lootElementos = not storage.lootElementos
+  if storage.lootElementos then esp.on = false end   -- um modo por vez
+  apply()
 end
 
 window.closeButton.onClick = fechar

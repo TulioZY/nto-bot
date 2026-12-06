@@ -25,11 +25,12 @@ if rootWidget then
     local ListWindow = UI.createWindow('PlayerListWindow', rootWidget)
     ListWindow:hide()
 
+    -- botao no painel EXTRAS (se nao existir, fica na aba Macros)
     UI.Button("Player List", function()
         ListWindow:show()
         ListWindow:raise()
         ListWindow:focus()
-    end)
+    end, extrasWindow and extrasWindow.content and extrasWindow.content.left)
 
     -- Criar aba Friends
     local TabBar = ListWindow.tmpTabBar
