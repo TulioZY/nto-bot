@@ -1,7 +1,7 @@
 {
- "versao": "1.13.2",
+ "versao": "1.13.3",
  "notas": [
-  "Enemy Spells: nao lista mais as magias do proprio personagem"
+  "Auto Escadas: so funciona com a tecla configurada pressionada (sem tecla, nao faz nada)"
  ],
  "arquivos": [
   {
@@ -1630,12 +1630,13 @@
   },
   {
    "caminho": "zAuto Escadas.lua",
-   "hash": "cf59b1508d6a05bd98573cb1166ec5c128b1c7bb722ffd8d7b31fc44c2670e6c",
+   "hash": "1e018d9c6da907e9efb584ca3c4e8cfdf7cc7ecb8374d57c2ef30dcf61aff1af",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "29deb170655342c572cc6d091f8ca6949a32bccb1d5712a53200fbe36ca64f5f"
+    "29deb170655342c572cc6d091f8ca6949a32bccb1d5712a53200fbe36ca64f5f",
+    "cf59b1508d6a05bd98573cb1166ec5c128b1c7bb722ffd8d7b31fc44c2670e6c"
    ]
   },
   {

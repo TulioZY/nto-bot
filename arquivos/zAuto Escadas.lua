@@ -296,11 +296,12 @@ UI.Label()
 
 macro(100, function()
 
-    -- Sem tecla configurada, conserva o modo automatico original.
+    -- So sobe/desce escada com a tecla configurada SENDO PRESSIONADA.
+    -- Sem tecla configurada, nao faz nada (antes ficava subindo e descendo sozinho).
     -- Nunca enviar nil/espacos ao sistema de teclado.
     local hotkey = type(storage.turn) == "string" and storage.turn or ""
     if hotkey:match("^%s*$") then
-        stairoff = true
+        stairoff = false
     else
         stairoff = stairsKeyDown(hotkey)
     end
