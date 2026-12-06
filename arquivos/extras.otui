@@ -1,6 +1,6 @@
 
 ExtrasWindow < UIWindow
-  size: 300 385
+  size: 300 560
   background-color: #000000B0
   focusable: true
   draggable: true
@@ -25,8 +25,9 @@ ExtrasWindow < UIWindow
     anchors.bottom: separator.top
     margin-top: 10
     margin-left: 8
-    margin-right: 8
     margin-bottom: 8
+    margin-right: 22
+    vertical-scrollbar: contentScroll
     Panel
       id: left
       anchors.top: parent.top
@@ -38,6 +39,14 @@ ExtrasWindow < UIWindow
       layout:
         type: verticalBox
         fit-children: true
+
+  VerticalScrollBar
+    id: contentScroll
+    anchors.top: content.top
+    anchors.bottom: content.bottom
+    anchors.left: content.right
+    step: 28
+    pixels-scroll: true
 
   HorizontalSeparator
     id: separator

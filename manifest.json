@@ -1,7 +1,7 @@
 {
- "versao": "1.14.0",
+ "versao": "1.14.1",
  "notas": [
-  "Painel EXTRAS: Limpar bags de dungeon, Abrir bolsa ao logar, Player List e Nuibari; botao Loot TUDO / SO ELEMENTOS"
+  "Painel EXTRAS maior e com barra de rolagem; anti-travamento do CaveBot; linha de Elementos no Resumo Hunt"
  ],
  "arquivos": [
   {
@@ -315,11 +315,13 @@
   },
   {
    "caminho": "cavebot/cavebot.lua",
-   "hash": "5b2ba56db759d91cd0b1208d2d1262b8616ff06dbcdc21fa32fd79414b5394e0",
+   "hash": "347ef0d92513b5a35c40ea750330c343b1b4e13a4d8330ea194ad795f5225211",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "5b2ba56db759d91cd0b1208d2d1262b8616ff06dbcdc21fa32fd79414b5394e0"
+   ]
   },
   {
    "caminho": "cavebot/cavebot.otui",
@@ -1284,12 +1286,13 @@
   },
   {
    "caminho": "extras.otui",
-   "hash": "2902dd5885b5f5172e2cc4d06a76293381e2f958df5c5614dac83b18f03e627d",
+   "hash": "7b0333cb719b6c7fee64bec9e5f6a035565eda6016be99e165b7a88227151d77",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab"
+    "0dad9591a09c941d7e9e47013946066559513e44394493e3f22f6416e938e2ab",
+    "2902dd5885b5f5172e2cc4d06a76293381e2f958df5c5614dac83b18f03e627d"
    ]
   },
   {
@@ -1571,11 +1574,13 @@
   },
   {
    "caminho": "targetbot/walking.lua",
-   "hash": "8a59a0ce748162e562caad93f6aac29e3b25087bef3aed0af7241137e2d65a6d",
+   "hash": "71cbd6391ef81c7c1e38414c8bdc45e8d4740f47ef1a8daf065cb6193ffe7372",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "8a59a0ce748162e562caad93f6aac29e3b25087bef3aed0af7241137e2d65a6d"
+   ]
   },
   {
    "caminho": "targetbot_configs/1todos.json",
@@ -1696,11 +1701,13 @@
   },
   {
    "caminho": "zz_HuntResumo.lua",
-   "hash": "d96cdec5634d939b131412746a0354af591562d546f209474c2a1c923b9d26ab",
+   "hash": "ef85788e4abb0bfae971a9cabff821f0bd2602f2c5b572775790daf131b2013a",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "d96cdec5634d939b131412746a0354af591562d546f209474c2a1c923b9d26ab"
+   ]
   },
   {
    "caminho": "zz_JaakunaEscadas.lua",

@@ -11,6 +11,7 @@ end
 -- called every 100ms if targeting or looting is active
 TargetBot.walk = function()
   if not dest then return end
+  if CaveBot and CaveBot.isUnsticking and CaveBot.isUnsticking() then return end   -- anti-travamento: o CaveBot anda
   if player:isWalking() then return end
   local pos = player:getPosition()
   if pos.z ~= dest.z then return end

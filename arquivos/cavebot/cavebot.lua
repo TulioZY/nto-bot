@@ -20,11 +20,17 @@ for extension, callbacks in pairs(CaveBot.Extensions) do
   end
 end
 
+-- Anti-travamento: com o TargetBot segurando o CaveBot (alvo longe, atras de parede, preso por summons...),
+-- se o personagem ficar mais de 7 s no mesmo sqm SEM soltar jutsu, libera o CaveBot por 2 waypoints.
+-- Desligar: storage.antiTravaDesligado = true.
+local Unstick = { active = false, left = 0, startedAt = 0, LIMIT_MS = 7000, WAYPOINTS = 2, MAX_MS = 25000 }
+CaveBot.isUnsticking = function() return Unstick.active end
+
 -- main loop, controlled by config
 local actionRetries = 0
 local prevActionResult = true
 cavebotMacro = macro(20, function()
-  if TargetBot and TargetBot.isActive() and not TargetBot.isCaveBotActionAllowed() then
+  if TargetBot and TargetBot.isActive() and not TargetBot.isCaveBotActionAllowed() and not Unstick.active then
     CaveBot.resetWalking()
     return -- target bot or looting is working, wait
   end
@@ -47,6 +53,10 @@ cavebotMacro = macro(20, function()
       CaveBot.resetWalking()
       return action.callback(value, actionRetries, prevActionResult)
     end)
+    if status and Unstick.active and result == true and currentAction.action == "goto" then
+      Unstick.left = Unstick.left - 1
+      if Unstick.left <= 0 then Unstick.active = false end
+    end
     if status then
       if result == "retry" then
         actionRetries = actionRetries + 1
@@ -79,6 +89,38 @@ cavebotMacro = macro(20, function()
     nextAction = 1
   end
   ui.list:focusChild(ui.list:getChildByIndex(nextAction))
+end)
+
+-- detector do anti-travamento
+local unstickPos, unstickPosSince, unstickLastSpell, unstickLastMana = nil, now, now, nil
+onTalk(function(name)
+  local ok, me = pcall(function() return player:getName() end)
+  if ok and tostring(name):lower() == tostring(me):lower() then unstickLastSpell = now end
+end)
+macro(100, function()
+  if not TargetBot or not TargetBot.isActive then return end
+  local p = player:getPosition()
+  if not unstickPos or p.x ~= unstickPos.x or p.y ~= unstickPos.y or p.z ~= unstickPos.z then
+    unstickPos, unstickPosSince = p, now
+  end
+  local mana = player:getMana()
+  if unstickLastMana and mana < unstickLastMana then unstickLastSpell = now end   -- gastou mana = soltou jutsu
+  unstickLastMana = mana
+
+  if Unstick.active then
+    if CaveBot.isOff() or TargetBot.isOff() or now - Unstick.startedAt > Unstick.MAX_MS then Unstick.active = false end
+    if not Unstick.active then unstickPosSince, unstickLastSpell = now, now end   -- recomeca a contagem
+    return
+  end
+  if storage.antiTravaDesligado then return end
+  if CaveBot.isOff() or TargetBot.isOff() or isInPz() then return end
+  if not (TargetBot.isActive() and not TargetBot.isCaveBotActionAllowed()) then return end
+  if TargetBot.Looting and TargetBot.Looting.getStatus and TargetBot.Looting.getStatus():len() > 0 then return end
+  if now - math.max(unstickPosSince, unstickLastSpell) >= Unstick.LIMIT_MS then
+    Unstick.active, Unstick.left, Unstick.startedAt = true, Unstick.WAYPOINTS, now
+    CaveBot.resetWalking()
+    TargetBot.setStatus("Destravando: seguindo o CaveBot")
+  end
 end)
 
 -- config, its callback is called immediately, data can be nil

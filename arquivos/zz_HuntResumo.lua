@@ -4,12 +4,12 @@
 
 local RECENT = 300000   -- janela do "ultimos 5 min"
 
-local startAt, total, kills = nil, 0, 0
+local startAt, total, kills, elements = nil, 0, 0, 0
 local recent = {}       -- { {at, xp}, ... }
 local counted = {}      -- [id do monstro] = quando a morte foi contada
 
 local function reset()
-  startAt, total, kills = nil, 0, 0
+  startAt, total, kills, elements = nil, 0, 0, 0
   recent, counted = {}, {}
 end
 
@@ -45,6 +45,23 @@ onCreatureDisappear(function(creature)
   local hp = creature:getHealthPercent()
   if hp and hp <= 0 then death(creature) end
 end)
+
+-- Elementos (IDs 15163 a 15182): conta cada item quando o looting manda pegar do corpo (empilhados contam o monte).
+local ELEM_FIRST, ELEM_LAST = 15163, 15182
+if TargetBot and TargetBot.Looting and TargetBot.Looting.lootItem and not TargetBot.Looting.elementosContados then
+  local original = TargetBot.Looting.lootItem
+  TargetBot.Looting.elementosContados = true
+  TargetBot.Looting.lootItem = function(containers, item)
+    local ok, id = pcall(function() return item:getId() end)
+    if ok and id >= ELEM_FIRST and id <= ELEM_LAST and not item.elementoContado then
+      item.elementoContado = true
+      local okc, amount = pcall(function() return item:getCount() end)
+      begin()
+      elements = elements + ((okc and amount and amount > 0) and amount or 1)
+    end
+    return original(containers, item)
+  end
+end
 
 -- 1234567 -> "1.234.567"
 local function thousands(value)
@@ -84,15 +101,16 @@ local function values()
     last = "XP/min (ultimos 5 min): " .. thousands(last / lastMinutes),
     hour = "XP/hora: " .. thousands(total / minutes * 60),
     kills = "Monstros: " .. kills .. "  (" .. string.format("%.1f", kills / minutes) .. "/min)",
+    elem = "Elementos: " .. elements .. "  (" .. string.format("%.1f", elements / minutes * 60) .. "/hora)",
     way = "Waypoint: " .. waypoint(),
   }
 end
 
-local ROWS = { "time", "xp", "rate", "last", "hour", "kills", "way" }
+local ROWS = { "time", "xp", "rate", "last", "hour", "kills", "elem", "way" }
 
 local layout = [[
 UIWindow
-  size: 250 188
+  size: 250 205
   padding: 8
   background-color: #00000099
   draggable: true
