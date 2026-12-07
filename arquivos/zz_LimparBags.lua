@@ -7,7 +7,7 @@ local host = extrasWindow and extrasWindow.content and extrasWindow.content.left
 
 local accent = corText or "#F072DC"
 local SOURCE_ID = 2866
-local KEEP = { [3043] = true, [11821] = true, [6499] = true, [9365] = true, [107] = true, [3027] = true, [10657] = true }
+local KEEP = { [3043] = true, [11821] = true, [6499] = true, [9635] = true, [107] = true, [3027] = true, [10657] = true }
 local STEP_MS = 350      -- espera entre uma jogada e outra
 local STALL_MAX = 10     -- jogadas seguidas sem nada mudar: para
 

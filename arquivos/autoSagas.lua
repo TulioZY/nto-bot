@@ -227,7 +227,7 @@ do
       note('arm ignorado: ja passei por ' .. name .. ' | ' .. routeAt())
       return
     end
-    B.fight = { name = name, armedAt = now, misses = 0 }
+    B.fight = { name = name, armedAt = now, misses = 0, armPos = player:getPosition() }
     B.done = nil
     note('esperando a morte de ' .. name .. ' | ' .. routeAt())
   end
@@ -242,9 +242,9 @@ do
     if CaveBot.resetWalking then CaveBot.resetWalking() end
   end
 
-  onCreatureHealthPercentChange(function(creature, percent)
+  local function bossDied(creature)
     local fight = B.fight
-    if not fight or fight.dead or percent > 0 or creature:getName() ~= fight.name then return end
+    if not fight or fight.dead or creature:getName() ~= fight.name then return end
     local position = creature:getPosition()
     if not position then return end
     holdCaveBot()
@@ -254,6 +254,16 @@ do
     g_game.stop()                              -- larga a caminhada em curso
     fight.dead = { pos = { x = position.x, y = position.y, z = position.z }, at = now }
     note(fight.name .. ' morreu em ' .. at(fight.dead.pos) .. ' | eu em ' .. at(player:getPosition()))
+  end
+
+  onCreatureHealthPercentChange(function(creature, percent)
+    if percent <= 0 then bossDied(creature) end
+  end)
+
+  -- Reserva: o aviso de vida 0 as vezes nao chega; o sumico do corpo tambem vale.
+  onCreatureDisappear(function(creature)
+    local hp = creature:getHealthPercent()
+    if hp and hp <= 0 then bossDied(creature) end
   end)
 
   local function tileIds(position)
@@ -381,6 +391,15 @@ do
     end
     if not B.fight or B.fight.name ~= name then B.arm(name) end
     local fight = B.fight
+    -- Teleportei sem ver a morte (portal usado pela rota ou evento perdido): libera a rota.
+    local here, from = player:getPosition(), fight.dead and fight.dead.pos or fight.armPos
+    if from and (here.z ~= from.z or distance(here, from) > 30) then
+      B.done = { name = name, at = now, from = from }
+      if fight.restoreTargetBot and TargetBot then TargetBot.setOn() end
+      B.fight = nil
+      note('teleporte detectado na rota; rota liberada em ' .. at(here))
+      return true
+    end
     CaveBot.delay(200)
     if not fight.dead and now - fight.armedAt > KILL_LIMIT then
       B.fight = nil

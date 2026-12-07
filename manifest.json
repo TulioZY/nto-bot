@@ -1,7 +1,9 @@
 {
- "versao": "1.14.1",
+ "versao": "1.14.2",
  "notas": [
-  "Painel EXTRAS maior e com barra de rolagem; anti-travamento do CaveBot; linha de Elementos no Resumo Hunt"
+  "Sagas Automaticas: chefe/portal nao trava mais",
+  "FARM Keshin e ShinobiSkys voltam para descansar abaixo de 20h",
+  "Limpar bags: mantem o item 9635"
  ],
  "arquivos": [
   {
@@ -283,11 +285,13 @@
   },
   {
    "caminho": "autoSagas.lua",
-   "hash": "23a13e9d148d4a5c4de41096bf597430a0dc574b4a3cea7d3a36337ed6613e66",
+   "hash": "773e0cf84d9aa3c585e88e3c14f0a9b5cd48f7b035b1a6e1565f379f82782c6f",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "23a13e9d148d4a5c4de41096bf597430a0dc574b4a3cea7d3a36337ed6613e66"
+   ]
   },
   {
    "caminho": "cavebot/actions.lua",
@@ -641,11 +645,13 @@
   },
   {
    "caminho": "cavebot_configs/FARMKeshin.cfg",
-   "hash": "d35d1422b82966c9a4926a4e9b66287a9166179cd68c3f6b7a9d74a8f248b148",
+   "hash": "01b6007f12638bf4a4af9407680c23e3c6af9fb144dc26176e3e65a72e33006c",
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: Keshin",
-   "anteriores": []
+   "anteriores": [
+    "d35d1422b82966c9a4926a4e9b66287a9166179cd68c3f6b7a9d74a8f248b148"
+   ]
   },
   {
    "caminho": "cavebot_configs/FARMKimimaro.cfg",
@@ -689,11 +695,13 @@
   },
   {
    "caminho": "cavebot_configs/FARMShinobiSkys.cfg",
-   "hash": "407998c0a416886f30bcf5d411d464f73dec3f8fcbf7a1688c4aac1f0d350590",
+   "hash": "0c4669d32ce6de089e40c3b1f30f868e7e0d99fd0ba40c3a72a6f61ea6746a9c",
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: ShinobiSkys",
-   "anteriores": []
+   "anteriores": [
+    "407998c0a416886f30bcf5d411d464f73dec3f8fcbf7a1688c4aac1f0d350590"
+   ]
   },
   {
    "caminho": "cavebot_configs/FARMSkeleton.cfg",
@@ -1719,11 +1727,13 @@
   },
   {
    "caminho": "zz_LimparBags.lua",
-   "hash": "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83",
+   "hash": "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3",
    "desde": "1.14.0",
    "tipo": "essencial",
    "descricao": "Limpar bags de dungeon (painel EXTRAS): junta os itens bons e joga o resto fora",
-   "anteriores": []
+   "anteriores": [
+    "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83"
+   ]
   },
   {
    "caminho": "zz_Paineis.lua",
