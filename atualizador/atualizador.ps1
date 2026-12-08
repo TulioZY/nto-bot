@@ -7,11 +7,12 @@ param(
   [string]$PastaBot,
   [string]$Origem,            # pasta local ou endereco https com manifest.json e arquivos\
   [switch]$Reparar,           # abre direto o reparo da instalacao
-  [string]$Resposta,          # testes: agora | depois | nunca | desfazer | reparar | verificar (sem janela)
+  [string]$Resposta,          # testes: agora | depois | nunca | desfazer | reparar | verificar | recusados (sem janela)
   [string]$Marcar = '',       # testes: itens opcionais a marcar, separados por ;
   [string]$Desmarcar = '',    # testes: itens a desmarcar, separados por ;
   [string]$Captura,           # testes: salva a imagem da janela e sai
-  [switch]$SemAutoAtualizar   # usado na reabertura, depois que o atualizador se atualiza
+  [switch]$SemAutoAtualizar,  # usado na reabertura, depois que o atualizador se atualiza
+  [switch]$Recusados          # abre direto a lista de arquivos recusados
 )
 $ErrorActionPreference = 'Stop'
 if (-not $PastaBot) { $PastaBot = Split-Path -Parent $PSScriptRoot }
@@ -161,12 +162,62 @@ function Get-PlanoReparo($manifesto) {
   return $itens
 }
 
-function Install-Plano($manifesto, $itens) {
+# janela de progresso: mostra o arquivo da vez (nao aparece nos testes sem janela)
+function Open-Progresso($total) {
+  if ($Resposta -or $Captura -or $total -lt 1) { return $null }
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  [Windows.Forms.Application]::EnableVisualStyles()
+  $f = New-Object Windows.Forms.Form
+  $f.Text = 'Atualizador do bot'
+  $f.ClientSize = New-Object Drawing.Size(520, 104)
+  $f.FormBorderStyle = 'FixedDialog'; $f.ControlBox = $false; $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
+  $f.Font = New-Object Drawing.Font('Segoe UI', 9)
+  $acao = New-Object Windows.Forms.Label
+  $acao.SetBounds(14, 12, 492, 18)
+  $arquivo = New-Object Windows.Forms.Label
+  $arquivo.SetBounds(14, 32, 492, 18)
+  $arquivo.AutoEllipsis = $true
+  $barra = New-Object Windows.Forms.ProgressBar
+  $barra.SetBounds(14, 58, 492, 22)
+  $barra.Maximum = $total
+  $aviso = New-Object Windows.Forms.Label
+  $aviso.SetBounds(14, 84, 492, 18)
+  $aviso.Text = 'Aguarde terminar antes de recarregar o bot.'
+  $f.Controls.AddRange(@($acao, $arquivo, $barra, $aviso))
+  $f.Show()
+  [Windows.Forms.Application]::DoEvents()
+  return @{ form = $f; acao = $acao; arquivo = $arquivo; barra = $barra; total = $total; feito = 0 }
+}
+
+# $texto = o que esta sendo feito agora; a barra marca os passos ja concluidos
+function Step-Progresso($p, $texto, $caminho) {
+  if (-not $p) { return }
+  $p.barra.Value = [Math]::Min($p.feito, $p.total)
+  $p.feito++
+  $p.acao.Text = "$texto ($($p.feito) de $($p.total))"
+  $p.arquivo.Text = $caminho
+  [Windows.Forms.Application]::DoEvents()
+}
+
+function Close-Progresso($p) {
+  if (-not $p) { return }
+  $p.barra.Value = $p.total
+  [Windows.Forms.Application]::DoEvents()
+  $p.form.Close()
+  $p.form.Dispose()
+}
+
+# $SoExtras: instalando recusados; nao muda a versao e so tira da lista o que foi instalado
+function Install-Plano($manifesto, $itens, [switch]$SoExtras) {
   $escolhidos = @($itens | Where-Object { $_.marcado })
   # baixa e confere tudo antes de mexer em qualquer arquivo
   $baixados = @{}
+  $nomes = @{ atualizar = 'Atualizando'; substituir = 'Substituindo'; instalar = 'Instalando'; remover = 'Removendo'; reparar = 'Restaurando' }
+  $progresso = Open-Progresso ($escolhidos.Count + @($escolhidos | Where-Object { $_.acao -ne 'remover' }).Count)
+  try {
   foreach ($i in $escolhidos) {
     if ($i.acao -eq 'remover') { continue }
+    Step-Progresso $progresso 'Baixando' $i.caminho
     $bytes = Get-Remoto ('arquivos/' + $i.caminho)
     if ((Get-Digest $bytes $i.caminho) -ne $i.hash) { throw "download incompleto ou diferente: $($i.caminho)" }
     $baixados[$i.caminho] = $bytes
@@ -176,6 +227,7 @@ function Install-Plano($manifesto, $itens) {
   $criados = @(); $guardados = @()
   try {
     foreach ($i in $escolhidos) {
+      Step-Progresso $progresso $nomes[$i.acao] $i.caminho
       $destino = Get-Destino $i.caminho
       if ([IO.File]::Exists($destino)) {
         $reserva = Join-Path $copia $i.caminho.Replace('/', '\')
@@ -191,12 +243,20 @@ function Install-Plano($manifesto, $itens) {
     Restore-Copia $copia $guardados $criados
     throw
   }
-  $recusados = @($script:Estado.recusados) + @($itens | Where-Object { -not $_.marcado -and $_.acao -eq 'instalar' } | ForEach-Object { $_.caminho })
+  } finally { Close-Progresso $progresso }
+  $recusados = if ($SoExtras) {
+    $instalados = @($escolhidos | ForEach-Object { $_.caminho })
+    @($script:Estado.recusados | Where-Object { $instalados -notcontains $_ })
+  } else {
+    @($script:Estado.recusados) + @($itens | Where-Object { -not $_.marcado -and $_.acao -eq 'instalar' } | ForEach-Object { $_.caminho })
+  }
   $script:Estado.desfazer = [pscustomobject]@{ copia = $copia; guardados = @($guardados); criados = @($criados)
     versao = $script:Estado.versao; recusados = @($script:Estado.recusados) }
   $script:Estado.recusados = @($recusados | Select-Object -Unique)
-  $script:Estado.versao = $manifesto.versao
-  $script:Estado.lembrarApos = ''
+  if (-not $SoExtras) {
+    $script:Estado.versao = $manifesto.versao
+    $script:Estado.lembrarApos = ''
+  }
   Save-Estado
   return $escolhidos.Count
 }
@@ -219,7 +279,7 @@ function Undo-Ultima {
   $script:Estado.recusados = @($d.recusados)
   $script:Estado.desfazer = $null
   Save-Estado
-  Show-Aviso "Voltei para a versão $($d.versao). Recarregue o bot no jogo."
+  Show-Aviso "Desfeito. Versão atual: $($d.versao). Recarregue o bot no jogo."
 }
 
 function New-Janela($manifesto, $itens, [switch]$Reparo) {
@@ -293,12 +353,76 @@ function New-Janela($manifesto, $itens, [switch]$Reparo) {
   return @{ form = $f; lista = $lista; opcionais = $opcionais }
 }
 
+# o que a pessoa recusou, ainda esta no pacote e nao existe na pasta
+function Get-PlanoRecusados($manifesto) {
+  $itens = @()
+  foreach ($a in $manifesto.arquivos) {
+    if (@($script:Estado.recusados) -notcontains $a.caminho) { continue }
+    if ([IO.File]::Exists((Get-Destino $a.caminho))) { continue }
+    $descricao = if ($a.descricao) { $a.descricao } else { 'arquivo opcional' }
+    $itens += [pscustomobject]@{ acao = 'instalar'; caminho = $a.caminho; hash = $a.hash; opcional = $true; marcado = $false
+      texto = "$($a.caminho): $descricao" }
+  }
+  return $itens
+}
+
+function New-JanelaRecusados($itens) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  [Windows.Forms.Application]::EnableVisualStyles()
+  $f = New-Object Windows.Forms.Form
+  $f.Text = 'Arquivos recusados'
+  $f.ClientSize = New-Object Drawing.Size(520, 330)
+  $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
+  $f.Font = New-Object Drawing.Font('Segoe UI', 9)
+  $rotulo = New-Object Windows.Forms.Label
+  $rotulo.Text = "Itens que você não quis em atualizações anteriores. Marque o que quer baixar agora.`r`nBot: $(Split-Path -Leaf $PastaBot)"
+  $rotulo.SetBounds(14, 10, 492, 36)
+  $lista = New-Object Windows.Forms.CheckedListBox
+  $lista.CheckOnClick = $true; $lista.HorizontalScrollbar = $true
+  $lista.SetBounds(14, 52, 492, 220)
+  foreach ($i in $itens) { [void]$lista.Items.Add($i.texto, $false) }
+  $baixar = New-Object Windows.Forms.Button
+  $baixar.Text = 'Baixar marcados'; $baixar.DialogResult = 'Yes'
+  $baixar.SetBounds(14, 286, 150, 32)
+  $fechar = New-Object Windows.Forms.Button
+  $fechar.Text = 'Fechar'; $fechar.DialogResult = 'Cancel'
+  $fechar.SetBounds(174, 286, 150, 32)
+  $f.Controls.AddRange(@($rotulo, $lista, $baixar, $fechar))
+  return @{ form = $f; lista = $lista }
+}
+
+function Invoke-Recusados($manifesto) {
+  $itens = @(Get-PlanoRecusados $manifesto)
+  if (-not $itens.Count) { Show-Aviso 'Você não tem arquivos recusados para baixar.'; return }
+  if ($Resposta) {
+    $sim = $Marcar.Split(';')
+    foreach ($i in $itens) { if ($sim -contains $i.caminho) { $i.marcado = $true } }
+    $itens | ForEach-Object { Write-Output ("recusado: {0} | marcado={1}" -f $_.caminho, $_.marcado) }
+  } else {
+    $janela = New-JanelaRecusados $itens
+    if ($Captura) {
+      $janela.form.Show()
+      [Windows.Forms.Application]::DoEvents()
+      $imagem = New-Object Drawing.Bitmap($janela.form.Width, $janela.form.Height)
+      $janela.form.DrawToBitmap($imagem, (New-Object Drawing.Rectangle(0, 0, $imagem.Width, $imagem.Height)))
+      $imagem.Save($Captura)
+      $janela.form.Close()
+      return
+    }
+    if ("$($janela.form.ShowDialog())" -ne 'Yes') { return }
+    for ($n = 0; $n -lt $itens.Count; $n++) { $itens[$n].marcado = $janela.lista.GetItemChecked($n) }
+  }
+  if (-not @($itens | Where-Object { $_.marcado }).Count) { Show-Aviso 'Nenhum arquivo marcado.'; return }
+  $total = Install-Plano $manifesto $itens -SoExtras
+  Show-Aviso "$total arquivo(s) baixado(s). Recarregue o bot no jogo.`r`nPara desfazer, abra o atualizador de novo."
+}
+
 # pequena janela com botoes: devolve o valor do botao clicado (ou $null)
 function Show-Menu($texto, $botoes) {
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   $f = New-Object Windows.Forms.Form
   $f.Text = 'Atualizador do bot'
-  $f.ClientSize = New-Object Drawing.Size(500, 130)
+  $f.ClientSize = New-Object Drawing.Size([Math]::Max(500, 18 + 200 * @($botoes).Count), 130)
   $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
   $f.Font = New-Object Drawing.Font('Segoe UI', 9)
   $rotulo = New-Object Windows.Forms.Label
@@ -310,10 +434,10 @@ function Show-Menu($texto, $botoes) {
   foreach ($b in $botoes) {
     $botao = New-Object Windows.Forms.Button
     $botao.Text = $b[0]; $botao.Tag = $b[1]
-    $botao.SetBounds($x, 80, 150, 32)
+    $botao.SetBounds($x, 80, 190, 32)
     $botao.Add_Click({ param($quem, $e) $script:escolhaMenu = $quem.Tag; $quem.FindForm().Close() })
     $f.Controls.Add($botao)
-    $x += 160
+    $x += 200
   }
   [void]$f.ShowDialog()
   return $script:escolhaMenu
@@ -383,6 +507,11 @@ try {
     exit 0
   }
 
+  if (-not $Automatico -and ($Recusados -or $Resposta -eq 'recusados')) {
+    Invoke-Recusados $manifesto
+    exit 0
+  }
+
   if ((Get-Numero $manifesto.versao) -le (Get-Numero $script:Estado.versao)) {
     if ($Automatico) { exit 0 }
     if ($Resposta -or $Captura) {
@@ -390,11 +519,13 @@ try {
       exit 0
     }
     $botoes = @(, @('Reparar instalação', 'reparar'))
+    $botoes += , @("Arquivos recusados ($(@(Get-PlanoRecusados $manifesto).Count))", 'recusados')
     if ($script:Estado.desfazer) { $botoes += , @('Desfazer última atualização', 'desfazer') }
     $botoes += , @('Fechar', 'fechar')
     $r = Show-Menu "Seu bot já está na versão mais recente ($($script:Estado.versao)).`r`n`r`nSe algo não funciona, 'Reparar instalação' confere todos os arquivos com o pacote e restaura o que estiver diferente." $botoes
     if ($r -eq 'reparar') { Invoke-Reparo $manifesto }
     elseif ($r -eq 'desfazer') { Undo-Ultima }
+    elseif ($r -eq 'recusados') { Invoke-Recusados $manifesto }
     exit 0
   }
 
