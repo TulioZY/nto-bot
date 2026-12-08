@@ -1,0 +1,825 @@
+-- Auto Hagoromo (task de Rounin Waraji) em um arquivo: saida rapida da cave, vigia de escadas, ciclo e painel.
+-- Usa HagoromoTask (autoHagoromo.lua), FarmRoute (zz_RotaFarm.lua) e a rota HagoromoRouninWaraji.cfg.
+-- Cada parte fica em um bloco "do ... end" para os nomes locais nao se misturarem.
+-- O nome do arquivo mantem o botao logo abaixo do "Battle Pass Tasks" e antes do zz_Design.lua.
+
+-- ============================================================ SAIDA RAPIDA DA CAVE
+do
+
+-- Saida rapida da cave: do ponto atual ate o fim do trecho hunt pelo caminho mais curto, pulando entre
+-- waypoints proximos do mesmo andar. So muda o waypoint atual do CaveBot: escadas, "use" e jumps continuam
+-- sendo feitos pela propria rota. Tambem volta por escadas de pisar no sentido contrario ao gravado (a escada
+-- de volta fica ao lado da usada na ida). Ao chegar na saida segue para o label "voltar".
+
+local SHORTCUT = 6      -- distancia maxima de um atalho
+local START = 15        -- distancia maxima ate o waypoint de entrada no calculo
+local MAX_STEPS = 10    -- caminho maior que isso entre dois waypoints = parede no meio
+local STUCK_MS = 20000  -- sem avancar: recalcula
+local BACK_MS = 10000   -- tempo maximo para voltar por uma escada
+local DIRS = { ["0,-1"] = 0, ["1,0"] = 1, ["0,1"] = 2, ["-1,0"] = 3,
+  ["1,-1"] = 4, ["1,1"] = 5, ["-1,1"] = 6, ["-1,-1"] = 7 }
+
+local run = nil         -- saida em andamento
+
+local function gap(a, b)
+  return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
+end
+
+local function say(text)
+  warn("[Saida da cave] " .. text)
+end
+
+-- waypoints do trecho hunt; stair = pisar nele muda de andar (nao serve de ponta de atalho)
+local function readNodes()
+  local list = CaveBot.actionList
+  local nodes, inside, between = {}, false, false
+  for index, child in ipairs(list and list:getChildren() or {}) do
+    if child.action == "label" and tostring(child.value):lower() == "hunt" then
+      inside = true
+    elseif child.action == "label" and tostring(child.value):lower() == "voltar" then
+      break
+    elseif inside and child.action == "goto" then
+      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      if x then
+        local node = { x = tonumber(x), y = tonumber(y), z = tonumber(z), index = index }
+        local previous = nodes[#nodes]
+        if previous and previous.z ~= node.z and not between then previous.stair = true end
+        nodes[#nodes + 1] = node
+        between = false
+      end
+    elseif inside and child.action ~= "label" then
+      between = true
+    end
+  end
+  return nodes
+end
+
+-- escadas de pisar que podem ser refeitas ao contrario: do waypoint depois da troca para o de antes dela.
+-- Escada de volta: no outro andar, um sqm a leste da usada para subir ou a oeste da usada para descer.
+local function reverseStairs(nodes)
+  local edges = {}
+  for u = 3, #nodes do
+    local a, b = nodes[u - 1], nodes[u]
+    if a.stair and a.z ~= b.z then
+      local k = u - 2
+      while k > 1 and nodes[k].z == a.z and gap(nodes[k], a) == 0 do k = k - 1 end
+      if nodes[k].z == a.z then
+        local stair = { x = a.x + (b.z < a.z and 1 or -1), y = a.y, z = b.z }
+        edges[u] = { to = k, stair = stair, z = a.z, cost = gap(b, stair) + gap(a, nodes[k]) }
+      end
+    end
+  end
+  return edges
+end
+
+local function isStair(pos)
+  local tile = g_map.getTile(pos)
+  if not tile then return false end
+  local ok, result = pcall(function() return tile:isWalkable() and not tile:isPathable() end)
+  return ok and result == true
+end
+
+local function walkable(from, to)
+  local path = findPath(from, to, 20, { ignoreCreatures = true, precision = 1 })
+  return path ~= nil and #path <= MAX_STEPS
+end
+
+-- menor caminho (Dijkstra) do personagem ate o ultimo waypoint do trecho hunt
+local function plan(nodes, blocked, back)
+  local me = player:getPosition()
+  local goal = #nodes
+  local cost, from, done = {}, {}, {}
+  local function open(range)
+    local any = false
+    for i, node in ipairs(nodes) do
+      if node.z == me.z and gap(me, node) <= range and (gap(me, node) <= 1 or findPath(me, node, 30,
+        { ignoreCreatures = true, precision = 1 })) then
+        cost[i], any = gap(me, node), true
+      end
+    end
+    return any
+  end
+  if not open(SHORTCUT) and not open(START) then return nil end
+  while true do
+    local best = nil
+    for i, value in pairs(cost) do
+      if not done[i] and (not best or value < cost[best]) then best = i end
+    end
+    if not best then return nil end
+    if best == goal then break end
+    done[best] = true
+    local a = nodes[best]
+    local function relax(j)
+      local value = cost[best] + gap(a, nodes[j])
+      if not done[j] and (not cost[j] or value < cost[j]) then cost[j], from[j] = value, best end
+    end
+    if best < goal then relax(best + 1) end
+    local reverse = back[best]
+    if reverse and not blocked[best .. ">" .. reverse.to] then
+      local j, value = reverse.to, cost[best] + reverse.cost
+      if not done[j] and (not cost[j] or value < cost[j]) then cost[j], from[j] = value, best end
+    end
+    if not a.stair then
+      for j, b in ipairs(nodes) do
+        if j ~= best and j ~= best + 1 and b.z == a.z and not b.stair and gap(a, b) <= SHORTCUT
+          and not blocked[best .. ">" .. j] then
+          relax(j)
+        end
+      end
+    end
+  end
+  local path, at = {}, goal
+  while at do
+    table.insert(path, 1, at)
+    at = from[at]
+  end
+  return path, cost[goal]
+end
+
+local function focus(node)
+  local list = CaveBot.actionList
+  local child = list:getChildren()[node.index]
+  if not child then return end
+  CaveBot.resetWalking()
+  list:focusChild(child)
+end
+
+local function replan()
+  run.back = nil
+  local path, distance = plan(run.nodes, run.blocked, run.reverse)
+  if not path then return false end
+  run.path, run.step, run.since = path, 1, now
+  focus(run.nodes[path[1]])
+  return true, distance
+end
+
+SaidaCave = {}
+
+function SaidaCave.running()
+  return run ~= nil
+end
+
+function SaidaCave.reversing()
+  return run ~= nil and run.back ~= nil
+end
+
+function SaidaCave.stop()
+  run = nil
+end
+
+function SaidaCave.start()
+  if CaveBot.isOff() then say("ligue o CaveBot com a rota primeiro.") return false end
+  local nodes = readNodes()
+  if #nodes < 2 then say("a rota atual nao tem os labels hunt e voltar.") return false end
+  run = { nodes = nodes, blocked = {}, reverse = reverseStairs(nodes) }
+  local ok, distance = replan()
+  if not ok then
+    run = nil
+    say("nao achei um waypoint da cave por perto.")
+    return false
+  end
+  TargetBot.setOff()
+  say("saindo: " .. distance .. " sqm ate a saida.")
+  return true
+end
+
+-- volta pela escada: pausa o CaveBot, anda ate o lado dela e pisa
+local function goBack(me)
+  local back = run.back
+  CaveBot.delay(600)
+  run.since = now
+  if me.z == back.z then
+    local target = run.nodes[back.to]
+    run.back = nil
+    focus(target)
+    return
+  end
+  local failed = now - back.since > BACK_MS or me.z ~= back.stair.z
+  if not failed and gap(me, back.stair) <= 6 and g_map.getTile(back.stair) and not isStair(back.stair) then
+    failed = true          -- nao e escada: usa outro caminho
+  end
+  if failed then
+    run.blocked[back.key] = true
+    say("nao deu para voltar pela escada, usando outro caminho.")
+    replan()
+    return
+  end
+  if now < back.wait then return end
+  back.wait = now + 350
+  if gap(me, back.stair) <= 1 then
+    local dir = DIRS[(back.stair.x - me.x) .. "," .. (back.stair.y - me.y)]
+    if dir then g_game.walk(dir, false) end
+  else
+    local path = findPath(me, back.stair, 20, { ignoreCreatures = true, precision = 1 })
+    if path and path[1] then g_game.walk(path[1], false) end
+  end
+end
+
+macro(100, function()
+  if not run then return end
+  if CaveBot.isOff() then run = nil return end
+  local me = player:getPosition()
+  if run.back then goBack(me) return end
+  -- avanca pelos waypoints ja alcancados (olha alguns adiante, o CaveBot pode passar direto)
+  for ahead = math.min(run.step + 3, #run.path), run.step, -1 do
+    local node = run.nodes[run.path[ahead]]
+    if node.z == me.z and gap(me, node) <= 1 then
+      run.since = now
+      if ahead == #run.path then
+        run = nil
+        say("na saida, voltando para a cidade.")
+        CaveBot.resetWalking()
+        CaveBot.gotoLabel("voltar")
+        return
+      end
+      run.step = ahead + 1
+      local current, target = run.path[ahead], run.path[ahead + 1]
+      local reverse = run.reverse[current]
+      if reverse and reverse.to == target then
+        run.back = { stair = reverse.stair, z = reverse.z, to = target, key = current .. ">" .. target,
+          since = now, wait = 0 }
+        CaveBot.delay(600)
+        CaveBot.resetWalking()
+      elseif target ~= current + 1 then
+        if walkable(me, run.nodes[target]) then
+          focus(run.nodes[target])
+        else
+          run.blocked[current .. ">" .. target] = true
+          replan()
+        end
+      end
+      return
+    end
+  end
+  if now - run.since > STUCK_MS then
+    run.since = now
+    replan()
+  end
+end)
+
+end
+
+-- ============================================================ VIGIA DE ESCADAS
+do
+
+-- Vigia de escadas das rotas Rounin Waraji: se o andar mudar fora de uma troca prevista na rota,
+-- pausa o CaveBot e o TargetBot, volta pela escada ao lado e continua do mesmo waypoint.
+-- Se nao conseguir voltar, para tudo e toca o alarme. Registro em storage/vigia_escada.txt.
+
+local ROUTE = "rouninwaraji"   -- so age em perfis do CaveBot com esse nome (FARM / TASK)
+local WINDOW = 3               -- folga (acoes) em torno do waypoint atual para aceitar a troca prevista
+local NEAR = 8                 -- acima disso e teleporte / morte, nao escada
+local SEARCH = 3               -- raio para procurar a escada de volta
+local STEP_MS = 1500           -- espera depois de pisar / usar
+local LIMIT_MS = 25000         -- tempo maximo para voltar
+local IDLE_MS = 60000          -- parado sem alvo: avisa
+
+local recovery = nil           -- volta em andamento
+local stillPos, stillSince = nil, now
+local lines = {}
+
+local function log(text)
+  local ok, stamp = pcall(function() return os.date("%d/%m %H:%M:%S") end)
+  lines[#lines + 1] = tostring(ok and stamp or math.floor(now / 1000)) .. " " .. text
+  while #lines > 200 do table.remove(lines, 1) end
+  pcall(g_resources.writeFileContents, configDir .. "/storage/vigia_escada.txt", table.concat(lines, "\r\n"))
+end
+
+local function alarm(text)
+  warn("[Vigia escada] " .. text)
+  log(text)
+  pcall(playSound, "/sounds/alarm.ogg")
+end
+
+local function coords(pos)
+  return pos.x .. "," .. pos.y .. "," .. pos.z
+end
+
+local function gap(a, b)
+  return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
+end
+
+local function watching()
+  if CaveBot.isOff() then return false end
+  local profile = tostring(CaveBot.getCurrentProfile() or ""):lower()
+  return profile:find(ROUTE, 1, true) ~= nil
+end
+
+-- waypoint atual, trecho vigiado (da viagem ate antes do descanso) e trocas de andar previstas
+local function routeState()
+  local list = CaveBot.actionList
+  local children = list and list:getChildren() or {}
+  local focused = list and list:getFocusedChild()
+  local current, first, last = nil, 1, #children
+  local planned, previous = {}, nil
+  for index, child in ipairs(children) do
+    if child == focused then current = index end
+    if child.action == "label" then
+      local name = tostring(child.value):lower()
+      if name == "viagem" then first = index end
+      if name == "descanso" then last = index end
+    elseif child.action == "goto" then
+      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      if x then
+        local point = { x = tonumber(x), y = tonumber(y), z = tonumber(z), index = index }
+        if previous and previous.z ~= point.z then
+          planned[#planned + 1] = { from = previous, to = point }
+        end
+        previous = point
+      end
+    end
+  end
+  local inside = current ~= nil and current >= first and current <= last
+  return inside, current, planned
+end
+
+local function expected(oldPos, newPos, current, planned)
+  for _, change in ipairs(planned) do
+    if change.from.z == oldPos.z and change.to.z == newPos.z and gap(oldPos, change.from) <= 1
+      and current >= change.from.index - WINDOW and current <= change.to.index + WINDOW then
+      return true
+    end
+  end
+  return false
+end
+
+VigiaEscada = { recovering = function() return recovery ~= nil end }
+
+local function finish()
+  if recovery and recovery.target then TargetBot.setOn() end
+  recovery = nil
+  stillPos, stillSince = nil, now
+end
+
+onPlayerPositionChange(function(newPos, oldPos)
+  if recovery or not newPos or not oldPos or newPos.z == oldPos.z then return end
+  if math.abs(newPos.z - oldPos.z) ~= 1 or gap(newPos, oldPos) > NEAR then return end
+  if not watching() then return end
+  if SaidaCave and SaidaCave.reversing() then return end   -- escada de volta usada de proposito
+  local inside, current, planned = routeState()
+  if not inside or expected(oldPos, newPos, current, planned) then return end
+  recovery = { z = oldPos.z, from = { x = oldPos.x, y = oldPos.y, z = oldPos.z }, since = now,
+    target = TargetBot.isOn(), tries = {}, wait = now + 500 }
+  CaveBot.delay(2000)
+  CaveBot.resetWalking()
+  if recovery.target then TargetBot.setOff() end
+  g_game.cancelAttackAndFollow()
+  log("mudou de andar sem querer: " .. coords(oldPos) .. " -> " .. coords(newPos) .. " (acao " .. current .. ")")
+end)
+
+-- escada do NTO: tile que da para pisar mas o caminho automatico evita (nem sempre e amarela no minimapa)
+local function isStair(pos)
+  local color = g_map.getMinimapColor(pos)
+  if color >= 210 and color <= 213 then return true end
+  local tile = g_map.getTile(pos)
+  if not tile then return false end
+  local ok, result = pcall(function() return tile:isWalkable() and not tile:isPathable() end)
+  return ok and result == true
+end
+
+-- candidatas perto do personagem: primeiro as vizinhas, por ultimo a de baixo dos pes
+local function stairTiles(pos)
+  local found = {}
+  for dx = -SEARCH, SEARCH do
+    for dy = -SEARCH, SEARCH do
+      local at = { x = pos.x + dx, y = pos.y + dy, z = pos.z }
+      if isStair(at) then
+        local distance = gap(pos, at)
+        found[#found + 1] = { pos = at, distance = distance,
+          order = (distance == 0 and 99 or distance * 10) + (dx ~= 0 and dy ~= 0 and 1 or 0) }
+      end
+    end
+  end
+  table.sort(found, function(a, b) return a.order < b.order end)
+  return found
+end
+
+-- direcao do passo para um sqm vizinho
+local DIRS = { ["0,-1"] = 0, ["1,0"] = 1, ["0,1"] = 2, ["-1,0"] = 3,
+  ["1,-1"] = 4, ["1,1"] = 5, ["-1,1"] = 6, ["-1,-1"] = 7 }
+
+local function walkOnto(me, pos)
+  local path = findPath(me, pos, 10, { precision = 0, ignoreNonPathable = true })
+  if not path or not path[1] then return false end
+  g_game.walk(path[1], false)
+  return true
+end
+
+local function stepOff(me)
+  for dir, delta in pairs({ [0] = { 0, -1 }, [1] = { 1, 0 }, [2] = { 0, 1 }, [3] = { -1, 0 } }) do
+    local tile = g_map.getTile({ x = me.x + delta[1], y = me.y + delta[2], z = me.z })
+    if tile and tile:isWalkable() and not isStair({ x = me.x + delta[1], y = me.y + delta[2], z = me.z }) then
+      g_game.walk(dir, false)
+      return
+    end
+  end
+end
+
+macro(100, function()
+  if not recovery then return end
+  if CaveBot.isOff() then finish() return end   -- desligado pelo jogador
+  CaveBot.delay(1000)
+  if now < recovery.wait then return end
+  local me = player:getPosition()
+  if me.z == recovery.z then
+    log("voltou ao andar certo em " .. coords(me))
+    CaveBot.resetWalking()
+    finish()
+    return
+  end
+  if now - recovery.since > LIMIT_MS then
+    alarm("nao consegui voltar para o andar " .. recovery.z .. " (estou em " .. coords(me) .. "). CaveBot desligado.")
+    CaveBot.setOff()
+    finish()          -- TargetBot religado para o personagem se defender
+    return
+  end
+  -- primeira escada ainda nao esgotada: pisa nela; se nao mudar de andar, tenta usar
+  local stairs = stairTiles(me)
+  if #stairs == 0 and not recovery.empty then
+    recovery.empty = true
+    log("nenhuma escada perto de " .. coords(me))
+  end
+  for _, stair in ipairs(stairs) do
+    local key = coords(stair.pos)
+    local tries = recovery.tries[key] or 0
+    if tries < 4 then
+      if stair.distance == 0 then
+        if tries == 0 then
+          stepOff(me)             -- caiu em cima dela: sai para pisar de novo
+          recovery.tries[key] = 1
+        else
+          local tile = g_map.getTile(stair.pos)
+          if tile and tile:getTopUseThing() then use(tile:getTopUseThing()) end
+          recovery.tries[key] = tries + 1
+        end
+        recovery.wait = now + STEP_MS
+      elseif stair.distance == 1 then
+        if tries < 2 then
+          g_game.walk(DIRS[(stair.pos.x - me.x) .. "," .. (stair.pos.y - me.y)], false)
+        else
+          local tile = g_map.getTile(stair.pos)
+          if tile and tile:getTopUseThing() then use(tile:getTopUseThing()) end
+        end
+        log("tentando a escada " .. key .. " (" .. (tries < 2 and "pisar" or "usar") .. ")")
+        recovery.tries[key] = tries + 1
+        recovery.wait = now + STEP_MS
+      elseif walkOnto(me, stair.pos) then
+        recovery.wait = now + 300
+      else
+        recovery.tries[key] = 4   -- sem caminho
+      end
+      return
+    end
+  end
+end)
+
+-- parado muito tempo sem alvo (player bloqueando, canto preso): so avisa
+macro(1000, function()
+  if recovery or not watching() then stillPos = nil return end
+  local inside, current = routeState()
+  local me = player:getPosition()
+  if not inside or g_game.getAttackingCreature() or not stillPos or stillPos.x ~= me.x or stillPos.y ~= me.y
+    or stillPos.z ~= me.z then
+    stillPos, stillSince = me, now
+    return
+  end
+  if now - stillSince > IDLE_MS then
+    alarm("parado ha 1 minuto em " .. coords(me) .. " (acao " .. current .. "). Confira o caminho.")
+    CaveBot.resetWalking()
+    stillSince = now
+  end
+end)
+
+end
+
+-- ============================================================ CICLO E PAINEL
+do
+
+-- Auto Task Hagoromo: painel (botao na aba Macros) e ciclo da rota HagoromoRouninWaraji.
+-- Pega a task de Rounin Waraji, caca ate completar, sai da cave pelo caminho curto, confere no Hagoromo e
+-- repete ate o limite do dia informado pelo servidor (3, ou mais com o passe).
+-- Usa HagoromoTask (autoHagoromo.lua), SaidaCave e FarmRoute. Nunca cancela task nem compra nada.
+
+local MOB = "Rounin Waraji"
+local PROFILE = "HagoromoRouninWaraji"
+local ROUTE = PROFILE:lower()
+local RETRY_MS = 5000        -- espera entre tentativas de iniciar a saida
+local MIN_KILLS = 5          -- abates antes de estimar o ritmo
+local MIN_HUNT_MS = 60000    -- tempo de caca antes de estimar o ritmo
+
+local lastTry = 0
+local lastCount = nil        -- ultima contagem vista (para somar os abates do dia)
+local idaStart, voltaStart = nil, nil
+local lastTick = now
+local stats                  -- storage.hagoromoPainel
+
+local function today()
+  local ok, day = pcall(function() return os.date("%Y-%m-%d") end)
+  return ok and day or "?"
+end
+
+local function loadStats()
+  stats = storage.hagoromoPainel
+  if type(stats) ~= "table" or stats.day ~= today() then
+    local old = type(stats) == "table" and stats or {}
+    -- novo dia: zera abates e tempo de caca, mantem os tempos de viagem ja medidos
+    stats = { day = today(), kills = 0, huntMs = 0, ida = old.ida, volta = old.volta }
+    storage.hagoromoPainel = stats
+  end
+end
+loadStats()
+
+local function counting()
+  local task = storage.hagoromo
+  if not task or task.mob ~= MOB:lower() then return nil end
+  return math.min(task.base + task.kills, task.total), task.total
+end
+
+local function done()
+  local count, total = counting()
+  if not count then return true end   -- sem task conhecida: confere no NPC
+  return count >= total
+end
+
+local function onRoute()
+  return tostring(CaveBot.getCurrentProfile() or ""):lower() == ROUTE
+end
+
+-- trecho da rota em que o CaveBot esta, pelo ultimo label conhecido antes do waypoint atual
+local SECTIONS = { inicio = "preparando", hospital = "hospital / bless", viagem = "conferindo stamina",
+  hagoromo = "no Hagoromo", farmnpc1 = "indo para a cave", hunt = "cacando", voltar = "voltando",
+  descanso = "descansando", kamui = "saindo do Kamui" }
+
+local function section()
+  if not onRoute() then return nil end
+  local list = CaveBot.actionList
+  local focused = list and list:getFocusedChild()
+  if not focused then return nil end
+  local current = "inicio"
+  for _, child in ipairs(list:getChildren()) do
+    if child.action == "label" then
+      local name = tostring(child.value):lower()
+      if SECTIONS[name] then current = name end
+    end
+    if child == focused then return current end
+  end
+  return nil
+end
+
+HagoromoAuto = {}
+
+local travelling = false   -- indo para a cave ou voltando: sem TargetBot
+
+local function stopRoute()
+  CaveBot.gotoLabel("inicio")   -- ao religar, recomeca do inicio
+  CaveBot.setOff()
+end
+
+-- no Hagoromo: aceita ou confirma a task; no limite do dia encerra a rota sem alarme de falha
+function HagoromoAuto.visit(retries)
+  TargetBot.setOff()
+  local finished = false
+  local result = HagoromoTask.accept(MOB, retries, function(view)
+    finished = true
+    storage.hagoromo = nil
+    stats.finished = true
+    warn("[Hagoromo] tasks do dia concluidas (" .. view.used .. "/" .. view.max .. "). CaveBot desligado.")
+    pcall(playSound, "/sounds/alarm.ogg")
+    return true
+  end)
+  if finished then
+    stopRoute()
+    return true
+  end
+  if result == true then
+    if not counting() then
+      warn("[Hagoromo] nao consegui iniciar a contagem da task. CaveBot desligado.")
+      pcall(playSound, "/sounds/alarm.ogg")
+      CaveBot.setOff()
+      return "retry"
+    end
+    if voltaStart then stats.volta, voltaStart = now - voltaStart, nil end
+    stats.finished = nil
+    idaStart = now      -- TargetBot segue desligado ate o label hunt da rota
+  end
+  return result
+end
+
+function HagoromoAuto.start()
+  if not TargetBot or not CaveBot then return end
+  CaveBot.setCurrentProfile(PROFILE)
+  CaveBot.gotoLabel("inicio")
+end
+
+function HagoromoAuto.stop()
+  SaidaCave.stop()
+  CaveBot.setOff()
+end
+
+macro(500, function()
+  loadStats()
+  local elapsed = math.min(now - lastTick, 2000)
+  lastTick = now
+  local count = counting()
+  if count and lastCount and count > lastCount then stats.kills = stats.kills + count - lastCount end
+  lastCount = count
+
+  if CaveBot.isOff() or not onRoute() then return end
+  local where = section()
+  -- no caminho os mobs atrasam e sao perigosos: TargetBot desligado na ida, na saida da cave e na volta
+  -- (quem bloquear a passagem continua sendo atacado pelo proprio CaveBot)
+  local travel = where == "farmnpc1" or where == "voltar" or SaidaCave.running()
+  if travel then
+    if TargetBot.isOn() then
+      TargetBot.setOff()
+      g_game.cancelAttackAndFollow()
+    elseif not travelling then
+      g_game.cancelAttackAndFollow()
+    end
+  end
+  travelling = travel
+  if where == "hunt" then
+    if idaStart then stats.ida, idaStart = now - idaStart, nil end
+    if not done() then stats.huntMs = stats.huntMs + elapsed end
+  end
+
+  if SaidaCave.running() or (VigiaEscada and VigiaEscada.recovering()) then return end
+  if where ~= "hunt" or not done() or now - lastTry < RETRY_MS then return end
+  lastTry = now
+  voltaStart = voltaStart or now
+  warn("[Hagoromo] task completa: voltando para o Hagoromo.")
+  SaidaCave.start()
+end)
+
+-- ---------------------------------------------------------------- painel
+local function duration(ms)
+  if not ms then return "--" end
+  local minutes = math.floor(ms / 60000 + 0.5)
+  if minutes < 1 then return "menos de 1min" end
+  if minutes < 60 then return minutes .. "min" end
+  return math.floor(minutes / 60) .. "h " .. string.format("%02d", minutes % 60) .. "min"
+end
+
+-- abates por milissegundo de caca; nil enquanto ha pouco dado
+local function rate()
+  if stats.kills < MIN_KILLS or stats.huntMs < MIN_HUNT_MS then return nil end
+  return stats.kills / stats.huntMs
+end
+
+-- tempo para terminar a task atual e todas as do dia (nil = ainda sem dados)
+local function estimate()
+  local speed, count, total = rate(), counting()
+  local view = HagoromoTask.lastView and HagoromoTask.lastView() or stats.view
+  if not speed or not count then return nil, nil end
+  local where = section()
+  local current = (total - count) / speed
+  if where ~= "hunt" and where ~= "voltar" and count < total then current = current + (stats.ida or 0) end
+  if not view then return current, nil end
+  local left = math.max(view.max - view.used, 0)
+  local travel = (stats.ida or 0) + (stats.volta or 0)
+  return current, current + (stats.volta or 0) + left * (travel + total / speed)
+end
+
+local function rows()
+  local view = HagoromoTask.lastView and HagoromoTask.lastView()
+  if view then stats.view = { used = view.used, max = view.max, passe = view.passe } end
+  view = stats.view
+  local count, total = counting()
+  local where = section()
+  local state = "parado"
+  if stats.finished then state = "tasks do dia concluidas"
+  elseif not CaveBot.isOff() and onRoute() then
+    state = SaidaCave.running() and "saindo da cave" or SECTIONS[where] or "rodando"
+  end
+  local speed = rate()
+  local current, all = estimate()
+  local completed = view and (view.used - ((count and count < total) and 1 or 0)) or nil
+  local minutes = stamina()
+  return {
+    state = "Estado: " .. state,
+    task = view and ("Task: " .. view.used .. " de " .. view.max .. " (" .. math.max(completed, 0) .. " concluidas)")
+      or "Task: fale com o Hagoromo",
+    left = "Faltam pegar: " .. (view and math.max(view.max - view.used, 0) or "--"),
+    passe = "Passe: " .. (view and view.passe ~= nil and (view.passe and "ativo" or "inativo") or "--"),
+    kills = count and ("Abates: " .. count .. " / " .. total .. " (faltam " .. (total - count) .. ")") or "Abates: --",
+    day = "Abates hoje: " .. stats.kills,
+    speed = "Ritmo: " .. (speed and (math.floor(speed * 3600000 + 0.5) .. " por hora") or "medindo..."),
+    eta = "Termina esta task: " .. (count and count >= total and "completa" or duration(current)),
+    etaDay = "Termina o dia: " .. duration(all),
+    travel = "Ida: " .. duration(stats.ida) .. "  |  Volta: " .. duration(stats.volta),
+    stamina = "Stamina: " .. math.floor(minutes / 60) .. "h " .. string.format("%02d", minutes % 60) .. "min (descansa < 20h)",
+  }
+end
+
+-- cores: verde = bom / andando, amarelo = atencao, vermelho = parado / baixo, azul = estimativas
+local GREEN, YELLOW, RED, BLUE, ORANGE, WHITE, GRAY = "#5CFF7A", "#FFD75E", "#FF6B6B", "#6FD6FF",
+  "#FFA23A", "#FFFFFF", "#A8A8A8"
+
+local function colors()
+  local count, total = counting()
+  local minutes = stamina()
+  local view = stats.view
+  local running = not CaveBot.isOff() and onRoute()
+  local state = RED
+  if stats.finished then state = GREEN
+  elseif running then
+    state = (section() == "hunt" and not SaidaCave.running()) and GREEN or YELLOW
+  end
+  local kills = WHITE
+  if count then kills = count >= total and GREEN or YELLOW end
+  return {
+    state = state,
+    task = ORANGE,
+    left = (view and view.max <= view.used) and GREEN or ORANGE,
+    passe = (view and view.passe) and GREEN or GRAY,
+    kills = kills,
+    day = WHITE,
+    speed = WHITE,
+    eta = (count and count >= total) and GREEN or BLUE,
+    etaDay = BLUE,
+    travel = GRAY,
+    stamina = minutes < 1200 and RED or (minutes < 1320 and YELLOW or GREEN),   -- avisa 2h antes de descansar
+  }
+end
+
+local ROWS = { "state", "task", "left", "passe", "kills", "day", "speed", "eta", "etaDay", "travel", "stamina" }
+
+local layout = [[
+UIWindow
+  size: 280 280
+  padding: 10
+  background-color: #000000CC
+  draggable: true
+  focusable: true
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ AUTO HAGOROMO ~~
+    color: ]] .. corText .. "\n"
+for _, id in ipairs(ROWS) do
+  layout = layout .. "\n  Label\n    id: " .. id .. "\n    anchors.top: prev.bottom\n    anchors.left: parent.left\n"
+    .. "    anchors.right: parent.right\n    margin-top: " .. (id == "state" and 8 or 3)
+    .. "\n    font: verdana-11px-rounded\n    color: #FFFFFF\n"
+end
+layout = layout .. [[
+
+  Button
+    id: startButton
+    text: Iniciar
+    anchors.bottom: closeButton.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 4
+    width: 140
+
+  Button
+    id: closeButton
+    text: Fechar
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: 80
+]]
+
+local window = setupUI(layout, g_ui.getRootWidget())
+window:breakAnchors()
+window:setPosition(storage.hagoromoPos or { x = 90, y = 130 })
+window:hide()
+window.onDragLeave = function(widget)
+  storage.hagoromoPos = widget:getPosition()
+  return true
+end
+
+local function update()
+  for id, text in pairs(rows()) do window[id]:setText(text) end
+  for id, color in pairs(colors()) do window[id]:setColor(color) end
+  local running = not CaveBot.isOff() and onRoute()
+  window.startButton:setText(running and "Parar" or "Iniciar")
+  window.startButton:setColor(running and RED or GREEN)
+end
+
+window.startButton.onClick = function()
+  if not CaveBot.isOff() and onRoute() then HagoromoAuto.stop() else HagoromoAuto.start() end
+  update()
+end
+window.closeButton.onClick = function() window:hide() end
+
+macro(1000, function()
+  if window:isVisible() then update() end
+end)
+
+-- aba Macros, logo abaixo do "Battle Pass Tasks" (o nome deste arquivo carrega em seguida ao dele)
+setDefaultTab("Macros")
+UI.Button("Auto Hagoromo", function()
+  update()
+  window:show()
+  window:raise()
+  window:focus()
+end)
+
+end

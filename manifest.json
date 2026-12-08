@@ -1,7 +1,7 @@
 {
- "versao": "1.16.0",
+ "versao": "1.16.1",
  "notas": [
-  "Auto Hagoromo (aba Macros): task de Rounin Waraji automatica, com painel, saida rapida da cave e correcao de escadas"
+  "Auto Hagoromo: TargetBot desligado na ida e na volta; sistema reunido em um unico arquivo"
  ],
  "arquivos": [
   {
@@ -1704,19 +1704,11 @@
    ]
   },
   {
-   "caminho": "zz_CaveSaida.lua",
-   "hash": "8e95f650cfca4dd276d9189697112ca1ade783e0c8a96dbd42c765734c02535e",
-   "desde": "1.16.0",
+   "caminho": "zz_CaveHagoromo.lua",
+   "hash": "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
+   "desde": "1.16.1",
    "tipo": "essencial",
-   "descricao": "saida rapida da cave do Auto Hagoromo",
-   "anteriores": []
-  },
-  {
-   "caminho": "zz_CaveTask.lua",
-   "hash": "46b386d0ca5c863786ddb96c8232a072b77a569310332dda5647dcb1271cee12",
-   "desde": "1.16.0",
-   "tipo": "essencial",
-   "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel",
+   "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
    "anteriores": []
   },
   {
@@ -1785,14 +1777,6 @@
     "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
     "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181"
    ]
-  },
-  {
-   "caminho": "zz_VigiaEscada.lua",
-   "hash": "2c8cfb43a4fefe949e12b3f2aa3c9f43826ff013fddbd8fac467a8a2e79273df",
-   "desde": "1.16.0",
-   "tipo": "essencial",
-   "descricao": "desfaz subida de escada sem querer na rota Rounin Waraji",
-   "anteriores": []
   }
  ],
  "removidos": [
@@ -1832,6 +1816,18 @@
    "caminho": "zz_Buffs.lua",
    "anteriores": [
     "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691"
+   ]
+  },
+  {
+   "caminho": "zz_CaveSaida.lua",
+   "anteriores": [
+    "8e95f650cfca4dd276d9189697112ca1ade783e0c8a96dbd42c765734c02535e"
+   ]
+  },
+  {
+   "caminho": "zz_CaveTask.lua",
+   "anteriores": [
+    "46b386d0ca5c863786ddb96c8232a072b77a569310332dda5647dcb1271cee12"
    ]
   },
   {
@@ -1881,6 +1877,12 @@
    "caminho": "zz_TimeSpell.lua",
    "anteriores": [
     "1a27fd073aa8e6fd18f6bbb9072e385644c889c9ce3e0bab27fdf4acd3a7d40a"
+   ]
+  },
+  {
+   "caminho": "zz_VigiaEscada.lua",
+   "anteriores": [
+    "2c8cfb43a4fefe949e12b3f2aa3c9f43826ff013fddbd8fac467a8a2e79273df"
    ]
   }
  ],
