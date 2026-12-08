@@ -18,7 +18,12 @@ local REOPEN_MS = 1500
 local TRIES = 3
 local STALE_MS = 3000      -- sem chamadas: CaveBot pausado
 local state = nil
+local lastView = nil   -- ultima leitura da janela do Hagoromo
 local logLines = {}
+
+function HagoromoTask.lastView()
+  return lastView
+end
 
 local function log(text)
   logLines[#logLines + 1] = math.floor(now / 1000) .. " | " .. text
@@ -71,7 +76,7 @@ local function readNew(m, before)
   local rml = m.EventAuraRml
   local data = rml and rml.active and rml.data
   if type(data) ~= "table" or data == before.data then return nil end
-  local view = { kind = "nova", active = data.hasActiveTask == true, activeName = data.activeTaskName,
+  local view = { kind = "nova", passe = data.hasPasse == true, active = data.hasActiveTask == true, activeName = data.activeTaskName,
                  killed = data.taskKilled, total = data.taskTotal,
                  used = tonumber(data.tasksUsedToday) or 0, max = tonumber(data.maxTasksPerDay) or 3, monsters = {} }
   for _, mob in ipairs(data.monsters or {}) do
@@ -156,23 +161,53 @@ local function remember(mob, view)
   log("contador: " .. storage.hagoromo.base .. "/" .. total)
 end
 
-local counted = {}   -- [id do monstro] = quando a morte foi contada
+-- Contagem: vale a mensagem do servidor ("Voce ja matou [n - Mob] de um total de [t]"). Como reserva,
+-- conta a morte de um mob que eu mirei, caso a mensagem nao venha em alguns segundos.
+local counted = {}    -- [id do monstro] = quando a morte foi contada
+local mine = {}       -- [id do monstro] = ultima vez que esteve como meu alvo
+local pending = {}    -- mortes de alvos meus esperando a mensagem do servidor
+local lastMessage = 0
+local WAIT_MESSAGE = 3000
+
+local function report(task)
+  local done = task.base + task.kills
+  if done % 5 == 0 or done >= task.total then
+    log("contador: " .. done .. "/" .. task.total)
+  end
+end
 
 local function death(creature)
   local task = storage.hagoromo
   if not task or not creature or not creature:isMonster() then return end
-  if task.base + task.kills >= task.total then return end
   if creature:getName():lower() ~= task.mob then return end
   local id = creature:getId()
+  if not mine[id] or now - mine[id] > 60000 then return end   -- nunca mirei: nao conta
   if counted[id] and now - counted[id] < 60000 then return end
   counted[id] = now
-  task.kills = task.kills + 1
-  local done = task.base + task.kills
-  if done % 5 == 0 or done >= task.total then
-    log("contador: " .. done .. "/" .. task.total)
-    info("[Hagoromo] " .. task.mob .. " " .. done .. "/" .. task.total)
-  end
+  if now - lastMessage < 1500 then return end   -- o servidor acabou de informar
+  pending[#pending + 1] = now
 end
+
+onTextMessage(function(mode, text)
+  local count, name, total = tostring(text):match("matou %[(%d+) %- (.-)%] de um total de %[(%d+)%]")
+  if not count then return end
+  lastMessage, pending = now, {}
+  storage.hagoromo = { mob = name:lower(), total = tonumber(total), base = tonumber(count), kills = 0 }
+  report(storage.hagoromo)
+end)
+
+macro(100, function()
+  local target = g_game.getAttackingCreature()
+  if target and target:isMonster() then mine[target:getId()] = now end
+  local task = storage.hagoromo
+  if pending[1] and now - pending[1] >= WAIT_MESSAGE then
+    table.remove(pending, 1)
+    if task and task.base + task.kills < task.total then
+      task.kills = task.kills + 1
+      report(task)
+    end
+  end
+end)
 
 onCreatureHealthPercentChange(function(creature, percent)
   if percent <= 0 then death(creature) end
@@ -200,7 +235,8 @@ function HagoromoTask.wait(mob, retries)
   return "retry"
 end
 
-function HagoromoTask.accept(mob, retries)
+-- onLimit (opcional): chamado no lugar da falha quando o limite do dia ja foi atingido
+function HagoromoTask.accept(mob, retries, onLimit)
   if not state or retries == 0 or now - state.last > STALE_MS then
     state = { tries = 0, sent = false, last = now, greeted = false }
     go("find")
@@ -230,6 +266,7 @@ function HagoromoTask.accept(mob, retries)
     local view = readNew(m, state.before) or readOld(state.before)
     if view then
       log(describe(view))
+      lastView = view
       state.view, state.tries = view, 0
       go("decide")
     elseif now - state.since > OPEN_MS then
@@ -253,6 +290,12 @@ function HagoromoTask.accept(mob, retries)
       return fail("Ja existe outra task ativa: " .. tostring(view.activeName or "nome desconhecido") .. ".")
     end
     if state.sent then return fail("Pedi a task " .. mob .. " mas ela nao aparece como ativa.") end
+    if view.used >= view.max and onLimit then
+      log("limite do dia atingido: " .. view.used .. "/" .. view.max)
+      close(m)
+      state = nil
+      return onLimit(view)
+    end
     if view.used >= view.max then return fail("Limite diario de tasks atingido (" .. view.used .. "/" .. view.max .. ").") end
     local target = nil
     for _, item in ipairs(view.monsters) do
