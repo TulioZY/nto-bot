@@ -1,7 +1,7 @@
 {
- "versao": "1.16.2",
+ "versao": "1.16.3",
  "notas": [
-  "Auto Hagoromo desliga o Looting durante as tasks e religa ao terminar ou parar"
+  "Auto Hagoromo: opcao Parar apos 3 mortes (compra a bless e fica no hospital)"
  ],
  "arquivos": [
   {
@@ -842,11 +842,13 @@
   },
   {
    "caminho": "cavebot_configs/HagoromoRouninWaraji.cfg",
-   "hash": "6d4e0af4251bb33b426604e323acfc6698743cc88cb53e88b1cb3eafe9aa618a",
+   "hash": "89a060bc14d6c05236fc804c65a9fefc9baa908df5a52c6f935383a2c8041ee6",
    "desde": "1.16.0",
    "tipo": "essencial",
    "descricao": "rota do Auto Hagoromo",
-   "anteriores": []
+   "anteriores": [
+    "6d4e0af4251bb33b426604e323acfc6698743cc88cb53e88b1cb3eafe9aa618a"
+   ]
   },
   {
    "caminho": "cavebot_configs/Sagas_Automaticas.cfg",
@@ -1706,12 +1708,13 @@
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
+   "hash": "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
    "anteriores": [
-    "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53"
+    "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
+    "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f"
    ]
   },
   {

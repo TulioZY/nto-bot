@@ -351,6 +351,10 @@ local function finish()
   stillPos, stillSince = nil, now
 end
 
+VigiaEscada.cancel = function()
+  if recovery then finish() end
+end
+
 onPlayerPositionChange(function(newPos, oldPos)
   if recovery or not newPos or not oldPos or newPos.z == oldPos.z then return end
   if math.abs(newPos.z - oldPos.z) ~= 1 or gap(newPos, oldPos) > NEAR then return end
@@ -607,6 +611,9 @@ end
 
 function HagoromoAuto.start()
   if not TargetBot or not CaveBot then return end
+  -- iniciar manual zera o contador de mortes
+  storage.hagoromoMortes, storage.hagoromoMorreu = 0, nil
+  storage.hagoromoParar, storage.hagoromoParado = nil, nil
   CaveBot.setCurrentProfile(PROFILE)
   CaveBot.gotoLabel("inicio")
 end
@@ -649,6 +656,85 @@ macro(500, function()
   voltaStart = voltaStart or now
   warn("[Hagoromo] task completa: voltando para o Hagoromo.")
   SaidaCave.start()
+end)
+
+-- ---------------------------------------------------------------- mortes
+-- Conta as mortes enquanto a rota roda. Com "Parar apos 3 mortes" marcado, na terceira compra a bless,
+-- desliga o CaveBot e fica no hospital. Morte = tela de morte do cliente (jutsu de fuga nao conta).
+local MAX_DEATHS = 3
+local HOSPITAL = { x = 1077, y = 913, z = 7 }
+local BACK_MS = 20000        -- nao apareceu no hospital: recomeca a rota mesmo assim
+local deathShown, lastDeath, back = false, -60000, nil
+
+local function deathScreen()
+  local ok, result = pcall(function()
+    local module = modules.game_playerdeath
+    if type(module) ~= "table" then return nil end
+    return module.deathWindow ~= nil
+  end)
+  if ok then return result end
+  return nil
+end
+
+local function died()
+  if CaveBot.isOff() or not onRoute() or now - lastDeath < 15000 then return end
+  lastDeath = now
+  storage.hagoromoMortes = (storage.hagoromoMortes or 0) + 1
+  storage.hagoromoMorreu = true
+  SaidaCave.stop()
+  if VigiaEscada.cancel then VigiaEscada.cancel() end
+  TargetBot.setOff()
+  if storage.hagoromoLimite and storage.hagoromoMortes >= MAX_DEATHS then
+    storage.hagoromoParar = true
+    warn("[Hagoromo] " .. storage.hagoromoMortes .. "a morte: vou comprar a bless e parar no hospital.")
+  else
+    warn("[Hagoromo] morte " .. storage.hagoromoMortes .. ": voltando pelo hospital.")
+  end
+end
+
+-- no lugar do AutoFarm.bless na rota: depois da bless, para se o limite de mortes foi atingido
+function HagoromoAuto.bless(retries)
+  local result = AutoFarm.bless(retries)
+  if result ~= true or not storage.hagoromoParar then return result end
+  local me, sakura = player:getPosition(), false
+  for _, creature in ipairs(getSpectators()) do
+    local at = creature:getPosition()
+    if creature:isNpc() and at and at.z == me.z and creature:getName():lower():find("sakura", 1, true)
+      and math.max(math.abs(at.x - me.x), math.abs(at.y - me.y)) <= 3 then
+      sakura = true
+    end
+  end
+  if not sakura then      -- a bless nao foi conferida: tenta o caminho do hospital de novo
+    CaveBot.gotoLabel("Hospital")
+    return true
+  end
+  storage.hagoromoParar, storage.hagoromoParado = nil, true
+  warn("[Hagoromo] " .. tostring(storage.hagoromoMortes) .. " mortes: bless conferida, CaveBot desligado.")
+  pcall(playSound, "/sounds/alarm.ogg")
+  stopRoute()
+  return true
+end
+
+onTextMessage(function(mode, text)
+  if deathScreen() == nil and tostring(text):find("You are dead") then died() end
+end)
+
+macro(200, function()
+  local shown = deathScreen()
+  if shown and not deathShown then died() end
+  deathShown = shown == true
+  if not storage.hagoromoMorreu or shown or CaveBot.isOff() or not onRoute() then
+    back = nil
+    return
+  end
+  back = back or now
+  local me = player:getPosition()
+  local there = me.z == HOSPITAL.z and math.max(math.abs(me.x - HOSPITAL.x), math.abs(me.y - HOSPITAL.y)) <= 20
+  if not there and now - back < BACK_MS then return end
+  storage.hagoromoMorreu, back = nil, nil
+  TargetBot.setOff()
+  CaveBot.resetWalking()
+  CaveBot.gotoLabel(there and "Hospital" or "inicio")
 end)
 
 -- ---------------------------------------------------------------- looting
@@ -708,7 +794,8 @@ local function rows()
   local count, total = counting()
   local where = section()
   local state = "parado"
-  if stats.finished then state = "tasks do dia concluidas"
+  if storage.hagoromoParado then state = "parado: limite de mortes"
+  elseif stats.finished then state = "tasks do dia concluidas"
   elseif not CaveBot.isOff() and onRoute() then
     state = SaidaCave.running() and "saindo da cave" or SECTIONS[where] or "rodando"
   end
@@ -724,6 +811,7 @@ local function rows()
     passe = "Passe: " .. (view and view.passe ~= nil and (view.passe and "ativo" or "inativo") or "--"),
     kills = count and ("Abates: " .. count .. " / " .. total .. " (faltam " .. (total - count) .. ")") or "Abates: --",
     day = "Abates hoje: " .. stats.kills,
+    deaths = "Mortes: " .. (storage.hagoromoMortes or 0) .. (storage.hagoromoLimite and " / 3" or ""),
     speed = "Ritmo: " .. (speed and (math.floor(speed * 3600000 + 0.5) .. " por hora") or "medindo..."),
     eta = "Termina esta task: " .. (count and count >= total and "completa" or duration(current)),
     etaDay = "Termina o dia: " .. duration(all),
@@ -742,7 +830,8 @@ local function colors()
   local view = stats.view
   local running = not CaveBot.isOff() and onRoute()
   local state = RED
-  if stats.finished then state = GREEN
+  local deaths = storage.hagoromoMortes or 0
+  if stats.finished and not storage.hagoromoParado then state = GREEN
   elseif running then
     state = (section() == "hunt" and not SaidaCave.running()) and GREEN or YELLOW
   end
@@ -755,6 +844,7 @@ local function colors()
     passe = (view and view.passe) and GREEN or GRAY,
     kills = kills,
     day = WHITE,
+    deaths = deaths == 0 and GREEN or (deaths == 1 and YELLOW or RED),
     speed = WHITE,
     eta = (count and count >= total) and GREEN or BLUE,
     etaDay = BLUE,
@@ -763,11 +853,11 @@ local function colors()
   }
 end
 
-local ROWS = { "state", "task", "left", "passe", "kills", "day", "speed", "eta", "etaDay", "travel", "stamina" }
+local ROWS = { "state", "task", "left", "passe", "kills", "day", "speed", "eta", "etaDay", "travel", "stamina", "deaths" }
 
 local layout = [[
 UIWindow
-  size: 280 280
+  size: 280 318
   padding: 10
   background-color: #000000CC
   draggable: true
@@ -790,6 +880,15 @@ for _, id in ipairs(ROWS) do
     .. "\n    font: verdana-11px-rounded\n    color: #FFFFFF\n"
 end
 layout = layout .. [[
+
+  CheckBox
+    id: limitCheck
+    anchors.bottom: startButton.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 6
+    text: Parar apos 3 mortes
+    font: verdana-11px-rounded
 
   Button
     id: startButton
@@ -829,6 +928,13 @@ window.startButton.onClick = function()
   update()
 end
 window.closeButton.onClick = function() window:hide() end
+window.limitCheck:setChecked(storage.hagoromoLimite == true)
+window.limitCheck.onClick = function()
+  storage.hagoromoLimite = not storage.hagoromoLimite
+  window.limitCheck:setChecked(storage.hagoromoLimite)
+  if not storage.hagoromoLimite then storage.hagoromoParar = nil end
+  update()
+end
 
 macro(1000, function()
   if window:isVisible() then update() end
