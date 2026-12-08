@@ -1,9 +1,7 @@
 {
- "versao": "1.14.2",
+ "versao": "1.15.0",
  "notas": [
-  "Sagas Automaticas: chefe/portal nao trava mais",
-  "FARM Keshin e ShinobiSkys voltam para descansar abaixo de 20h",
-  "Limpar bags: mantem o item 9635"
+  "Novo opcional (vem desmarcado): painel de Summons na aba Main"
  ],
  "arquivos": [
   {
@@ -1645,6 +1643,14 @@
    "desde": "1.8.0",
    "tipo": "opcional",
    "descricao": "Bunshin com campo para escolher o jutsu (substitui o zBunshin)",
+   "anteriores": []
+  },
+  {
+   "caminho": "xSummons.lua",
+   "hash": "1078e3a1f8bd42e26f819856854ef7cdaad87581e599ac0e0190cdb4468b0f25",
+   "desde": "1.15.0",
+   "tipo": "personagem",
+   "descricao": "painel de Summons na aba Main (invoca de novo o que faltar); vem com bunshin no jutsu, desligado",
    "anteriores": []
   },
   {
