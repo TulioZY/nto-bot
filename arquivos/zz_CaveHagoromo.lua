@@ -651,6 +651,27 @@ macro(500, function()
   SaidaCave.start()
 end)
 
+-- ---------------------------------------------------------------- looting
+-- Nao compensa lootear nesta cave: desliga enquanto a rota do Hagoromo roda e religa (se estava ligado) quando
+-- ela para: tasks do dia concluidas, parada manual ou falha. storage.hagoromoLoot guarda o estado anterior.
+macro(200, function()
+  if not LootingSwitch then return end
+  local running = not CaveBot.isOff() and onRoute()
+  if running and storage.hagoromoLoot == nil then
+    storage.hagoromoLoot = LootingSwitch.isOn()
+    if storage.hagoromoLoot then
+      LootingSwitch.set(false)
+      warn("[Hagoromo] looting desligado durante as tasks.")
+    end
+  elseif not running and storage.hagoromoLoot ~= nil then
+    if storage.hagoromoLoot then
+      LootingSwitch.set(true)
+      warn("[Hagoromo] looting religado.")
+    end
+    storage.hagoromoLoot = nil
+  end
+end)
+
 -- ---------------------------------------------------------------- painel
 local function duration(ms)
   if not ms then return "--" end

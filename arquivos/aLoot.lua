@@ -36,6 +36,15 @@ button.onClick = function()
 end
 show()
 
+-- usado pelo Auto Hagoromo para desligar e religar o looting com o botao atualizado
+LootingSwitch = {
+  isOn = function() return not storage.lootOff end,
+  set = function(on)
+    storage.lootOff = not on
+    show()
+  end,
+}
+
 local process, getStatus = looting.process, looting.getStatus
 
 looting.process = function(targets, dangerLevel)

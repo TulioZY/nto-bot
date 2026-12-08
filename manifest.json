@@ -1,7 +1,7 @@
 {
- "versao": "1.16.1",
+ "versao": "1.16.2",
  "notas": [
-  "Auto Hagoromo: TargetBot desligado na ida e na volta; sistema reunido em um unico arquivo"
+  "Auto Hagoromo desliga o Looting durante as tasks e religa ao terminar ou parar"
  ],
  "arquivos": [
   {
@@ -246,13 +246,14 @@
   },
   {
    "caminho": "aLoot.lua",
-   "hash": "f5ab70dd073a5967ff307da7ed7cbe1a8b8af92aabcec1e45c0df4476e0a78a3",
+   "hash": "85520b8fe5ca52567be9cf2e83437f2d4dcd80d9ad6fbff1d9b1cc98442080ca",
    "desde": "1.6.0",
    "tipo": "essencial",
    "descricao": "botao Looting ON/OFF e lootear assim que o mob morre",
    "anteriores": [
     "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375",
-    "0bd16211353fec63e7e423d98dbe9b97ba6fbb8718bc10f6d43e933895c11350"
+    "0bd16211353fec63e7e423d98dbe9b97ba6fbb8718bc10f6d43e933895c11350",
+    "f5ab70dd073a5967ff307da7ed7cbe1a8b8af92aabcec1e45c0df4476e0a78a3"
    ]
   },
   {
@@ -1705,11 +1706,13 @@
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
+   "hash": "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
-   "anteriores": []
+   "anteriores": [
+    "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53"
+   ]
   },
   {
    "caminho": "zz_ColorPicker.lua",
