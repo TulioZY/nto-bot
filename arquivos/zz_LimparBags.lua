@@ -1,18 +1,30 @@
 -- Limpar bags de dungeon: junta os itens que valem a pena numa bag e joga o resto fora (no chao).
 -- Fica no painel EXTRAS (abre pelo botao Extras da aba Macros). So roda quando voce clica no botao (clicar de novo para). Procura nas bolsas abertas as bags 2866, abre cada uma,
--- passa os itens da lista KEEP para a bag de destino (ID que voce digita) e dropa o resto, depois dropa a bag vazia.
+-- passa os itens guardados (editaveis no botao "Itens guardados") para a bag de destino (ID que voce digita) e dropa o resto, depois dropa a bag vazia.
 -- Bags/recipientes DENTRO das bags 2866 nao sao mexidos (podem ter itens bons): ficam la e aparecem no aviso final.
 setDefaultTab("User")
 local host = extrasWindow and extrasWindow.content and extrasWindow.content.left   -- painel EXTRAS (se nao existir, fica na aba)
 
 local accent = corText or "#F072DC"
 local SOURCE_ID = 2866
-local KEEP = { [3043] = true, [11821] = true, [6499] = true, [9635] = true, [107] = true, [3027] = true, [10657] = true }
+local DEFAULT_KEEP = { 3043, 11821, 6499, 9635, 107, 3027, 10657 }
+local KEEP = {}          -- conjunto montado a partir da lista em uso
 local STEP_MS = 350      -- espera entre uma jogada e outra
 local STALL_MAX = 10     -- jogadas seguidas sem nada mudar: para
 
 storage.limpaBag = storage.limpaBag or {}
 local cfg = storage.limpaBag
+
+-- cfg.keep so existe depois que o usuario edita; ate la vale a lista padrao (que pode mudar numa atualizacao)
+local function keepList()
+  return cfg.keep or DEFAULT_KEEP
+end
+
+local function rebuildKeep()
+  KEEP = {}
+  for _, id in ipairs(keepList()) do KEEP[tonumber(id)] = true end
+end
+rebuildKeep()
 
 UI.Separator(host)
 local title = UI.Label("~~ Limpar bags de dungeon ~~", host)
@@ -37,6 +49,7 @@ BotSwitch
   $!on:
     color: #FFFFFF
 ]], host)
+local editButton = UI.Button("Itens guardados", nil, host)
 local status = UI.Label("Parado", host)
 status:setColor("#FFFFFF")
 
@@ -214,9 +227,231 @@ local function step()
   stop("Pronto: " .. kept .. " mantidos, " .. dropped .. " jogados fora")
 end
 
+-- ---------------------------------------------------------------- painel dos itens guardados
+local window = setupUI([[
+UIWindow
+  size: 260 360
+  background-color: #000000CC
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ ITENS GUARDADOS ~~
+    color: ]] .. accent .. [[
+
+
+  Label
+    id: help
+    anchors.top: header.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    text-align: center
+    font: verdana-11px-rounded
+    text: Digite o ID ou arraste o item
+    color: #A8A8A8
+
+  BotItem
+    id: drop
+    anchors.top: help.bottom
+    anchors.left: parent.left
+    margin-top: 6
+    margin-left: 10
+
+  TextEdit
+    id: input
+    anchors.verticalCenter: drop.verticalCenter
+    anchors.left: drop.right
+    anchors.right: addButton.left
+    margin-left: 6
+    margin-right: 6
+
+  Button
+    id: addButton
+    anchors.verticalCenter: drop.verticalCenter
+    anchors.right: parent.right
+    margin-right: 10
+    size: 70 22
+    text: Adicionar
+    font: verdana-11px-rounded
+
+  Label
+    id: message
+    anchors.top: drop.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    text-align: center
+    font: verdana-11px-rounded
+
+  ScrollablePanel
+    id: listScroll
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: listBar.left
+    anchors.bottom: resetButton.top
+    margin-top: 6
+    margin-left: 10
+    margin-right: 2
+    margin-bottom: 8
+    vertical-scrollbar: listBar
+    Panel
+      id: rows
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      layout:
+        type: verticalBox
+        fit-children: true
+
+  VerticalScrollBar
+    id: listBar
+    anchors.top: listScroll.top
+    anchors.bottom: listScroll.bottom
+    anchors.right: parent.right
+    margin-right: 8
+    step: 14
+    pixels-scroll: true
+
+  Button
+    id: resetButton
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 10
+    margin-bottom: 10
+    size: 110 22
+    text: Restaurar padrao
+    font: verdana-11px-rounded
+
+  Button
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 10
+    margin-bottom: 10
+    size: 80 22
+    text: Fechar
+    font: verdana-11px-rounded
+]], g_ui.getRootWidget())
+window:hide()
+if BotPanelSkin then BotPanelSkin.register(window, 69) end
+local rows = window:recursiveGetChildById("rows")
+
+local ROW = [[
+UIWidget
+  height: 36
+  margin-bottom: 2
+  background-color: #FFFFFF12
+
+  UIItem
+    id: icon
+    virtual: true
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+
+  Label
+    id: name
+    anchors.left: icon.right
+    anchors.right: remove.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    font: verdana-11px-rounded
+    text-align: left
+
+  Button
+    id: remove
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    size: 66 20
+    text: Remover
+    font: verdana-11px-rounded
+]]
+
+local function note(message, color)
+  window.message:setText(message)
+  window.message:setColor(color or "#FFFFFF")
+end
+
+local refresh
+
+-- mudar a lista com a limpeza andando poderia jogar fora algo que acabou de ser pedido: para antes
+local function changed(list, message, color)
+  cfg.keep = list
+  rebuildKeep()
+  if running then stop("Parado: lista alterada") end
+  refresh()
+  note(message, color)
+end
+
+local function copyKeep()
+  local list = {}
+  for _, id in ipairs(keepList()) do list[#list + 1] = tonumber(id) end
+  return list
+end
+
+local function addId(id)
+  if not id or id ~= math.floor(id) or id < 100 or id > 65535 then return note("ID invalido", "#FF6B6B") end
+  if id == SOURCE_ID then return note("2866 e a bag que sera limpa", "#FF6B6B") end
+  if KEEP[id] then return note(id .. " ja esta na lista", "#FFD75E") end
+  local list = copyKeep()
+  list[#list + 1] = id
+  changed(list, id .. " adicionado", "#5CFF7A")
+end
+
+refresh = function()
+  rows:destroyChildren()
+  for position, id in ipairs(keepList()) do
+    local row = setupUI(ROW, rows)
+    row.icon:setItemId(tonumber(id))
+    row.name:setText("ID " .. id)
+    row.remove.onClick = function()
+      local list = copyKeep()
+      table.remove(list, position)
+      changed(list, id .. " removido", "#FFD75E")
+    end
+  end
+end
+
+window.addButton.onClick = function()
+  local typed = (window.input:getText():gsub("%s", ""))
+  addId(tonumber(typed))
+  window.input:setText("")
+end
+window.drop.onItemChange = function(widget)
+  local id = widget:getItemId()
+  if id and id > 0 then
+    widget:setItemId(0)
+    addId(id)
+  end
+end
+window.resetButton.onClick = function()
+  changed(nil, "Lista padrao restaurada", "#5CFF7A")
+end
+window.closeButton.onClick = function() window:hide() end
+
+editButton.onClick = function()
+  refresh()
+  note(#keepList() .. " itens guardados")
+  window:show()
+  window:raise()
+  window:focus()
+end
+
 button.onClick = function()
   if running then return stop("Parado") end
   if not destId() then return say_("Digite o ID da bag de destino (diferente de 2866)") end
+  if #keepList() == 0 then return say_("Lista vazia: adicione os itens a guardar") end
   running, kept, dropped, stall, lastSig, waitTill, openTries = true, 0, 0, 0, nil, 0, 0
   button:setOn(true)
   say_("Limpando...")

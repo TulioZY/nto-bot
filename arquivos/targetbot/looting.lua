@@ -98,8 +98,14 @@ TargetBot.Looting.getStatus = function()
   return status
 end
 
+-- usado pelas "Bags por item" (aLoot.lua) enquanto uma bag especial abre
+TargetBot.Looting.wait = function(ms)
+  waitTill = now + ms
+end
+
 TargetBot.Looting.process = function(targets, dangerLevel)
-  if (not items[1] and not ui.everyItem:isOn() and not TargetBot.Looting.onlyIds) or not containers[1] then
+  if (not items[1] and not ui.everyItem:isOn() and not TargetBot.Looting.onlyIds
+      and not (TargetBot.Looting.bagRules and next(TargetBot.Looting.bagRules))) or not containers[1] then
     status = ""
     return false
   end
@@ -227,7 +233,8 @@ TargetBot.Looting.lootContainer = function(lootContainers, container)
   local only = TargetBot.Looting.onlyIds
   for i, item in ipairs(container:getItems()) do
     local wanted
-    if only then wanted = only[item:getId()] else wanted = itemsById[item:getId()] end
+    if only then wanted = only[item:getId()]
+    else wanted = itemsById[item:getId()] or (TargetBot.Looting.bagRules and TargetBot.Looting.bagRules[item:getId()]) end
     if item:isContainer() and not wanted then
       nextContainer = item
     elseif wanted or (not only and ui.everyItem:isOn() and not item:isContainer()) then

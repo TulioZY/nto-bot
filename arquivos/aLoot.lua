@@ -102,7 +102,7 @@ local esp = storage.lootEsp
 local accent = corText or "#F072DC"
 local window = setupUI([[
 UIWindow
-  size: 220 190
+  size: 250 214
   padding: 10
   background-color: #000000CC
   draggable: true
@@ -125,35 +125,47 @@ UIWindow
     id: label1
     anchors.top: header.bottom
     anchors.left: parent.left
-    margin-top: 12
+    margin-top: 18
     text: ID item 1:
     font: verdana-11px-rounded
+
+  BotItem
+    id: slot1
+    anchors.verticalCenter: label1.verticalCenter
+    anchors.right: parent.right
 
   TextEdit
     id: edit1
     anchors.verticalCenter: label1.verticalCenter
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin-left: 80
+    anchors.right: slot1.left
+    margin-left: 70
+    margin-right: 6
 
   Label
     id: label2
     anchors.top: label1.bottom
     anchors.left: parent.left
-    margin-top: 14
+    margin-top: 28
     text: ID item 2:
     font: verdana-11px-rounded
+
+  BotItem
+    id: slot2
+    anchors.verticalCenter: label2.verticalCenter
+    anchors.right: parent.right
 
   TextEdit
     id: edit2
     anchors.verticalCenter: label2.verticalCenter
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin-left: 80
+    anchors.right: slot2.left
+    margin-left: 70
+    margin-right: 6
 
   BotSwitch
     id: onSwitch
-    anchors.top: edit2.bottom
+    anchors.top: slot2.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 8
@@ -208,6 +220,29 @@ local function digits(widget)
   local id = tonumber(text)
   if id < 1 then return nil end
   return id
+end
+
+-- quadrado ao lado do campo de ID: mostra o item digitado e aceita arrastar um item para preencher o campo
+local function bindSlot(slot, edit, onText)
+  local syncing = false
+  local function show()
+    local id = digits(edit)
+    syncing = true
+    slot:setItemId((id and id >= 100 and id <= 65535) and id or 0)
+    syncing = false
+  end
+  edit.onTextChange = function(_, text)
+    if onText then onText(text) end
+    if not syncing then show() end
+  end
+  slot.onItemChange = function(widget)
+    if syncing then return end
+    local id = widget:getItemId()
+    syncing = true
+    edit:setText(id > 0 and tostring(id) or "")
+    syncing = false
+  end
+  show()
 end
 
 -- Elementos (IDs 15163 a 15182): botao "Loot: TUDO / SO ELEMENTOS". Em "SO ELEMENTOS" o looting pega apenas
@@ -266,8 +301,8 @@ window.edit1:setText(esp.id1 or "")
 window.edit2:setText(esp.id2 or "")
 window.edit1:setTooltip("ID do item a lootear (deixe vazio se nao usar)")
 window.edit2:setTooltip("Segundo ID, opcional")
-window.edit1.onTextChange = function(_, text) esp.id1 = text apply() end
-window.edit2.onTextChange = function(_, text) esp.id2 = text apply() end
+bindSlot(window.slot1, window.edit1, function(text) esp.id1 = text apply() end)
+bindSlot(window.slot2, window.edit2, function(text) esp.id2 = text apply() end)
 window.onSwitch.onClick = function()
   esp.on = not esp.on
   apply()
@@ -292,3 +327,329 @@ espButton.onClick = function()
   window:focus()
 end
 apply()
+
+-- ---------------------------------------------------------------- bags por item
+-- Regra "item -> bag": o item looteado vai para a bag desse ID em vez das bags do TargetBot. Item com regra e
+-- pego mesmo fora da lista (os modos "especifico" e "so elementos" continuam filtrando). Sem bag ou sem espaco,
+-- vai para a bag normal. Salvo por personagem em storage.lootBags.
+storage.lootBags = storage.lootBags or {}
+local openTries, retryAt, warnedAt = {}, {}, {}
+
+local function rebuildRules()
+  local rules = {}
+  for _, rule in ipairs(storage.lootBags) do rules[tonumber(rule.item)] = tonumber(rule.bag) end
+  looting.bagRules = rules
+end
+rebuildRules()
+
+local function fits(container, item)
+  if container:getItemsCount() < container:getCapacity() or container:hasPages() then return true end
+  if item:isStackable() then
+    for _, other in ipairs(container:getItems()) do
+      if other:getId() == item:getId() and other:getCount() < 100 then return true end
+    end
+  end
+  return false
+end
+
+local function findItem(container, id)
+  for _, item in ipairs(container:getItems()) do
+    if item:getId() == id and item:isContainer() then return item end
+  end
+end
+
+-- devolve a janela da bag especial; "opening" = pediu para abrir uma, esperar; nada = usar a bag normal
+local function specialBag(bagId, item)
+  local full, inside, parent = false, nil, nil
+  for _, container in pairs(g_game.getContainers()) do
+    if not container.lootContainer then   -- nunca o corpo que esta sendo looteado
+      if container:getContainerItem():getId() == bagId then
+        if fits(container, item) then
+          openTries[bagId] = nil
+          return container
+        end
+        full = true
+        local nested = findItem(container, bagId)
+        if nested then inside, parent = nested, container end
+      end
+    end
+  end
+  if not full then
+    for _, container in pairs(g_game.getContainers()) do
+      if not container.lootContainer then inside = inside or findItem(container, bagId) end
+    end
+    if not inside then
+      for slot = InventorySlotFirst, InventorySlotLast do
+        local worn = getInventoryItem(slot)
+        if worn and worn:getId() == bagId then inside = worn break end
+      end
+    end
+  end
+  if not inside or now < (retryAt[bagId] or 0) then return nil end
+  openTries[bagId] = (openTries[bagId] or 0) + 1
+  if openTries[bagId] > 3 then   -- nao abriu: desiste por 30s
+    openTries[bagId], retryAt[bagId] = nil, now + 30000
+    return nil
+  end
+  if parent then g_game.open(inside, parent) else g_game.open(inside) end
+  looting.wait(500)
+  return nil, true
+end
+
+local lootItem = looting.lootItem
+looting.lootItem = function(lootContainers, item)
+  local bagId = looting.bagRules[item:getId()]
+  if not bagId then return lootItem(lootContainers, item) end
+  local target, opening = specialBag(bagId, item)
+  if opening then return end
+  if target then return lootItem({ target }, item) end
+  if now >= (warnedAt[bagId] or 0) then
+    warnedAt[bagId] = now + 10000
+    warn("[Loot] bag " .. bagId .. " nao encontrada ou cheia; item " .. item:getId() .. " foi para a bag normal.")
+  end
+  return lootItem(lootContainers, item)
+end
+
+local bagWindow = setupUI([[
+UIWindow
+  size: 290 400
+  padding: 10
+  background-color: #000000CC
+  draggable: true
+  focusable: true
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ BAGS POR ITEM ~~
+    color: ]] .. accent .. [[
+
+
+  Label
+    id: label1
+    anchors.top: header.bottom
+    anchors.left: parent.left
+    margin-top: 18
+    text: ID do item:
+    font: verdana-11px-rounded
+
+  BotItem
+    id: itemSlot
+    anchors.verticalCenter: label1.verticalCenter
+    anchors.right: parent.right
+
+  TextEdit
+    id: itemEdit
+    anchors.verticalCenter: label1.verticalCenter
+    anchors.left: parent.left
+    anchors.right: itemSlot.left
+    margin-left: 76
+    margin-right: 6
+
+  Label
+    id: label2
+    anchors.top: label1.bottom
+    anchors.left: parent.left
+    margin-top: 28
+    text: Vai para bag:
+    font: verdana-11px-rounded
+
+  BotItem
+    id: bagSlot
+    anchors.verticalCenter: label2.verticalCenter
+    anchors.right: parent.right
+
+  TextEdit
+    id: bagEdit
+    anchors.verticalCenter: label2.verticalCenter
+    anchors.left: parent.left
+    anchors.right: bagSlot.left
+    margin-left: 76
+    margin-right: 6
+
+  Button
+    id: addButton
+    anchors.top: bagSlot.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 8
+    width: 120
+    text: Adicionar regra
+    font: verdana-11px-rounded
+
+  Label
+    id: message
+    anchors.top: addButton.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 28
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-rounded
+
+  ScrollablePanel
+    id: listScroll
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: listBar.left
+    anchors.bottom: closeButton.top
+    margin-top: 4
+    margin-right: 2
+    margin-bottom: 6
+    vertical-scrollbar: listBar
+    Panel
+      id: rows
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      layout:
+        type: verticalBox
+        fit-children: true
+
+  VerticalScrollBar
+    id: listBar
+    anchors.top: listScroll.top
+    anchors.bottom: listScroll.bottom
+    anchors.right: parent.right
+    step: 14
+    pixels-scroll: true
+
+  Button
+    id: closeButton
+    text: Fechar
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: 80
+]], g_ui.getRootWidget())
+bagWindow:breakAnchors()
+bagWindow:setPosition(storage.lootBagsPos or { x = 120, y = 150 })
+bagWindow:hide()
+bagWindow.onDragLeave = function(widget)
+  storage.lootBagsPos = widget:getPosition()
+  return true
+end
+
+local RULE_ROW = [[
+UIWidget
+  height: 36
+  margin-bottom: 2
+  background-color: #FFFFFF12
+
+  UIItem
+    id: icon
+    virtual: true
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+
+  UIItem
+    id: bag
+    virtual: true
+    size: 32 32
+    anchors.left: icon.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+
+  Label
+    id: name
+    anchors.left: bag.right
+    anchors.right: remove.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    font: verdana-11px-rounded
+    text-align: left
+
+  Button
+    id: remove
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    size: 62 20
+    text: Remover
+    font: verdana-11px-rounded
+]]
+
+local ruleRows = bagWindow:recursiveGetChildById("rows")
+
+local function note(message, color)
+  bagWindow.message:setText(message)
+  bagWindow.message:setColor(color or "#FFFFFF")
+end
+
+local bagButton
+-- colorido quando ha alguma regra; branco sem nenhuma
+local function paintButton()
+  if bagButton then bagButton:setOn(#storage.lootBags > 0) end
+end
+
+local function refreshRules()
+  rebuildRules()
+  paintButton()
+  ruleRows:destroyChildren()
+  for position, rule in ipairs(storage.lootBags) do
+    local row = setupUI(RULE_ROW, ruleRows)
+    row.icon:setItemId(tonumber(rule.item))
+    row.bag:setItemId(tonumber(rule.bag))
+    row.name:setText(rule.item .. " > " .. rule.bag)
+    row.remove.onClick = function()
+      table.remove(storage.lootBags, position)
+      refreshRules()
+      note("Regra do item " .. rule.item .. " removida", "#FFD75E")
+    end
+  end
+end
+
+bindSlot(bagWindow.itemSlot, bagWindow.itemEdit)
+bindSlot(bagWindow.bagSlot, bagWindow.bagEdit)
+
+bagWindow.addButton.onClick = function()
+  local item, bag = digits(bagWindow.itemEdit), digits(bagWindow.bagEdit)
+  if not item or not bag or item < 100 or bag < 100 or item > 65535 or bag > 65535 then
+    return note("Preencha o ID do item e o da bag", "#FF6B6B")
+  end
+  if item == bag then return note("Item e bag nao podem ser iguais", "#FF6B6B") end
+  for _, id in ipairs(vBot.lootConainers or {}) do
+    if id == bag then return note("Essa bag ja esta nos containers do TargetBot; use outra", "#FF6B6B") end
+  end
+  local replaced = false
+  for _, rule in ipairs(storage.lootBags) do
+    if tonumber(rule.item) == item then rule.bag, replaced = bag, true end
+  end
+  if not replaced then table.insert(storage.lootBags, { item = item, bag = bag }) end
+  refreshRules()
+  bagWindow.itemEdit:setText("")
+  note(replaced and ("Regra do item " .. item .. " atualizada") or ("Item " .. item .. " vai para a bag " .. bag), "#5CFF7A")
+end
+bagWindow.closeButton.onClick = function() bagWindow:hide() end
+
+bagButton = setupUI([[
+BotSwitch
+  height: 20
+  margin-top: 2
+  margin-bottom: 2
+  text-align: center
+  font: verdana-11px-rounded
+  text: Bags por item
+  $on:
+    color: ]] .. accent .. [[
+
+  $!on:
+    color: #FFFFFF
+]], panel)
+paintButton()
+panel:moveChildToIndex(bagButton, 9)   -- logo abaixo do Loot: TUDO / SO ELEMENTOS
+bagButton.onClick = function()
+  if bagWindow:isVisible() then return bagWindow:hide() end
+  refreshRules()
+  note(#storage.lootBags .. " regra(s)")
+  bagWindow:show()
+  bagWindow:raise()
+  bagWindow:focus()
+end

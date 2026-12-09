@@ -1,7 +1,7 @@
 {
- "versao": "1.17.0",
+ "versao": "1.18.0",
  "notas": [
-  "CaveBot vira na direcao certa antes do jump; painel Auto Hagoromo reabre depois de reiniciar o bot"
+  "Bags por item no looting; quadrados de item no Loot especifico; Limpar bags com painel Itens guardados"
  ],
  "arquivos": [
   {
@@ -246,14 +246,15 @@
   },
   {
    "caminho": "aLoot.lua",
-   "hash": "85520b8fe5ca52567be9cf2e83437f2d4dcd80d9ad6fbff1d9b1cc98442080ca",
+   "hash": "f664333008c0c67d421a94447f73cd136bdebfd3ed3f1f9b7cc3a741165dba95",
    "desde": "1.6.0",
    "tipo": "essencial",
    "descricao": "botao Looting ON/OFF e lootear assim que o mob morre",
    "anteriores": [
     "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375",
     "0bd16211353fec63e7e423d98dbe9b97ba6fbb8718bc10f6d43e933895c11350",
-    "f5ab70dd073a5967ff307da7ed7cbe1a8b8af92aabcec1e45c0df4476e0a78a3"
+    "f5ab70dd073a5967ff307da7ed7cbe1a8b8af92aabcec1e45c0df4476e0a78a3",
+    "85520b8fe5ca52567be9cf2e83437f2d4dcd80d9ad6fbff1d9b1cc98442080ca"
    ]
   },
   {
@@ -1560,13 +1561,14 @@
   },
   {
    "caminho": "targetbot/looting.lua",
-   "hash": "4a9e78de44078e69015d46feaff0666056667e890aa2155008068ae358cf7cc8",
+   "hash": "2332aabe17ae529a8c1b027f924a03cab9ef94745ffce1e96785832b9cecc1e0",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "34793429c085fda5132515e974ffefa697a03d403a96c2c97123801b7f01e358",
-    "01486d3ba5127a68ae447e11900b1aa7b05f8cc99e4814083a5345b67c032b1a"
+    "01486d3ba5127a68ae447e11900b1aa7b05f8cc99e4814083a5345b67c032b1a",
+    "4a9e78de44078e69015d46feaff0666056667e890aa2155008068ae358cf7cc8"
    ]
   },
   {
@@ -1762,12 +1764,13 @@
   },
   {
    "caminho": "zz_LimparBags.lua",
-   "hash": "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3",
+   "hash": "2cee9449ae2f799b11273acbda181c0dc84d3bbae452f362a0a9881d64b727de",
    "desde": "1.14.0",
    "tipo": "essencial",
    "descricao": "Limpar bags de dungeon (painel EXTRAS): junta os itens bons e joga o resto fora",
    "anteriores": [
-    "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83"
+    "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83",
+    "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3"
    ]
   },
   {
