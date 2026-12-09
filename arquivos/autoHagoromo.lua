@@ -130,6 +130,7 @@ local function fail(reason)
   local m = getModule()
   if m and state and state.greeted then pcall(close, m) end
   state = nil
+  if HagoromoAuto then HagoromoAuto.runState = "failed" end   -- lido pela Fila diaria
   CaveBot.setOff()
   return "retry"
 end

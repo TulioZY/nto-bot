@@ -497,10 +497,10 @@ UIWindow
     id: listScroll
     anchors.top: message.bottom
     anchors.left: parent.left
-    anchors.right: listBar.left
+    anchors.right: parent.right
     anchors.bottom: closeButton.top
     margin-top: 4
-    margin-right: 2
+    margin-right: 18
     margin-bottom: 6
     vertical-scrollbar: listBar
     Panel
@@ -516,7 +516,8 @@ UIWindow
     id: listBar
     anchors.top: listScroll.top
     anchors.bottom: listScroll.bottom
-    anchors.right: parent.right
+    anchors.left: listScroll.right
+    margin-left: 2
     step: 14
     pixels-scroll: true
 

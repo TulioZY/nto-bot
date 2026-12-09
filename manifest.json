@@ -1,20 +1,22 @@
 {
- "versao": "1.18.0",
+ "versao": "1.19.0",
  "notas": [
-  "Bags por item no looting; quadrados de item no Loot especifico; Limpar bags com painel Itens guardados"
+  "Fila diaria; Multi-cliente com alertas; posicao dos paineis; Auto Dungeons e Battle Pass mais robustos; correcao do combo parado durante fuga e do crash de listas"
  ],
  "arquivos": [
   {
    "caminho": "BotPanelSkin.lua",
-   "hash": "c5e61b22e19391b27e858bdbe5a1db58ea8ef0f65412b9e12684cc9cbc585427",
+   "hash": "6f6afbd369525df7a40e2962595fb6bdc777205179004d8da2765cf04b812b24",
    "desde": "1.10.0",
    "tipo": "essencial",
    "descricao": "opacidade do fundo dos paineis (ajuste em DESIGN DO BOT > Mais ajustes)",
-   "anteriores": []
+   "anteriores": [
+    "c5e61b22e19391b27e858bdbe5a1db58ea8ef0f65412b9e12684cc9cbc585427"
+   ]
   },
   {
    "caminho": "C_Loader 2.0.lua",
-   "hash": "da9a4edddda452b16d60c043f1e1a8f513715f7dcd1b2da86f003c1fab34261d",
+   "hash": "90a93c03e47dc57fdc984aef92a7c928a8dfd2fdad0b4ecdd41dc1fb56597830",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -22,7 +24,8 @@
     "66063aecb684fb723b3fc0dff4609db3259c95c74adc4ad2c2cc41a1cd6ac074",
     "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7",
     "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708",
-    "2d0874ebefb51d9de3831fd37dc31a0235a0cb89118bcd40bbb4c274f7c942ee"
+    "2d0874ebefb51d9de3831fd37dc31a0235a0cb89118bcd40bbb4c274f7c942ee",
+    "da9a4edddda452b16d60c043f1e1a8f513715f7dcd1b2da86f003c1fab34261d"
    ]
   },
   {
@@ -246,7 +249,7 @@
   },
   {
    "caminho": "aLoot.lua",
-   "hash": "f664333008c0c67d421a94447f73cd136bdebfd3ed3f1f9b7cc3a741165dba95",
+   "hash": "50dd4601d54c85cb1deb739081863edab85ccfc7f54ca8ad32aa8fbce4110b30",
    "desde": "1.6.0",
    "tipo": "essencial",
    "descricao": "botao Looting ON/OFF e lootear assim que o mob morre",
@@ -254,7 +257,8 @@
     "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375",
     "0bd16211353fec63e7e423d98dbe9b97ba6fbb8718bc10f6d43e933895c11350",
     "f5ab70dd073a5967ff307da7ed7cbe1a8b8af92aabcec1e45c0df4476e0a78a3",
-    "85520b8fe5ca52567be9cf2e83437f2d4dcd80d9ad6fbff1d9b1cc98442080ca"
+    "85520b8fe5ca52567be9cf2e83437f2d4dcd80d9ad6fbff1d9b1cc98442080ca",
+    "f664333008c0c67d421a94447f73cd136bdebfd3ed3f1f9b7cc3a741165dba95"
    ]
   },
   {
@@ -277,12 +281,13 @@
   },
   {
    "caminho": "autoHagoromo.lua",
-   "hash": "894dfdf5ad7ab531c28a36c9da928008257b8b2aa84e44b5a68e1038e735cd59",
+   "hash": "92c70340e5a5b90237ad77f2e01cdac64eb5c26a2703b9f28f292b42f837d79a",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "b9ec1e4f59205ba51752203f2d6fc7a520331f4950bb03c49ebc145b8d9938b2"
+    "b9ec1e4f59205ba51752203f2d6fc7a520331f4950bb03c49ebc145b8d9938b2",
+    "894dfdf5ad7ab531c28a36c9da928008257b8b2aa84e44b5a68e1038e735cd59"
    ]
   },
   {
@@ -1665,11 +1670,13 @@
   },
   {
    "caminho": "xSummons.lua",
-   "hash": "1078e3a1f8bd42e26f819856854ef7cdaad87581e599ac0e0190cdb4468b0f25",
+   "hash": "1ecf0d740fe3b77a598acf2607ece18a0dcce1a57112765b3a59428ecdb0cbcf",
    "desde": "1.15.0",
    "tipo": "personagem",
    "descricao": "painel de Summons na aba Main (invoca de novo o que faltar); vem com bunshin no jutsu, desligado",
-   "anteriores": []
+   "anteriores": [
+    "1078e3a1f8bd42e26f819856854ef7cdaad87581e599ac0e0190cdb4468b0f25"
+   ]
   },
   {
    "caminho": "zAuto Escadas.lua",
@@ -1684,11 +1691,13 @@
   },
   {
    "caminho": "zz_AutoDungeon.lua",
-   "hash": "cf7bd0205c73c640073e230600d8ed870d193193c9566fa5c2fe6306fe2666ea",
+   "hash": "bb18578eefab6e46721ed142b7e026e5dd91675f90c8533c45594a318e7e065e",
    "desde": "1.13.1",
    "tipo": "essencial",
    "descricao": "Auto Dungeons (aba Macros): le os cooldowns do !dungeon e faz as dungeons em sequencia",
-   "anteriores": []
+   "anteriores": [
+    "cf7bd0205c73c640073e230600d8ed870d193193c9566fa5c2fe6306fe2666ea"
+   ]
   },
   {
    "caminho": "zz_BattlePass_Blocos.lua",
@@ -1700,7 +1709,7 @@
   },
   {
    "caminho": "zz_BattlePass_Task.lua",
-   "hash": "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3",
+   "hash": "91380f74413b0693fed30a06b95fff098f575d4d67e9e7aa4a449ad7503cc78c",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "auto task do Battle Pass (abate e entrega)",
@@ -1708,12 +1717,13 @@
     "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901",
     "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
     "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae",
-    "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e"
+    "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e",
+    "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3"
    ]
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
+   "hash": "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
@@ -1721,8 +1731,25 @@
     "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
     "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
     "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
-    "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e"
+    "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
+    "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d"
    ]
+  },
+  {
+   "caminho": "zz_CfilaDiaria.lua",
+   "hash": "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c",
+   "desde": "1.19.0",
+   "tipo": "essencial",
+   "descricao": "Fila diaria: sequencia de passos automaticos (Auto Hagoromo, Auto Dungeons, Auto Task Battle Pass, Rota de Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "zz_CmultiCliente.lua",
+   "hash": "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
+   "desde": "1.19.0",
+   "tipo": "essencial",
+   "descricao": "Painel Multi-cliente: status de todos os clientes e aviso de quem precisa de ajuda",
+   "anteriores": []
   },
   {
    "caminho": "zz_ColorPicker.lua",
@@ -1764,13 +1791,14 @@
   },
   {
    "caminho": "zz_LimparBags.lua",
-   "hash": "2cee9449ae2f799b11273acbda181c0dc84d3bbae452f362a0a9881d64b727de",
+   "hash": "3171785482f08fb5841d55b219dcbdd45d54cf4378e9802ea0f3664c684ae7a7",
    "desde": "1.14.0",
    "tipo": "essencial",
    "descricao": "Limpar bags de dungeon (painel EXTRAS): junta os itens bons e joga o resto fora",
    "anteriores": [
     "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83",
-    "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3"
+    "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3",
+    "2cee9449ae2f799b11273acbda181c0dc84d3bbae452f362a0a9881d64b727de"
    ]
   },
   {
@@ -1783,13 +1811,14 @@
   },
   {
    "caminho": "zz_RotaFarm.lua",
-   "hash": "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190",
+   "hash": "678e3bda55619f97f2d2492308639e1c5e397d6ee00e1af2adbe6b0ca5b78b5f",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "jumps, escadas, portas e janelas de NPC das rotas de task",
    "anteriores": [
     "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
-    "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181"
+    "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181",
+    "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190"
    ]
   }
  ],

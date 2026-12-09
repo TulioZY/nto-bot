@@ -41,7 +41,35 @@ local function alarm(message)
   pcall(playSound, "/sounds/alarm.ogg")
 end
 
+-- Perdido no meio da rota (ex.: escapou de um cerco de monstros com uma fuga e nao esta onde a rota espera): em vez de
+-- desligar o CaveBot e alarmar no meio dos monstros (e morrer parado), liga o TargetBot para se defender e recomeca da
+-- deteccao de local (label inicio). Ate 3 tentativas em 10 min; fora de Konoha. Depois disso desliga como antes, mas
+-- com o TargetBot ligado para o personagem nao ficar apanhando sem reagir.
+local recoveries = {}
+local RECOVER_MAX, RECOVER_WINDOW = 3, 600000
+
+local function tryRecover(reason, tag)
+  local fresh = {}
+  for _, at in ipairs(recoveries) do
+    if now - at < RECOVER_WINDOW then fresh[#fresh + 1] = at end
+  end
+  recoveries = fresh
+  local pos = player:getPosition()
+  local safe = isInPz() or (pos and near(pos, TOWN, 12))
+  if not safe and #recoveries < RECOVER_MAX then
+    recoveries[#recoveries + 1] = now
+    warn("[" .. tag .. "] " .. reason .. " Tentando se reencontrar na rota (" .. #recoveries .. "/" .. RECOVER_MAX .. ").")
+    TargetBot.setOn()
+    CaveBot.resetWalking()
+    CaveBot.gotoLabel("inicio")
+    return true
+  end
+  if not safe then TargetBot.setOn() end
+  return false
+end
+
 local function routeFail(reason)
+  if tryRecover(reason, "Rota farm") then return true end
   alarm(reason .. " CaveBot desligado.")
   CaveBot.setOff()
   return "retry"
@@ -451,6 +479,13 @@ function FarmRoute.start()
 end
 
 function FarmRoute.beforeTravel(minStamina)
+  -- Fila diaria: passo pulado, o personagem ja voltou para Konoha: para aqui em vez de ir para a cave de novo
+  if FilaDiaria and FilaDiaria.skipping() then
+    FilaDiaria.skipArrived()
+    CaveBot.setOff()
+    TargetBot.setOff()
+    return true
+  end
   if stamina() < minStamina then
     CaveBot.gotoLabel("descanso")
     return true
@@ -491,3 +526,46 @@ function FarmRoute.backInTown()
   if not near(player:getPosition(), TOWN, 12) then CaveBot.gotoLabel("inicio") end
   return true
 end
+
+-- ---------------------------------------------------------------- preso entre monstros
+-- No caminho de volta o TargetBot fica desligado de proposito (para andar rapido). Se o personagem ficar PARADO por 3 s
+-- com um monstro colado (cerco), liga o TargetBot para abrir caminho e so volta ao normal 3 s depois de liberar.
+FarmRoute.fighting = false
+local trapSince, trapPos, clearSince = nil, nil, nil
+
+macro(500, function()
+  if CaveBot.isOff() or isInPz() then
+    trapSince, FarmRoute.fighting, clearSince = nil, false, nil
+    return
+  end
+  local me = player:getPosition()
+  if not me then return end
+  local function adjacentMonsters()
+    local count = 0
+    for _, creature in ipairs(getSpectators()) do
+      if creature:isMonster() then
+        local at = creature:getPosition()
+        if at and at.z == me.z and gap(at, me) <= 1 then count = count + 1 end
+      end
+    end
+    return count
+  end
+  if FarmRoute.fighting then
+    if TargetBot.isOff() then TargetBot.setOn() end
+    if adjacentMonsters() == 0 then
+      clearSince = clearSince or now
+      if now - clearSince >= 3000 then FarmRoute.fighting, clearSince = false, nil end
+    else
+      clearSince = nil
+    end
+    return
+  end
+  if TargetBot.isOn() then trapSince = nil return end
+  local same = trapPos and trapPos.x == me.x and trapPos.y == me.y and trapPos.z == me.z
+  if not same then trapPos, trapSince = me, now end
+  if trapSince and now - trapSince >= 3000 and adjacentMonsters() >= 1 then
+    FarmRoute.fighting, clearSince = true, nil
+    TargetBot.setOn()
+    warn("[Rota farm] preso entre monstros: TargetBot ligado para abrir caminho.")
+  end
+end)

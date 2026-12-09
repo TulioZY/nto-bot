@@ -154,10 +154,15 @@ end
 
 BPTask = {}
 
+-- a task so esta concluida quando o proprio passe confirma (contagem do jogo). A contagem propria (alvo) conta
+-- abates que o servidor pode nao creditar; ela serve de aviso, nunca de conclusao (senao a task era trocada faltando abates).
 local function isDone(entry)
   local data = entry.data
   if entry.st ~= "prog" or data.jogo >= entry.goal then return true, "jogo" end
-  if not entry.item and data.alvo >= entry.goal - data.base then return true, "contagem propria" end
+  if not entry.item and data.alvo >= entry.goal - data.base and not data.warnedOwn then
+    data.warnedOwn = true
+    warn("[BP task] contagem propria " .. data.alvo .. "/" .. entry.goal .. ", mas o passe marca " .. data.jogo .. ": continuo ate o passe confirmar.")
+  end
   return false
 end
 
@@ -425,6 +430,7 @@ end
 
 local function halt(reason)
   db.running = false
+  BPTask.runState = "failed"   -- lido pela Fila diaria
   say(reason)
   db.alert = true
   warn("[BP task] " .. reason)
@@ -496,28 +502,66 @@ local function locked()
   return CaveBot.isOn() and profile ~= nil and profile:lower():sub(1, 4) == "task"
 end
 
+-- o personagem esta perto de algum waypoint da rota (mesmo andar)? Entao o inicio da rota (BPRoute.start) retoma dali,
+-- como depois de reiniciar o bot dentro da cave: nao precisa voltar para Konoha.
+local KNOWN_ROUTE_RANGE = 20
+local function onKnownRoute(profile)
+  local ok, result = pcall(function()
+    local pos = player:getPosition()
+    if not pos then return false end
+    for _, action in ipairs(parseRoute(readProfile(profile)) or {}) do
+      local point = position(action)
+      if point and point.z == pos.z and gap(point, pos) <= KNOWN_ROUTE_RANGE then return true end
+    end
+    return false
+  end)
+  return ok and result == true
+end
+
+-- Iniciar (ou a Fila) fora da cidade: entre as tasks do dia (em andamento, com rota gravada), a que o personagem esta
+-- fazendo e a que tem uma rota passando por onde ele esta (cave dela ou ate 20 sqm de um waypoint). Respeita a task escolhida.
+local function taskHere()
+  for _, item in ipairs(eligible()) do
+    if not db.selected or item.entry.name == db.selected then
+      if where(item.profile) == "cave" or onKnownRoute(item.profile) then return item.entry, item.profile end
+    end
+  end
+end
+
+-- a lista do CaveBot em memoria e a rota do BP (tem as funcoes BPRoute.*)?
+local function routeLoaded()
+  local list = CaveBot.actionList
+  for _, child in ipairs(list and list:getChildren() or {}) do
+    if tostring(child.value):find("BPRoute.", 1, true) then return true end
+  end
+  return false
+end
+
 local function launch(entry, profile)
   local ready, problem, changed = ensurePrepared(profile, entry.name)
   if not ready then return halt("rota " .. profile .. " invalida: " .. problem) end
   local place = where(profile)
-  if place ~= "town" and place ~= "cave" then
-    return halt("va ate 1026,916,7 e inicie novamente.")
-  end
-  -- rota recem-preparada: a lista do CaveBot na memoria pode ser a antiga (e ser salva por cima).
-  -- Recarrega o bot; o Iniciar continua sozinho depois.
-  if changed then
-    CaveBot.setOff()
-    db.running, db.resume = false, { at = now }
-    say("Rota preparada. Recarregando o bot...")
-    reload()
-    return
+  -- cidade, cave, hospital e Kamui o inicio da rota ja trata; fora deles, perto de qualquer waypoint da rota tambem retoma
+  if place ~= "town" and place ~= "cave" and place ~= "hospital" and place ~= "kamui" and not onKnownRoute(profile) then
+    return halt("personagem longe da rota e de Konoha: va ate 1026,916,7 (ou para perto da rota) e inicie novamente.")
   end
   if not db.current or db.current.key ~= entry.key then startSession(entry, profile) end
   db.running, db.state = true, "hunting"
+  BPTask.runState = "running"
   travelTries = {}
   say("Executando " .. profile)
   warn("[BP task] iniciando " .. entry.name .. " (" .. entry.data.jogo .. "/" .. entry.goal .. ").")
-  CaveBot.setCurrentProfile(profile)
+  CaveBot.setCurrentProfile(profile)   -- escolhe o perfil e carrega o arquivo (ja preparado) do disco
+  -- rota recem-preparada: trocar de perfil ja carrega o arquivo novo, sem reiniciar o bot (reiniciar fazia os macros
+  -- do bot antigo darem erro). So se a lista carregada nao for a rota nova usa o caminho antigo: recarregar o bot.
+  if changed and not routeLoaded() then
+    CaveBot.setOff()
+    db.running, db.resume = false, { at = now }
+    BPTask.runState = nil
+    say("Rota preparada. Recarregando o bot...")
+    warn("[BP task] a lista do CaveBot nao trocou sozinha; recarregando o bot.")
+    reload()
+  end
 end
 
 -- o passe so reconta a mochila quando a janela esta aberta ou a missao rastreada; pede a contagem
@@ -555,14 +599,79 @@ local function watchLoot(entry, hunting)
   end
 end
 
+function BPTask.isRunning()
+  return db.running == true
+end
+
+-- entre uma task e a proxima o BP desliga o CaveBot por uns segundos (ao terminar na cidade) e depois inicia a seguinte
+-- ou conclui: a Fila diaria nao pode ler isso como parada manual
+function BPTask.betweenTasks()
+  return db.running == true and db.state == "idle"
+end
+
+-- reiniciou o bot no meio de um Iniciar (a rota foi preparada): o proprio BP retoma sozinho em instantes
+function BPTask.pendingResume()
+  return db.resume ~= nil
+end
+
+-- o CaveBot ja esta numa rota TASK (ex.: reiniciou o bot dentro da cave) mas o BP nao esta supervisionando?
+function BPTask.routeIsOn()
+  local profile = CaveBot.getCurrentProfile()
+  return CaveBot.isOn() and profile ~= nil and profile:lower():sub(1, 4) == "task"
+end
+
+-- assume a rota que ja esta rodando como sessao do BP (usado pela Fila diaria): segue de onde estava, sem voltar a Konoha
+function BPTask.adoptRoute()
+  if db.running then return true end
+  if not BPTask.routeIsOn() or not refresh() then return false end
+  local profile = CaveBot.getCurrentProfile()
+  for _, item in ipairs(eligible()) do
+    if item.profile == profile then
+      if not db.current or db.current.key ~= item.entry.key then startSession(item.entry, profile) end
+      db.running, db.state = true, "hunting"
+      BPTask.runState = "running"
+      say("Continuando " .. profile .. " (assumida pela fila).")
+      warn("[BP task] continuando " .. item.entry.name .. " (" .. item.entry.data.jogo .. "/" .. item.entry.goal .. ").")
+      return true
+    end
+  end
+  return false
+end
+
+-- Multi-cliente: progresso da task que esta sendo feita agora (nome, quanto o passe marca, meta)
+function BPTask.currentProgress()
+  -- so enquanto esta de fato fazendo a task: caçando com o CaveBot ligado e a task ainda nao concluida pelo passe
+  if not db.running or not db.current or db.state ~= "hunting" or CaveBot.isOff() then return nil end
+  local entry = findEntry(db.current.name)
+  if not entry or entry.st ~= "prog" or entry.data.jogo >= entry.goal then return nil end
+  return entry.name, entry.data.jogo, entry.goal
+end
+
+-- pode comecar daqui? cidade / hospital / Kamui, ou dentro da cave (ou da rota) de uma das tasks do dia
+function BPTask.canStartHere()
+  if where(nil) ~= "?" then return true end
+  refresh()
+  return taskHere() ~= nil
+end
+
 function BPTask.start()
   askBag(true)
-  if locked() then return say("Clique em Parar antes de iniciar outra task.") end
-  if not refresh() then return say("Missoes ainda nao carregadas.") end
+  if locked() then
+    if BPTask.queued and BPTask.adoptRoute() then return end   -- Fila diaria com a rota ja rodando: continua dela
+    BPTask.runState = "failed"
+    return say("Clique em Parar antes de iniciar outra task.")
+  end
+  if not refresh() then
+    BPTask.runState = "failed"
+    return say("Missoes ainda nao carregadas.")
+  end
   db.current = nil
-  local entry, profile = nextTask()
+  local entry, profile
+  if where(nil) == "?" then entry, profile = taskHere() end   -- dentro de uma cave: continua a task dela
+  if not entry then entry, profile = nextTask() end
   if not entry then
     db.running = false
+    BPTask.runState = "done"   -- nada a fazer
     if db.selected then return say(db.selected .. " nao esta disponivel.") end
     return say("Nenhuma task em andamento com rota gravada.")
   end
@@ -570,6 +679,7 @@ function BPTask.start()
 end
 
 function BPTask.stop()
+  BPTask.runState = "stopped"
   db.running = false
   db.resume = nil
   CaveBot.setOff()
@@ -578,7 +688,35 @@ end
 
 BPRoute = {}
 
+-- Perdido no meio da rota (ex.: escapou de um cerco de monstros com uma fuga e nao esta onde a rota espera): em vez de
+-- desligar o CaveBot e alarmar no meio dos monstros (e morrer parado), liga o TargetBot para se defender e recomeca da
+-- deteccao de local (label inicio). Ate 3 tentativas em 10 min; fora de Konoha. Depois disso desliga como antes, mas
+-- com o TargetBot ligado para o personagem nao ficar apanhando sem reagir.
+local recoveries = {}
+local RECOVER_MAX, RECOVER_WINDOW = 3, 600000
+
+local function tryRecover(reason, tag)
+  local fresh = {}
+  for _, at in ipairs(recoveries) do
+    if now - at < RECOVER_WINDOW then fresh[#fresh + 1] = at end
+  end
+  recoveries = fresh
+  local pos = player:getPosition()
+  local safe = isInPz() or (pos and near(pos, TOWN, 12))
+  if not safe and #recoveries < RECOVER_MAX then
+    recoveries[#recoveries + 1] = now
+    warn("[" .. tag .. "] " .. reason .. " Tentando se reencontrar na rota (" .. #recoveries .. "/" .. RECOVER_MAX .. ").")
+    TargetBot.setOn()
+    CaveBot.resetWalking()
+    CaveBot.gotoLabel("inicio")
+    return true
+  end
+  if not safe then TargetBot.setOn() end
+  return false
+end
+
 local function routeFail(reason)
+  if tryRecover(reason, "BP task") then return true end
   halt(reason .. " CaveBot desligado.")
   pcall(playSound, "/sounds/alarm.ogg")
   CaveBot.setOff()
@@ -1002,6 +1140,20 @@ UI.Button("Battle Pass Tasks", function()
   update()
 end)
 
+-- usado pela Fila diaria: abre ou fecha este painel
+function BPTask.showPanel(on)
+  if on then
+    db.windowOpen = true
+    refresh()
+    window:show()
+    window:raise()
+    update()
+  else
+    db.windowOpen = false
+    window:hide()
+  end
+end
+
 -- acompanha o progresso e encadeia as tasks enquanto o sistema estiver ligado
 macro(1000, function()
   local elapsed = math.min(now - lastTick, 2000)
@@ -1045,11 +1197,16 @@ macro(1000, function()
         halt("outro CaveBot foi ligado.")
       elseif db.selected then
         db.running = false
+        BPTask.runState = "done"
         say(session.name .. " concluida.")
       elseif loaded and now >= nextStartAt then
         local entry, profile = nextTask()
         if entry then
           launch(entry, profile)
+        elseif BPTask.queued then   -- na Fila diaria: acabaram as tasks com rota, passo concluido
+          db.running = false
+          BPTask.runState = "done"
+          say("Tasks do passe concluidas.")
         else
           say("Aguardando uma nova task com rota.")
         end

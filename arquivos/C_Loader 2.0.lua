@@ -721,11 +721,15 @@ function calculatePercentage(var)
     return multiplier and var + (multiplier * 7) or var
 end
 
+-- Para o combo SO quando o macro de fuga vai mesmo lancar uma fuga agora. Antes o combo parava tambem quando:
+--  - havia uma fuga ATIVA e outra fuga (de indice menor) estava com o HP no limite e pronta: o macro de fuga nao lanca
+--    nada enquanto ha fuga ativa, entao o combo ficava parado durante toda a fuga ativa (ex.: Raiton Bunshin do Kakashi);
+--  - a fuga com HP no limite estava DESLIGADA (nunca e lancada) e mesmo assim parava o combo.
 function stopToCast()
     if not fugaIcon.title:isOn() then return false; end
+    if canCastFuga() then return false; end   -- (o nome e invertido) true = ja ha uma fuga ativa: o combo segue normalmente
     for index, value in ipairs(storageProfiles.fugaSpells) do
-        if value.enabled and value.activeCooldown and value.activeCooldown >= now then return false; end
-        if hppercent() <= calculatePercentage(value.selfHealth) + 3 then
+        if value.enabled and hppercent() <= calculatePercentage(value.selfHealth) + 3 then
             if (not value.totalCooldown or value.totalCooldown <= now) then
                 return true;
             end

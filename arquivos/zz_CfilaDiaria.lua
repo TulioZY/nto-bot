@@ -1,0 +1,1354 @@
+-- Fila diaria: uma lista de passos que o bot executa em sequencia, um depois do outro.
+-- Passos: Auto Hagoromo, Auto Dungeons e Auto Task Battle Pass (Auto Task Zoltan fica para um update futuro).
+-- So inicia quando voce clica em Iniciar fila e nao se repete. Cada passo tem regras: Summons e Looting
+-- (manter / ligar / desligar) e, no Hagoromo e no Battle Pass, "Parar apos 3 mortes" (pula o passo).
+-- Passo que falha (alarme do proprio sistema ou 3 mortes com a regra marcada) e pulado; parar na mao interrompe a fila.
+-- Se o sistema do passo ja estiver rodando quando a vez dele chega, a fila assume e segue sem reiniciar.
+-- Ao terminar ou parar, Summons, Looting e o limite de mortes voltam ao que estavam antes de Iniciar.
+-- O nome do arquivo carrega depois do zz_CaveHagoromo.lua e antes do zz_Design.lua (o botao fica na aba Macros).
+setDefaultTab("Macros")
+
+storage.filaDiaria = storage.filaDiaria or {}
+local fila = storage.filaDiaria
+fila.steps = fila.steps or {}
+fila.results = fila.results or {}
+
+-- passos de versoes antigas que nao existem mais (Parar no DP, Zoltan) saem da lista
+do
+  local kept = {}
+  for _, step in ipairs(fila.steps) do
+    if step.type ~= "dp" and step.type ~= "zoltan" then kept[#kept + 1] = step end
+  end
+  fila.steps = kept
+  fila.endAtDp = nil
+end
+
+local accent = corText or "#F072DC"
+local TOWN = { x = 1026, y = 916, z = 7 }
+local TOWN_NEAR = 5            -- distancia do DP para dar a chegada por cumprida
+local TOWN_TIMEOUT = 120000    -- ms para chegar ao DP antes de desistir
+local WALK_FAILS = 5            -- pedidos seguidos sem nenhum caminho possivel: desiste (nao fica 2 min tentando)
+local WALK_EVERY = 1500        -- ms entre pedidos de caminhada ao DP
+local GAP_MS = 2000            -- pausa entre um passo e o seguinte
+local UPDATE_TIMEOUT = 20000      -- ms esperando a janela do !dungeon
+local CLEAN_TIMEOUT = 5 * 60000   -- ms: limpeza de bags que nao terminou e parada
+local SKIP_TIMEOUT = 20 * 60000   -- ms: passo pulado que nao terminou de voltar em 20 min e parado na marra
+local EXIT_EVERY = 8000            -- ms entre tentativas da saida rapida da cave ao pular
+local OFF_TICKS = 6            -- ticks de 500 ms com o CaveBot desligado sem motivo = parado na mao
+local MAX_DEATHS = 3
+
+-- paleta do painel de Combo
+local GREEN, YELLOW, RED, ORANGE, GRAY, WHITE, CYAN = "#7EE08A", "#FFCA70", "#FF6B6B", "#FFCA70", "#9A9A9A", "#FFFFFF", "#00FFFF"
+
+local TYPES = {
+  hagoromo = { name = "Auto Hagoromo", town = false, deaths = true },
+  dungeons = { name = "Auto Dungeons", town = true, deaths = false },
+  bp = { name = "Auto Task Battle Pass", town = false, deaths = true },
+  farm = { name = "Rota de Farm", town = true, deaths = true },
+}
+
+-- liga cada passo ao sistema que ele usa. state: running / done / failed / stopped (nil = nao iniciou).
+-- active: o sistema ja esta rodando agora (a fila assume em vez de reiniciar).
+-- rotas de farm: arquivos FARM*.cfg em cavebot_configs (o nome do perfil e o nome do arquivo sem .cfg)
+local function farmProfiles()
+  local list = {}
+  local ok, files = pcall(g_resources.listDirectoryFiles, configDir .. "/cavebot_configs", false, false)
+  for _, file in ipairs(ok and type(files) == "table" and files or {}) do
+    local name = tostring(file):match("^(FARM.+)%.cfg$")
+    if name then list[#list + 1] = name end
+  end
+  table.sort(list)
+  return list
+end
+
+local function profileExists(name)
+  return name ~= nil and g_resources.fileExists(configDir .. "/cavebot_configs/" .. name .. ".cfg")
+end
+
+local ADAPTER = {
+  hagoromo = {
+    ready = function() return HagoromoAuto ~= nil and HagoromoAuto.start ~= nil end,
+    active = function() return HagoromoAuto.isRunning and HagoromoAuto.isRunning() end,
+    adopt = function() HagoromoAuto.runState = "running" end,
+    start = function() HagoromoAuto.start() end,
+    stop = function() HagoromoAuto.stop() end,
+    state = function() return HagoromoAuto.runState end,
+    ownDeaths = true,        -- o proprio Hagoromo conta as mortes e compra a bless
+  },
+  dungeons = {
+    ready = function() return AutoDungeon ~= nil and AutoDungeon.start_button ~= nil end,
+    active = function() return AutoDungeon.isActive and AutoDungeon.isActive() end,
+    adopt = function() AutoDungeon.resume() end,
+    resume = function() return AutoDungeon.resumeNearest and AutoDungeon.resumeNearest() end,   -- CaveBot desligado, mas na rota
+    start = function() AutoDungeon.state = nil AutoDungeon.start_button() end,
+    stop = function() AutoDungeon.stop() end,
+    state = function() return AutoDungeon.state end,
+  },
+  bp = {
+    ready = function() return BPTask ~= nil and BPTask.start ~= nil end,
+    active = function()
+      return (BPTask.isRunning and BPTask.isRunning()) or (BPTask.pendingResume and BPTask.pendingResume())
+        or (BPTask.routeIsOn and BPTask.routeIsOn())
+    end,
+    adopt = function()
+      BPTask.queued, BPTask.runState = true, "running"
+      if BPTask.adoptRoute then BPTask.adoptRoute() end   -- rota TASK ja ligada sem o BP supervisionando: assume a sessao
+    end,
+    start = function() BPTask.queued, BPTask.runState = true, nil BPTask.start() end,
+    stop = function() BPTask.stop() end,
+    expectOff = function() return BPTask.betweenTasks and BPTask.betweenTasks() end,   -- CaveBot desligado entre as tasks e normal
+    state = function()
+      -- a rota ja estava ligada e o passe ainda nao tinha carregado as missoes: tenta assumir de novo a cada ciclo
+      if BPTask.routeIsOn and BPTask.routeIsOn() and not (BPTask.isRunning and BPTask.isRunning())
+          and BPTask.runState ~= "done" and BPTask.runState ~= "failed" and BPTask.runState ~= "stopped" then
+        pcall(BPTask.adoptRoute)
+      end
+      return BPTask.runState
+    end,
+  },
+  farm = {
+    ready = function(step) return CaveBot ~= nil and profileExists(step.profile) end,
+    problem = function(step) return step.profile and "rota nao encontrada" or "escolha a rota em Regras" end,
+    active = function(step) return step.profile ~= nil and not CaveBot.isOff() and tostring(CaveBot.getCurrentProfile() or "") == step.profile end,
+    adopt = function() end,
+    start = function(step)
+      TargetBot.setOn()
+      CaveBot.setCurrentProfile(step.profile)
+      CaveBot.gotoLabel("inicio")
+    end,
+    stop = function() CaveBot.setOff() TargetBot.setOff() end,
+    state = function() return "running" end,   -- farma ate voce parar (o ultimo passo da fila)
+  },
+}
+
+local traceLines = {}
+local function trace(text)
+  traceLines[#traceLines + 1] = os.date("%H:%M:%S") .. " " .. text
+  while #traceLines > 60 do table.remove(traceLines, 1) end
+  pcall(function()
+    g_resources.writeFileContents(configDir .. "/storage/fila_log.txt", table.concat(traceLines, "\r\n"))
+  end)
+end
+trace("arquivo carregado")
+
+local run = {}                 -- andamento (nao salvo): phase = town | start | run | gap
+local rowWidgets = {}
+local update, rebuild, openAdd, clearHover
+
+-- abre o painel do sistema do passo e fecha o dos outros (o painel da propria fila o usuario fecha como quiser)
+local function showStepPanel(kind)
+  local owners = { hagoromo = HagoromoAuto, dungeons = AutoDungeon, bp = BPTask }
+  for name, api in pairs(owners) do
+    if type(api) == "table" and api.showPanel then
+      local ok, err = pcall(api.showPanel, name == kind)
+      if not ok then trace("painel " .. name .. ": " .. tostring(err)) end
+    end
+  end
+end
+
+local function setQueued(on)
+  if BPTask then BPTask.queued = on end
+end
+
+-- ---------------------------------------------------------------- regras
+local CYCLE = { keep = "on", on = "off", off = "keep" }
+local WORD = { keep = "manter", on = "ligar", off = "desligar" }
+
+local function newStep(kind)
+  local step = { type = kind, summons = "keep", loot = "keep", deaths = false, cleanBags = false }
+  if kind == "farm" then step.profile = farmProfiles()[1] end
+  return step
+end
+
+local function applyRules(step)
+  if step.summons ~= "keep" and SummonsSwitch then SummonsSwitch.set(step.summons == "on") end
+  if step.loot ~= "keep" and LootingSwitch then LootingSwitch.set(step.loot == "on") end
+  trace("regras do passo " .. tostring(fila.index) .. ": summons=" .. tostring(step.summons) .. " looting=" .. tostring(step.loot)
+    .. " | agora summons=" .. tostring(SummonsSwitch and SummonsSwitch.isOn()) .. " looting=" .. tostring(LootingSwitch and LootingSwitch.isOn()))
+  if step.type == "hagoromo" then storage.hagoromoLimite = step.deaths == true end
+end
+
+local function takeSnapshot()
+  -- "x and y or nil" perdia o valor false (desligado): guarda sempre o estado real
+  local snap = { limite = storage.hagoromoLimite == true }
+  if SummonsSwitch then snap.summons = SummonsSwitch.isOn() end
+  if LootingSwitch then snap.loot = LootingSwitch.isOn() end
+  fila.snap = snap
+end
+
+local function restore()
+  local snap = fila.snap
+  fila.snap = nil
+  if not snap then return end
+  if snap.summons ~= nil and SummonsSwitch then SummonsSwitch.set(snap.summons) end
+  if snap.loot ~= nil and LootingSwitch then LootingSwitch.set(snap.loot) end
+  storage.hagoromoLimite = snap.limite == true
+end
+
+local function summary(step)
+  local parts = {}
+  if step.type == "farm" then parts[#parts + 1] = step.profile or "escolha a rota" end
+  if step.summons ~= "keep" then parts[#parts + 1] = "Summons " .. WORD[step.summons] end
+  if step.loot ~= "keep" then parts[#parts + 1] = "Looting " .. WORD[step.loot] end
+  if TYPES[step.type].deaths and step.deaths then parts[#parts + 1] = MAX_DEATHS .. " mortes" end
+  if step.type == "dungeons" and step.cleanBags then parts[#parts + 1] = "limpar bags no fim" end
+  return #parts > 0 and table.concat(parts, " | ") or "sem regras extras"
+end
+
+-- ---------------------------------------------------------------- mortes (passos sem contador proprio)
+local deathShown = false
+local function deathScreen()
+  local ok, result = pcall(function()
+    local module = modules.game_playerdeath
+    return type(module) == "table" and module.deathWindow ~= nil
+  end)
+  return ok and result == true
+end
+
+-- ---------------------------------------------------------------- fila
+local function setResult(index, state, note)
+  fila.results[index] = { state = state, note = note }
+end
+
+local function finish(text)
+  local step = fila.steps[fila.index]
+  local adapter = step and ADAPTER[step.type]
+  local okState, state = pcall(function() return adapter and adapter.state(step) end)
+  trace("fila encerrada: " .. text .. " | passo " .. tostring(fila.index) .. " (" .. tostring(step and step.type) .. ") fase="
+    .. tostring(run.phase) .. " estado=" .. tostring(okState and state or "?") .. " cavebot="
+    .. (CaveBot.isOff() and "desligado" or "ligado") .. " perfil=" .. tostring(CaveBot.getCurrentProfile()))
+  restore()
+  setQueued(false)
+  if AutoDungeon then AutoDungeon.skipRest = false end
+  fila.skipReq = nil
+  fila.running = false
+  fila.status = text
+  run = {}
+  warn("[Fila] " .. text)
+end
+
+local function clearSkip()
+  run.skipping = nil
+  fila.skipReq = nil
+  if AutoDungeon then AutoDungeon.skipRest = false end
+end
+
+-- pular passo (1o clique): o personagem segue o caminho de volta normalmente (rota) ou termina a dungeon atual.
+-- O pedido fica salvo (fila.skipReq) para continuar valendo se o bot reiniciar no meio.
+local function beginSkip(step)
+  run.skipping, run.skipSince, run.exitAt, run.arrived, run.offTicks = true, now, 0, false, 0
+  fila.skipReq = true
+  if step.type == "dungeons" then
+    AutoDungeon.skipRest = true
+    setResult(fila.index, "volta", "termina a dungeon atual")
+  else
+    setResult(fila.index, "volta", "para Konoha")
+    TargetBot.setOff()
+    pcall(g_game.cancelAttackAndFollow)
+  end
+  trace("pulando passo " .. fila.index .. " (volta normal)")
+end
+
+-- parada feita pelo usuario fora do botao da fila: o passo atual fica marcado como parado
+local function manualStop(how)
+  local index = fila.index
+  finish("parado manualmente pelo usuario (" .. how .. ")")
+  if fila.steps[index] then setResult(index, "parado", "manualmente") end
+end
+
+local function endStep(state, note)
+  local step = fila.steps[fila.index]
+  setResult(fila.index, state, note)
+  setQueued(false)
+  clearSkip()
+  warn("[Fila] passo " .. fila.index .. " (" .. TYPES[step.type].name .. "): " .. state .. (note and (" - " .. note) or ""))
+  run.phase, run.since = "gap", now
+end
+
+-- ultimo label antes do waypoint atual do CaveBot (hunt, voltar, viagem...)
+local function currentLabel()
+  local list = CaveBot.actionList
+  local focused = list and list:getFocusedChild()
+  if not focused then return nil end
+  local last = nil
+  for _, child in ipairs(list:getChildren()) do
+    if child.action == "label" then last = tostring(child.value):lower() end
+    if child == focused then return last end
+  end
+  return nil
+end
+
+-- assumiu um passo que ja estava na cave (ex.: reiniciou o bot la dentro): o TargetBot precisa estar ligado no trecho
+-- "hunt". A rota so liga ele ao passar pelo label hunt, e a retomada pode cair no meio da volta.
+local function ensureTarget(step)
+  local routes = { hagoromo = true, bp = true, farm = true }
+  if not routes[step.type] or CaveBot.isOff() then return end
+  if currentLabel() ~= "hunt" then return end
+  if TargetBot.isOff() then
+    TargetBot.setOn()
+    trace("passo " .. tostring(fila.index) .. ": na cave com o TargetBot desligado: ligado")
+  end
+end
+
+local function near(pos, point, range)
+  return pos.z == point.z and math.max(math.abs(pos.x - point.x), math.abs(pos.y - point.y)) <= range
+end
+
+-- local compativel com o passo: um passo so comeca onde faz sentido (Dungeons e Rota de Farm ja andam ate o DP antes).
+-- Hagoromo e Battle Pass: em Konoha (ate 40 sqm do DP) ou perto de um waypoint da rota deles (mesmo andar).
+local COMPAT_RANGE = 25
+
+local function waypointsNear(name, pos, range)
+  local text = "\n" .. tostring(g_resources.readFileContents(configDir .. "/cavebot_configs/" .. name .. ".cfg") or "")
+  for x, y, z in text:gmatch("\ngoto:(%d+),(%d+),(%d+)") do
+    if tonumber(z) == pos.z and math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y)) <= range then
+      return true
+    end
+  end
+  return false
+end
+
+local function anyRouteNear(prefix, pos)
+  local ok, files = pcall(g_resources.listDirectoryFiles, configDir .. "/cavebot_configs", false, false)
+  for _, file in ipairs(ok and type(files) == "table" and files or {}) do
+    local name = tostring(file):match("^(" .. prefix .. ".+)%.cfg$")
+    if name and waypointsNear(name, pos, COMPAT_RANGE) then return true end
+  end
+  return false
+end
+
+local PLACE = {
+  hagoromo = function(pos) return near(pos, TOWN, 40) or waypointsNear("HagoromoRouninWaraji", pos, COMPAT_RANGE) end,
+  bp = function(pos)
+    if BPTask and BPTask.canStartHere then return BPTask.canStartHere() end   -- cidade ou cave de uma task do dia
+    return near(pos, TOWN, 40) or anyRouteNear("TASK", pos)
+  end,
+}
+
+-- anda ate o DP com o CaveBot e o TargetBot desligados: "arrived", "timeout" ou nil (ainda indo)
+local function walkTown()
+  TargetBot.setOff()
+  if not CaveBot.isOff() then CaveBot.setOff() end
+  if near(player:getPosition(), TOWN, TOWN_NEAR) then return "arrived" end
+  if now - run.since > TOWN_TIMEOUT then return "timeout" end
+  if now - run.walkAt >= WALK_EVERY then
+    run.walkAt = now
+    local me = player:getPosition()
+    local dx, dy = TOWN.x - me.x, TOWN.y - me.y
+    local distance = math.max(math.abs(dx), math.abs(dy))
+    local moved = false
+    for _, hop in ipairs({ 30, 15, 8 }) do
+      local target = TOWN
+      if distance > hop then
+        target = { x = me.x + math.floor(dx * hop / distance + 0.5), y = me.y + math.floor(dy * hop / distance + 0.5), z = me.z }
+      end
+      if autoWalk(target, 40, { ignoreNonPathable = true, precision = 3 }) then
+        moved = true
+        if not run.walkLogged then
+          run.walkLogged = true
+          trace("caminhando ate o DP (salto " .. hop .. ")")
+        end
+        break
+      end
+      if target == TOWN then break end
+    end
+    run.walkFails = moved and 0 or ((run.walkFails or 0) + 1)
+    if run.walkFails >= WALK_FAILS then
+      trace("sem caminho ate o DP a partir de " .. me.x .. "," .. me.y .. "," .. me.z)
+      return "timeout"
+    end
+  end
+  return nil
+end
+
+-- para o sistema do passo atual sem que o "stopped" dele seja lido como parada na mao
+local function haltCurrent()
+  local step = fila.steps[fila.index]
+  local adapter = step and ADAPTER[step.type]
+  local wasRunning = run.phase == "run"
+  run.phase = "gap"
+  if wasRunning and adapter and adapter.ready(step) then pcall(adapter.stop, step) end
+  CaveBot.setOff()
+  TargetBot.setOff()
+end
+
+local lastPhase = nil
+macro(500, function()
+  if not fila.running then return end
+  fila.beat = os.time()
+  if run.holdUntil and now < run.holdUntil then return end   -- bot recem-reiniciado: espera os outros sistemas carregarem
+  if run.resumed then run.resumed = nil fila.status = "rodando" end
+  local step = fila.steps[fila.index]
+  local phase = tostring(fila.index) .. ":" .. tostring(run.phase)
+  if phase ~= lastPhase then
+    lastPhase = phase
+    trace("passo " .. phase)
+  end
+
+  if not step then return finish("fila concluida") end
+
+  if not run.phase then
+    applyRules(step)
+    local adapter = ADAPTER[step.type]
+    if not adapter.ready(step) then
+      setResult(fila.index, "falhou", adapter.problem and adapter.problem(step) or "sistema nao encontrado")
+      run.phase, run.since = "gap", now
+      return
+    end
+    run.deaths, deathShown = 0, deathScreen()
+    showStepPanel(step.type)
+    if adapter.active(step) then       -- ja estava rodando: assume sem reiniciar
+      adapter.adopt(step)
+      showStepPanel(step.type)
+      run.phase, run.since, run.offTicks = "run", now, 0
+      run.targetUntil = now + 15000      -- nos primeiros segundos garante o TargetBot ligado se ja esta na cave
+      setResult(fila.index, "run", "ja estava rodando")
+      if fila.skipReq then beginSkip(step) end   -- o pedido de pular sobrevive ao reinicio do bot
+      return
+    end
+    -- longe do DP, com o CaveBot desligado mas perto da rota do proprio sistema: continua dali em vez de ir ao DP
+    if adapter.resume and TYPES[step.type].town and not near(player:getPosition(), TOWN, TOWN_NEAR) and adapter.resume(step) then
+      showStepPanel(step.type)
+      run.phase, run.since, run.offTicks = "run", now, 0
+      setResult(fila.index, "run", "continuando a rota")
+      trace("passo " .. fila.index .. ": continuando a rota de onde estava")
+      return
+    end
+    local fits = PLACE[step.type]
+    if fits and not fits(player:getPosition()) then
+      local me = player:getPosition()
+      setResult(fila.index, "falhou", "local incompativel (longe de Konoha e da rota)")
+      trace("passo " .. fila.index .. ": local incompativel em " .. me.x .. "," .. me.y .. "," .. me.z)
+      run.phase, run.since = "gap", now
+      return
+    end
+    -- Dungeons: antes de ir ao DP, atualiza a lista (!dungeon) e so segue se houver alguma disponivel
+    if step.type == "dungeons" and AutoDungeon.requestUpdate then
+      setResult(fila.index, "prep", "atualizando as dungeons")
+      trace("passo " .. fila.index .. ": atualizando a lista de dungeons")
+      AutoDungeon.requestUpdate()
+      run.phase, run.since = "update", now
+      return
+    end
+    setResult(fila.index, "prep")
+    run.phase, run.since, run.walkAt = TYPES[step.type].town and "town" or "start", now, 0
+    return
+  end
+
+  if run.phase == "gap" then
+    if now - run.since >= GAP_MS then
+      fila.index = fila.index + 1
+      run.phase = nil
+    end
+    return
+  end
+
+  if run.phase == "update" then
+    local state, available = AutoDungeon.updateState()
+    if state == "done" then
+      trace("dungeons disponiveis: " .. tostring(available))
+      if (available or 0) == 0 then return endStep("ok", "nenhuma dungeon disponivel agora") end
+      setResult(fila.index, "prep")
+      run.phase, run.since, run.walkAt = "town", now, 0
+      return
+    end
+    if state == "failed" or now - run.since > UPDATE_TIMEOUT then
+      return endStep("falhou", "nao consegui atualizar as dungeons (!dungeon)")
+    end
+    return
+  end
+
+  if run.phase == "town" then
+    local result = walkTown()
+    if result == "arrived" then run.phase = "start"
+    elseif result == "timeout" then endStep("falhou", "nao consegui chegar ao DP") end
+    return
+  end
+
+  if run.phase == "start" then
+    showStepPanel(step.type)
+    ADAPTER[step.type].start(step)
+    run.phase, run.since, run.offTicks = "run", now, 0
+    run.targetUntil = now + 15000        -- iniciou ja dentro da cave: a retomada pode pular o label hunt
+    setResult(fila.index, "run")
+    if fila.skipReq then beginSkip(step) end
+    return
+  end
+
+  if run.phase == "run" then
+    local adapter = ADAPTER[step.type]
+    local state = adapter.state(step)
+    if run.targetUntil and now < run.targetUntil and not run.skipping and not (SaidaCave and SaidaCave.running()) then
+      ensureTarget(step)
+    end
+    if run.skipping then
+      -- passo pulado: o sistema segue o caminho de volta normalmente; a rota para no checkpoint da stamina (em Konoha)
+      if state == "stopped" then return manualStop("pelo proprio sistema do passo") end
+      if step.type ~= "dungeons" then
+        TargetBot.setOff()
+        if currentLabel() == "hunt" and SaidaCave and not SaidaCave.running() and now - (run.exitAt or 0) >= EXIT_EVERY then
+          run.exitAt = now
+          trace("pulando: saida rapida da cave")
+          SaidaCave.start()
+        end
+      end
+      run.offTicks = CaveBot.isOff() and (run.offTicks + 1) or 0
+      if run.arrived or state == "done" or state == "failed" or run.offTicks > OFF_TICKS then
+        haltCurrent()
+        return endStep("pulado")
+      end
+      if now - run.skipSince > SKIP_TIMEOUT then
+        haltCurrent()
+        return endStep("pulado", "nao terminou de voltar em 20 min")
+      end
+      return
+    end
+    if state == "done" then
+      -- regra "limpar bags": roda a limpeza no DP e espera terminar (ou 5 min) antes de concluir o passo
+      if step.type == "dungeons" and step.cleanBags and LimparBags and not run.cleanDone then
+        if not run.cleaning then
+          run.cleaning, run.cleanSince = true, now
+          setResult(fila.index, "run", "limpando bags")
+          trace("limpando bags depois das dungeons")
+          if not LimparBags.start() then run.cleanDone, run.cleanNote = true, "bags: " .. tostring(LimparBags.message) end
+          return
+        end
+        if LimparBags.isRunning() and now - run.cleanSince < CLEAN_TIMEOUT then return end
+        if LimparBags.isRunning() then LimparBags.stop() end
+        run.cleanDone = true
+        run.cleanNote = LimparBags.state == "done" and "bags limpas" or ("bags: " .. tostring(LimparBags.message))
+      end
+      return endStep("ok", run.cleanNote)
+    end
+    if state == "failed" then return endStep("falhou", "o sistema parou com alarme") end
+    if state == "stopped" then return manualStop("pelo proprio sistema do passo") end
+    if state == nil then return endStep("falhou", "nao iniciou") end
+    -- mortes em passos que nao contam sozinhos
+    if step.deaths and TYPES[step.type].deaths and not adapter.ownDeaths then
+      local shown = deathScreen()
+      if shown and not deathShown then
+        run.deaths = run.deaths + 1
+        warn("[Fila] morte " .. run.deaths .. " no passo " .. fila.index .. ".")
+      end
+      deathShown = shown
+      if run.deaths >= MAX_DEATHS then
+        haltCurrent()
+        pcall(adapter.stop, step)
+        return endStep("falhou", MAX_DEATHS .. " mortes")
+      end
+    end
+    local expected = adapter.expectOff and adapter.expectOff(step)
+    run.offTicks = (CaveBot.isOff() and not expected) and (run.offTicks + 1) or 0
+    if run.offTicks > OFF_TICKS then manualStop("CaveBot desligado") end
+  end
+end)
+
+local function startQueue()
+  trace("iniciar fila")
+  if fila.running then return end
+  if #fila.steps == 0 then fila.status = "adicione pelo menos um passo" return end
+  fila.results = {}
+  takeSnapshot()
+  fila.index, fila.running, fila.status = 1, true, "rodando"
+  run = {}
+  warn("[Fila] iniciada com " .. #fila.steps .. " passo(s).")
+end
+
+local function stopQueue()
+  if not fila.running then return end
+  trace("botao Parar fila clicado")
+  local index = fila.index
+  haltCurrent()
+  finish("parado manualmente pelo usuario")
+  if fila.steps[index] then setResult(index, "parado", "manualmente") end
+end
+
+local ROUTE_TYPES = { hagoromo = true, bp = true, farm = true }
+
+local function skipStep()
+  if not fila.running or not run.phase or run.phase == "gap" then return end
+  local step = fila.steps[fila.index]
+  if not step then return end
+  -- 1o clique num passo em andamento: o personagem segue o caminho de volta normalmente (rota) ou termina a
+  -- dungeon atual; o passo acaba quando ele chega ao checkpoint da stamina / termina a dungeon.
+  if run.phase == "run" and not run.skipping and not CaveBot.isOff() and (ROUTE_TYPES[step.type] or step.type == "dungeons") then
+    beginSkip(step)
+    return
+  end
+  -- 2o clique (ou passo ainda se preparando): interrompe na hora
+  haltCurrent()
+  clearSkip()
+  setQueued(false)
+  setResult(fila.index, "pulado")
+  run.since = now
+end
+
+-- reiniciou o bot (ou o client) com a fila andando: ela CONTINUA de onde estava. O passo atual e avaliado de novo:
+-- se o sistema dele ja esta rodando a fila assume; senao inicia. So desiste se o bot ficou fechado por muito tempo.
+local RESUME_MAX_S = 30 * 60      -- bot fechado por mais que isso: nao retoma sozinha
+local RESUME_WAIT_MS = 4000       -- espera os outros sistemas carregarem antes de avaliar o passo
+if fila.running then
+  local away = os.time() - (tonumber(fila.beat) or 0)
+  if away > RESUME_MAX_S then
+    restore()
+    fila.running = false
+    fila.status = "interrompida: o bot ficou fechado por " .. math.floor(away / 60) .. " min"
+    trace("fila nao retomada: bot fechado ha " .. math.floor(away / 60) .. " min")
+  else
+    local last = fila.results[fila.index]
+    if last and (last.state == "ok" or last.state == "falhou" or last.state == "pulado") then
+      fila.index = fila.index + 1                -- o passo ja tinha acabado antes do reinicio
+    end
+    run = { holdUntil = now + RESUME_WAIT_MS, resumed = true }
+    fila.status = "retomada apos reiniciar o bot"
+    trace("fila retomada apos reiniciar o bot (passo " .. tostring(fila.index) .. ", fora ha " .. away .. " s)")
+  end
+end
+
+-- ---------------------------------------------------------------- janelas (visual dos paineis Fugas / Combo)
+local function frame(width, height, title, body)
+  return [[
+UIWindow
+  size: ]] .. width .. " " .. height .. [[
+
+  background-color: #000000B0
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    text-align: center
+    font: verdana-11px-rounded
+    text: ]] .. title .. [[
+
+    color: #FFFFFF
+
+  Button
+    id: closeX
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-right: 6
+    size: 16 16
+    color: #FF5555
+    font: verdana-11px-rounded
+]] .. body
+end
+
+-- sinal de "+" feito com duas barras: cresce sem depender de fonte
+local function plusButton(id, size, bar, thick, anchors)
+  return [[
+
+  BotSwitch
+    id: ]] .. id .. [[
+
+    size: ]] .. size .. " " .. size .. "\n" .. anchors .. [[
+    image-source:
+    background-color: #FFFFFF14
+
+  UIWidget
+    id: ]] .. id .. [[H
+    phantom: true
+    anchors.centerIn: ]] .. id .. [[
+
+    size: ]] .. bar .. " " .. thick .. [[
+
+    background-color: #FFFFFF
+
+  UIWidget
+    id: ]] .. id .. [[V
+    phantom: true
+    anchors.centerIn: ]] .. id .. [[
+
+    size: ]] .. thick .. " " .. bar .. [[
+
+    background-color: #FFFFFF
+]]
+end
+
+trace("criando janela principal")
+local window = setupUI(frame(520, 600, "~~ FILA DIARIA ~~", [[
+
+  Label
+    id: hint
+    anchors.top: header.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 30
+    margin-top: 8
+    margin-left: 12
+    margin-right: 12
+    font: verdana-11px-rounded
+    color: #9A9A9A
+    text-wrap: true
+    text-align: left
+
+  ScrollablePanel
+    id: listScroll
+    anchors.top: hint.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: separator.top
+    margin-top: 6
+    margin-left: 12
+    margin-right: 32
+    margin-bottom: 56
+    vertical-scrollbar: listBar
+    Panel
+      id: rows
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      layout:
+        type: verticalBox
+        spacing: 3
+        fit-children: true
+
+  VerticalScrollBar
+    id: listBar
+    anchors.top: listScroll.top
+    anchors.bottom: listScroll.bottom
+    anchors.left: listScroll.right
+    margin-left: 2
+    step: 14
+    pixels-scroll: true
+]] .. plusButton("bigPlus", 96, 52, 8, "    anchors.horizontalCenter: parent.horizontalCenter\n    anchors.verticalCenter: listScroll.verticalCenter\n    margin-top: -14\n")
+ .. [[
+
+  Label
+    id: emptyLabel
+    anchors.top: bigPlus.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 12
+    text-align: center
+    text: Nenhum passo. Clique no + para adicionar.
+    font: verdana-11px-rounded
+    color: #9A9A9A
+]] .. plusButton("smallPlus", 36, 20, 4, "    anchors.right: parent.right\n    anchors.bottom: separator.top\n    margin-right: 14\n    margin-bottom: 8\n")
+ .. [[
+
+  HorizontalSeparator
+    id: separator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: status.top
+    margin-bottom: 6
+    margin-left: 12
+    margin-right: 12
+
+  Label
+    id: status
+    anchors.bottom: startButton.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: 12
+    margin-right: 12
+    margin-bottom: 8
+    height: 30
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-rounded
+
+  Button
+    id: startButton
+    anchors.bottom: closeButton.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 6
+    size: 150 22
+    text: Iniciar fila
+    font: verdana-11px-rounded
+
+  Button
+    id: skipButton
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: separator.top
+    margin-bottom: 15
+    size: 110 22
+    text: Pular passo
+    font: verdana-11px-rounded
+
+  Button
+    id: closeButton
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 10
+    size: 100 22
+    text: Fechar
+    font: verdana-11px-rounded
+]]), g_ui.getRootWidget())
+trace("janela principal criada")
+window:hide()
+if BotPanelSkin then BotPanelSkin.register(window, 69) end
+trace("janela principal registrada")
+
+trace("criando janela de adicionar")
+local function choiceButton(id, text, anchors, width, height)
+  return [[
+
+  BotSwitch
+    id: ]] .. id .. [[
+
+    size: ]] .. (width or 164) .. " " .. (height or 80) .. "\n" .. anchors .. [[
+    text: ]] .. text .. [[
+
+    font: verdana-11px-rounded
+    image-source:
+    background-color: #FFFFFF14
+    color: #FFFFFF
+]]
+end
+
+local addWindow = setupUI(frame(370, 392, "~~ ADICIONAR PASSO ~~", ""
+  .. choiceButton("choiceHagoromo", "Auto Hagoromo", "    anchors.top: header.bottom\n    anchors.left: parent.left\n    margin-top: 16\n    margin-left: 16\n")
+  .. choiceButton("choiceDungeons", "Auto Dungeons", "    anchors.top: choiceHagoromo.top\n    anchors.left: choiceHagoromo.right\n    margin-left: 10\n")
+  .. choiceButton("choiceBp", "Auto Task Battle Pass", "    anchors.top: choiceHagoromo.bottom\n    anchors.left: choiceHagoromo.left\n    margin-top: 10\n")
+  .. choiceButton("choiceZoltan", "Auto Task Zoltan", "    anchors.top: choiceBp.top\n    anchors.left: choiceBp.right\n    margin-left: 10\n")
+  .. choiceButton("choiceFarm", "Rota de Farm (fica farmando ao fim)", "    anchors.top: choiceBp.bottom\n    anchors.left: choiceBp.left\n    margin-top: 44\n", 338, 58)
+  .. [[
+
+  Label
+    id: zoltanNote
+    anchors.top: choiceZoltan.bottom
+    anchors.left: choiceZoltan.left
+    anchors.right: choiceZoltan.right
+    margin-top: 4
+    height: 28
+    text-wrap: true
+    text-align: center
+    text: Sera adicionado em um update futuro.
+    font: verdana-11px-rounded
+    color: #9A9A9A
+
+  Button
+    id: closeButton
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 10
+    size: 100 22
+    text: Fechar
+    font: verdana-11px-rounded
+]]), g_ui.getRootWidget())
+trace("janela de adicionar criada")
+addWindow:hide()
+if BotPanelSkin then BotPanelSkin.register(addWindow, 69) end
+
+trace("criando janela de regras")
+local rules = setupUI(frame(300, 220, "~~ REGRAS DO PASSO ~~", [[
+
+  Label
+    id: title
+    anchors.top: header.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    text-align: center
+    font: verdana-11px-rounded
+    color: #F072DC
+
+  Button
+    id: summonsButton
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 12
+    margin-left: 16
+    margin-right: 16
+    height: 24
+    font: verdana-11px-rounded
+
+  Button
+    id: lootButton
+    anchors.top: summonsButton.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    margin-left: 16
+    margin-right: 16
+    height: 24
+    font: verdana-11px-rounded
+
+  CheckBox
+    id: deathsCheck
+    anchors.top: lootButton.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    margin-left: 16
+    margin-right: 16
+    text: Parar apos 3 mortes (pula o passo)
+    font: verdana-11px-rounded
+
+  CheckBox
+    id: cleanCheck
+    anchors.top: lootButton.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    margin-left: 16
+    margin-right: 16
+    text: Limpar bags ao terminar as dungeons
+    font: verdana-11px-rounded
+
+  Label
+    id: routeLabel
+    anchors.top: deathsCheck.bottom
+    anchors.left: parent.left
+    margin-top: 12
+    margin-left: 16
+    text: Rota de farm:
+    font: verdana-11px-rounded
+    color: #9A9A9A
+
+  Button
+    id: routeButton
+    anchors.top: routeLabel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 16
+    margin-right: 16
+    height: 22
+    font: verdana-11px-rounded
+
+  Panel
+    id: routeDrawer
+    anchors.top: routeButton.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-left: 16
+    margin-right: 16
+    height: 124
+    background-color: #101010F2
+
+    ScrollablePanel
+      id: routeScroll
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-right: 16
+      vertical-scrollbar: routeBar
+      Panel
+        id: routeRows
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        layout:
+          type: verticalBox
+          spacing: 2
+          fit-children: true
+
+    VerticalScrollBar
+      id: routeBar
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
+      step: 14
+      pixels-scroll: true
+
+  Button
+    id: closeButton
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 10
+    size: 100 22
+    text: Fechar
+    font: verdana-11px-rounded
+]]), g_ui.getRootWidget())
+trace("janela de regras criada")
+rules:hide()
+if BotPanelSkin then BotPanelSkin.register(rules, 69) end
+
+window.closeX.onClick = function() clearHover() rules:hide() addWindow:hide() window:hide() end
+window.closeButton.onClick = window.closeX.onClick
+addWindow.closeX.onClick = function() clearHover() addWindow:hide() end
+addWindow.closeButton.onClick = addWindow.closeX.onClick
+rules.closeX.onClick = function() rules:hide() end
+rules.closeButton.onClick = rules.closeX.onClick
+
+window.hint:setText("Arraste uma linha para mudar a ordem (com a fila parada)." .. string.char(10) .. "Regras: Summons, Looting e mortes de cada passo | x remove")
+
+-- efeito ao passar o mouse
+local hoverItems = {}
+local function hoverable(widget, normal, over, onHover)
+  local item = { widget = widget, normal = normal, over = over, onHover = onHover, hovered = false, shown = false }
+  hoverItems[#hoverItems + 1] = item
+  widget.onHoverChange = function(self, hovered) item.hovered = hovered end   -- so marca; nada e alterado aqui
+end
+
+clearHover = function()
+  for _, item in ipairs(hoverItems) do item.hovered = false end
+end
+
+macro(50, function()
+  for _, item in ipairs(hoverItems) do
+    if item.hovered ~= item.shown then
+      item.shown = item.hovered
+      pcall(function()
+        item.widget:setBackgroundColor(item.hovered and item.over or item.normal)
+        if item.onHover then item.onHover(item.hovered) end
+      end)
+    end
+  end
+end)
+
+trace("ligando os botoes +")
+for _, id in ipairs({ "bigPlus", "smallPlus" }) do
+  local plus = window[id]
+  hoverable(plus, "#FFFFFF14", "#FFFFFF38", function(hovered)
+    for _, bar in ipairs({ window[id .. "H"], window[id .. "V"] }) do bar:setBackgroundColor(hovered and accent or WHITE) end
+  end)
+  plus.onClick = function()
+    trace("clique no +")
+    openAdd()
+  end
+end
+
+-- ---------------------------------------------------------------- janela de regras
+local editing = nil
+local routeRows = rules:recursiveGetChildById("routeRows")
+
+local function paintRules()
+  local step = fila.steps[editing]
+  if not step then return rules:hide() end
+  rules.title:setText(editing .. ". " .. TYPES[step.type].name)
+  rules.summonsButton:setText("Summons: " .. WORD[step.summons])
+  rules.lootButton:setText("Looting: " .. WORD[step.loot])
+  rules.deathsCheck:setVisible(TYPES[step.type].deaths)
+  rules.deathsCheck:setChecked(step.deaths == true)
+  rules.cleanCheck:setVisible(step.type == "dungeons")
+  rules.cleanCheck:setChecked(step.cleanBags == true)
+  local isFarm = step.type == "farm"
+  rules:setHeight(isFarm and 352 or 220)
+  for _, id in ipairs({ "routeLabel", "routeButton" }) do rules[id]:setVisible(isFarm) end
+  rules.routeDrawer:setVisible(false)
+  if isFarm then rules.routeButton:setText((step.profile or "(escolha a rota)") .. "   v") end
+end
+
+-- gaveta: lista com as rotas FARM*.cfg; clicar numa escolhe e fecha
+local function fillDrawer(step)
+  for _, widget in ipairs(routeRows:getChildren()) do widget:destroy() end
+  local list = farmProfiles()
+  if #list == 0 then
+    local empty = setupUI("Label\n  height: 22\n  text: Nenhuma rota FARM encontrada\n  font: verdana-11px-rounded\n  color: #9A9A9A\n", routeRows)
+    return
+  end
+  for _, name in ipairs(list) do
+    local row = setupUI("BotSwitch\n  height: 22\n  text: " .. name .. "\n  font: verdana-11px-rounded\n  image-source:\n  background-color: #FFFFFF14\n", routeRows)
+    row:setColor(name == step.profile and accent or WHITE)
+    row.onClick = function()
+      local current = fila.steps[editing]
+      if current and current.type == "farm" then current.profile = name end
+      paintRules()
+      update()
+    end
+  end
+end
+
+rules.routeButton.onClick = function()
+  local step = fila.steps[editing]
+  if not step or step.type ~= "farm" then return end
+  if rules.routeDrawer:isVisible() then
+    rules.routeDrawer:setVisible(false)
+  else
+    fillDrawer(step)
+    rules.routeDrawer:setVisible(true)
+  end
+end
+
+rules.summonsButton.onClick = function()
+  local step = fila.steps[editing]
+  if step then step.summons = CYCLE[step.summons] paintRules() update() end
+end
+rules.lootButton.onClick = function()
+  local step = fila.steps[editing]
+  if step then step.loot = CYCLE[step.loot] paintRules() update() end
+end
+rules.deathsCheck.onClick = function()
+  local step = fila.steps[editing]
+  if step then step.deaths = not step.deaths paintRules() update() end
+end
+rules.cleanCheck.onClick = function()
+  local step = fila.steps[editing]
+  if step then step.cleanBags = not step.cleanBags paintRules() update() end
+end
+
+-- ---------------------------------------------------------------- lista
+local ROW = [[
+UIWidget
+  height: 52
+  background-color: #FFFFFF12
+  focusable: true
+  draggable: true
+
+  Label
+    id: num
+    phantom: true
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 5
+    margin-left: 6
+    width: 18
+    font: verdana-11px-rounded
+    text-align: left
+    color: #F072DC
+
+  Label
+    id: name
+    phantom: true
+    anchors.top: parent.top
+    anchors.left: num.right
+    anchors.right: rulesButton.left
+    margin-top: 5
+    margin-right: 6
+    font: verdana-11px-rounded
+    text-align: left
+    color: #FFFFFF
+
+  Label
+    id: info
+    phantom: true
+    anchors.top: name.bottom
+    anchors.left: num.right
+    anchors.right: rulesButton.left
+    margin-top: 2
+    font: verdana-11px-rounded
+    text-align: left
+    color: #9A9A9A
+
+  Label
+    id: state
+    phantom: true
+    anchors.top: info.bottom
+    anchors.left: num.right
+    anchors.right: rulesButton.left
+    margin-top: 2
+    font: verdana-11px-rounded
+    text-align: left
+
+  Button
+    id: delButton
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 5
+    margin-right: 6
+    size: 20 18
+    color: #FF5555
+    font: verdana-11px-rounded
+
+  Button
+    id: rulesButton
+    text: Regras
+    anchors.top: parent.top
+    anchors.right: delButton.left
+    margin-top: 5
+    margin-right: 3
+    size: 52 18
+    font: verdana-11px-rounded
+]]
+
+local rowsPanel = window:recursiveGetChildById("rows")
+
+local function locked()
+  if fila.running then
+    fila.note = "pare a fila para mudar a lista"
+    return true
+  end
+  fila.note = nil
+  return false
+end
+
+-- arrastar para reordenar: a linha troca de lugar com a que estiver sob o mouse (so com a fila parada).
+-- Nada e destruido durante o arrasto: so a ordem dos widgets e dos dados muda.
+local function indexOf(step)
+  for index, value in ipairs(fila.steps) do
+    if value == step then return index end
+  end
+end
+
+local function makeDraggable(row, step)
+  row.step = step
+  row.onDragEnter = function(self)
+    if fila.running then
+      fila.note = "pare a fila para mudar a ordem"
+      update()
+      return false
+    end
+    trace("arrastando linha")
+    self:setOpacity(0.6)
+    return true
+  end
+  row.onDragMove = function(self, mousePos)
+    for _, other in ipairs(rowsPanel:getChildren()) do
+      if other ~= self and mousePos.y >= other:getY() and mousePos.y < other:getY() + other:getHeight() then
+        rowsPanel:moveChildToIndex(self, rowsPanel:getChildIndex(other))
+        break
+      end
+    end
+    return true
+  end
+  row.onDragLeave = function(self)
+    self:setOpacity(1)
+    local ordered, widgets = {}, {}
+    for _, other in ipairs(rowsPanel:getChildren()) do
+      if other.step then
+        ordered[#ordered + 1] = other.step
+        widgets[#widgets + 1] = other
+      end
+    end
+    if #ordered == #fila.steps then
+      fila.steps, rowWidgets = ordered, widgets
+      fila.results = {}
+    end
+    trace("arrasto terminou")
+    update()
+    return true
+  end
+end
+
+rebuild = function()
+  for _, widget in ipairs(rowsPanel:getChildren()) do widget:destroy() end
+  rowWidgets = {}
+  for index, step in ipairs(fila.steps) do
+    local row = setupUI(ROW, rowsPanel)
+    rowWidgets[index] = row
+    makeDraggable(row, step)
+    row.rulesButton.onClick = function()
+      editing = indexOf(step)
+      paintRules()
+      rules:show()
+      rules:raise()
+      rules:focus()
+    end
+    row.delButton.onClick = function()
+      if locked() then return update() end
+      table.remove(fila.steps, indexOf(step))
+      rules:hide()
+      rebuild()
+    end
+  end
+  update()
+end
+
+local STATE_LOOK = {
+  prep = { "preparando", YELLOW }, ["run"] = { "rodando", CYAN }, ok = { "concluido", GREEN },
+  falhou = { "falhou", RED }, pulado = { "pulado", ORANGE }, volta = { "voltando", YELLOW },
+  parado = { "parado", ORANGE },
+}
+
+update = function()
+  local empty = #fila.steps == 0
+  for _, id in ipairs({ "bigPlus", "bigPlusH", "bigPlusV", "emptyLabel" }) do window[id]:setVisible(empty) end
+  for _, id in ipairs({ "smallPlus", "smallPlusH", "smallPlusV" }) do window[id]:setVisible(not empty) end
+  window.skipButton:setColor(fila.running and WHITE or "#5A5A5A")
+  window.skipButton:setText(run.skipping and "Pular agora" or "Pular passo")
+  for index, step in ipairs(fila.steps) do
+    local row = rowWidgets[index]
+    if row then
+      local result = fila.results[index]
+      local text, color = "aguardando", GRAY
+      if result then
+        local look = STATE_LOOK[result.state]
+        if look then text, color = look[1], look[2] end
+        if result.note then text = text .. ": " .. result.note end
+      end
+      row.num:setText(tostring(index))
+      row.name:setText(TYPES[step.type].name)
+      row.info:setText(summary(step))
+      row.state:setText(text)
+      row.state:setColor(color)
+      row:setBackgroundColor(fila.running and fila.index == index and "#FFFFFF38" or "#FFFFFF12")
+    end
+  end
+  window.startButton:setText(fila.running and "Parar fila" or "Iniciar fila")
+  window.startButton:setColor(fila.running and RED or GREEN)
+  window.status:setText(fila.note or fila.status or "pronta para iniciar")
+  window.status:setColor(fila.running and GREEN or GRAY)
+end
+
+-- ---------------------------------------------------------------- adicionar passo
+local CHOICES = {
+  { kind = "hagoromo", id = "choiceHagoromo" },
+  { kind = "dungeons", id = "choiceDungeons" },
+  { kind = "bp", id = "choiceBp" },
+  { kind = "zoltan", id = "choiceZoltan", disabled = true },
+  { kind = "farm", id = "choiceFarm" },
+}
+
+local function add(kind)
+  trace("adicionar passo " .. kind)
+  if locked() then return update() end
+  local wasEmpty = #fila.steps == 0
+  local created = newStep(kind)
+  fila.steps[#fila.steps + 1] = created
+  rebuild()
+  -- lista vazia e o sistema ja esta rodando: a fila comeca assumindo o que esta em andamento
+  local adapter = ADAPTER[kind]
+  if wasEmpty and adapter and adapter.ready(created) and adapter.active(created) then
+    startQueue()
+    update()
+  end
+end
+
+trace("criando botoes de passo")
+for _, choice in ipairs(CHOICES) do
+  local button = addWindow[choice.id]
+  if choice.disabled then
+    button:setColor("#5A5A5A")
+    button:setBackgroundColor("#FFFFFF08")
+  else
+    hoverable(button, "#FFFFFF14", "#FFFFFF38", function(hovered) button:setColor(hovered and accent or WHITE) end)
+    button.onClick = function()
+      clearHover()
+      addWindow:hide()
+      add(choice.kind)
+    end
+  end
+end
+
+openAdd = function()
+  if locked() then return update() end
+  trace("abrindo janela de adicionar")
+  addWindow:show()
+  addWindow:raise()
+  addWindow:focus()
+end
+
+trace("botoes de passo criados")
+window.startButton.onClick = function()
+  fila.note = nil
+  if fila.running then stopQueue() else startQueue() end
+  update()
+end
+window.skipButton.onClick = function() skipStep() update() end
+
+macro(1000, function()
+  if window:isVisible() then update() end
+end)
+
+UI.Button("Fila diaria", function()
+  trace("abrindo painel")
+  rebuild()
+  window:show()
+  window:raise()
+  window:focus()
+end)
+
+trace("carregamento completo")
+FilaDiaria = {
+  running = function() return fila.running == true end,
+  skipping = function() return fila.running == true and run.skipping == true end,
+  skipArrived = function() if run.skipping then run.arrived = true end end,
+  step = function() return fila.running and fila.steps[fila.index] and TYPES[fila.steps[fila.index].type].name or nil end,
+  index = function() return fila.index end,
+  count = function() return #fila.steps end,
+}

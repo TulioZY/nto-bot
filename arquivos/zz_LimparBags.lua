@@ -64,6 +64,11 @@ local function stop(text)
   running = false
   button:setOn(false)
   say_(text)
+  if LimparBags then   -- resultado lido pela Fila diaria
+    local plain = tostring(text)
+    LimparBags.state = plain:find("^Pronto") and "done" or (plain == "Parado" and "stopped" or "failed")
+    LimparBags.message = plain
+  end
 end
 
 local function destId()
@@ -296,11 +301,11 @@ UIWindow
     id: listScroll
     anchors.top: message.bottom
     anchors.left: parent.left
-    anchors.right: listBar.left
+    anchors.right: parent.right
     anchors.bottom: resetButton.top
     margin-top: 6
     margin-left: 10
-    margin-right: 2
+    margin-right: 26
     margin-bottom: 8
     vertical-scrollbar: listBar
     Panel
@@ -316,8 +321,8 @@ UIWindow
     id: listBar
     anchors.top: listScroll.top
     anchors.bottom: listScroll.bottom
-    anchors.right: parent.right
-    margin-right: 8
+    anchors.left: listScroll.right
+    margin-left: 2
     step: 14
     pixels-scroll: true
 
@@ -462,3 +467,28 @@ macro(100, function()
   local ok, err = pcall(step)
   if not ok then stop("Erro: " .. tostring(err)) end
 end)
+
+-- usado pela Fila diaria (regra "limpar bags" do passo Auto Dungeons): mesmo que clicar no botao LIMPAR BAGS
+LimparBags = { state = nil, message = nil }
+
+function LimparBags.isRunning()
+  return running
+end
+
+function LimparBags.start()
+  if running then return true end
+  if not destId() then
+    LimparBags.state, LimparBags.message = "failed", "Digite o ID da bag de destino (diferente de 2866)"
+    say_(LimparBags.message)
+    return false
+  end
+  running, kept, dropped, stall, lastSig, waitTill, openTries = true, 0, 0, 0, nil, 0, 0
+  LimparBags.state, LimparBags.message = "running", nil
+  button:setOn(true)
+  say_("Limpando...")
+  return true
+end
+
+function LimparBags.stop()
+  if running then stop("Parado") end
+end

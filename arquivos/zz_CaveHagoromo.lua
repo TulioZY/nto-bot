@@ -571,6 +571,25 @@ local function section()
 end
 
 HagoromoAuto = {}
+HagoromoAuto.runState = nil   -- running / done / failed / stopped (lido pela Fila diaria)
+function HagoromoAuto.isRunning()
+  return not CaveBot.isOff() and tostring(CaveBot.getCurrentProfile() or ""):lower() == ROUTE
+end
+
+-- Multi-cliente: progresso da task do Hagoromo (nome, abates, total) enquanto a rota esta rodando
+function HagoromoAuto.progress()
+  if CaveBot.isOff() or not onRoute() then return nil end
+  local count, total = counting()
+  if not count or count >= total then return nil end   -- sem task ou ja completa (voltando para entregar/pegar outra)
+  -- tasks do dia: concluidas (a em andamento nao conta) e quantas ainda faltam fazer, ate o limite diario (com passe, 6)
+  local view = (HagoromoTask.lastView and HagoromoTask.lastView()) or (stats and stats.view)
+  local day = nil
+  if view and view.max then
+    local completed = math.max(view.used - ((count < total) and 1 or 0), 0)
+    day = { done = completed, max = view.max, left = math.max(view.max - completed, 0) }
+  end
+  return MOB, count, total, day
+end
 
 local travelling = false   -- indo para a cave ou voltando: sem TargetBot
 
@@ -592,6 +611,7 @@ function HagoromoAuto.visit(retries)
     return true
   end)
   if finished then
+    HagoromoAuto.runState = "done"
     stopRoute()
     return true
   end
@@ -599,6 +619,7 @@ function HagoromoAuto.visit(retries)
     if not counting() then
       warn("[Hagoromo] nao consegui iniciar a contagem da task. CaveBot desligado.")
       pcall(playSound, "/sounds/alarm.ogg")
+      HagoromoAuto.runState = "failed"
       CaveBot.setOff()
       return "retry"
     end
@@ -614,11 +635,13 @@ function HagoromoAuto.start()
   -- iniciar manual zera o contador de mortes
   storage.hagoromoMortes, storage.hagoromoMorreu = 0, nil
   storage.hagoromoParar, storage.hagoromoParado = nil, nil
+  HagoromoAuto.runState = "running"
   CaveBot.setCurrentProfile(PROFILE)
   CaveBot.gotoLabel("inicio")
 end
 
 function HagoromoAuto.stop()
+  HagoromoAuto.runState = "stopped"
   SaidaCave.stop()
   CaveBot.setOff()
 end
@@ -636,6 +659,7 @@ macro(500, function()
   -- no caminho os mobs atrasam e sao perigosos: TargetBot desligado na ida, na saida da cave e na volta
   -- (quem bloquear a passagem continua sendo atacado pelo proprio CaveBot)
   local travel = where == "farmnpc1" or where == "voltar" or SaidaCave.running()
+  if travel and FarmRoute and FarmRoute.fighting then travel = false end   -- preso entre monstros: o TargetBot precisa lutar
   if travel then
     if TargetBot.isOn() then
       TargetBot.setOff()
@@ -711,6 +735,7 @@ function HagoromoAuto.bless(retries)
   storage.hagoromoParar, storage.hagoromoParado = nil, true
   warn("[Hagoromo] " .. tostring(storage.hagoromoMortes) .. " mortes: bless conferida, CaveBot desligado.")
   pcall(playSound, "/sounds/alarm.ogg")
+  HagoromoAuto.runState = "failed"
   stopRoute()
   return true
 end
@@ -935,6 +960,19 @@ UI.Button("Auto Hagoromo", function()
   window:raise()
   window:focus()
 end)
+
+-- usado pela Fila diaria: abre ou fecha este painel
+function HagoromoAuto.showPanel(on)
+  if on then
+    storage.hagoromoAberto = true
+    update()
+    window:show()
+    window:raise()
+  else
+    storage.hagoromoAberto = nil
+    window:hide()
+  end
+end
 
 -- estava aberto antes de reiniciar o bot: reabre (o macro acima preenche os dados)
 if storage.hagoromoAberto then window:show() end

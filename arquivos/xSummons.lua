@@ -286,6 +286,17 @@ holder.title.onClick = function(widget)
   kaiTries = nil
 end
 
+-- usado pela Fila diaria para ligar e desligar o macro de Summons
+SummonsSwitch = {
+  isOn = function() return data.on == true end,
+  set = function(on)
+    data.on = on == true
+    holder.title:setOn(data.on)
+    resetEntries()
+    kaiTries = nil
+  end,
+}
+
 -- ------------------------------------------------------------------ janela
 local function field(id, y, label)
   return "  Label\n    anchors.top: parent.top\n    anchors.left: parent.left\n    margin-top: " .. y

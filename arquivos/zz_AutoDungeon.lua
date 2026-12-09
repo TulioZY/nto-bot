@@ -8,7 +8,7 @@ db.cd = db.cd or {}          -- [nome] = quando o cooldown termina (os.time)
 
 local PROFILE = "Dungeons_auto"
 local TOWN = { x = 1026, y = 916, z = 7 }
-local ENTER_TRIES = 20       -- tentativas de pisar no sqm da alavanca antes de pular
+local ENTER_TRIES = 16       -- tentativas de pisar no sqm da alavanca antes de pular (a alavanca e usada na 8a)
 local OUT_RANGE = 25         -- saiu da dungeon: perto da alavanca
 local IN_RANGE = 45
 local MIN_WINDOW = "%[Dungeon "
@@ -31,9 +31,12 @@ local readAt = nil           -- quando os cooldowns foram lidos pela ultima vez
 local RECENT_MS = 60000      -- Iniciar logo apos Atualizar usa a mesma leitura
 local current, blocked = nil, nil
 local done = {}
+local occupied = {}   -- [nome] = true: alguem ja estava dentro (nao da para entrar junto); fica ate o proximo Iniciar
+local entering = nil  -- dungeon em que o personagem esta tentando entrar agora
 local message, alert = "pronto para iniciar.", false
 
 AutoDungeon = {}
+AutoDungeon.state = nil   -- running / done / failed / stopped (lido pela Fila diaria)
 
 local traceLines = {}
 local function trace(text)
@@ -139,21 +142,122 @@ macro(200, function()
 end)
 
 -- "Voce deve aguardar 23 horas, ... para fazer esta dungeon novamente!"
+-- trechos de mensagens que indicam dungeon ocupada / em uso (o texto exato do servidor ainda nao foi visto: as
+-- mensagens recebidas durante a tentativa de entrar ficam no autodungeon_log.txt para ajustar esta lista)
+local BUSY_HINTS = { "ocupad", "em uso", "algu", "ja tem", "j\195\161 tem", "ja esta", "j\195\161 est", "already", "someone",
+  "in use", "being used", "busy", "occupied", "inside" }
+
+local function looksBusy(lower)
+  for _, hint in ipairs(BUSY_HINTS) do
+    if lower:find(hint, 1, true) then return true end
+  end
+  return false
+end
+
 onTextMessage(function(mode, text)
   if not db.running or not current then return end
   local lower = tostring(text):lower()
+  if entering == current and not lower:find("deve aguardar", 1, true) then
+    trace("mensagem ao entrar em " .. current .. ": " .. tostring(text))
+    if looksBusy(lower) then
+      occupied[current] = true
+      say_(current .. ": dungeon ocupada.", true)
+    end
+  end
   if not (lower:find("deve aguardar", 1, true) and lower:find("dungeon", 1, true)) then return end
   db.cd[current] = os.time() + math.max(seconds(lower), 1)
   blocked = current
 end)
 
 -- ---------------------------------------------------------------- rota
-local function stopAll(text, isAlert)
+local function stopAll(text, isAlert, outcome)
+  AutoDungeon.state = outcome or (isAlert and "failed" or "done")
   db.running = false
   current, blocked = nil, nil
   say_(text, isAlert)
   TargetBot.setOff()
   CaveBot.setOff()
+end
+
+function AutoDungeon.stop()
+  stopAll("parado.", false, "stopped")
+end
+
+-- Fila diaria: mesmo que o botao Atualizar. Pede a lista (!dungeon) e informa se ja chegou e quantas estao disponiveis.
+function AutoDungeon.requestUpdate()
+  requestRead()
+end
+
+function AutoDungeon.updateState()
+  if fresh then return "done", availableCount() end
+  if reading then return "reading" end
+  return "failed"   -- passou do tempo e a janela do !dungeon nao apareceu
+end
+
+-- Fila diaria: o sistema esta rodando (botao Iniciar) ou o CaveBot continua na rota das dungeons depois de reiniciar o bot
+function AutoDungeon.isActive()
+  return db.running == true or (not CaveBot.isOff() and CaveBot.getCurrentProfile() == PROFILE)
+end
+
+-- Fila diaria: depois de reiniciar o bot o CaveBot costuma voltar desligado. Se o perfil das dungeons continua
+-- escolhido e o personagem esta perto de um waypoint da rota (mesmo andar), religa e segue dali.
+local RESUME_RANGE = 25
+
+-- ha um waypoint da rota (lido do arquivo .cfg) perto do personagem, no mesmo andar?
+local function routeFileNear(pos)
+  local text = "\n" .. tostring(g_resources.readFileContents(configDir .. "/cavebot_configs/" .. PROFILE .. ".cfg") or "")
+  for x, y, z in text:gmatch("\ngoto:(%d+),(%d+),(%d+)") do
+    if tonumber(z) == pos.z and math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y)) <= RESUME_RANGE then
+      return true
+    end
+  end
+  return false
+end
+
+function AutoDungeon.resumeNearest()
+  local pos = player:getPosition()
+  local switched = false
+  if CaveBot.getCurrentProfile() ~= PROFILE then
+    -- outro perfil escolhido (ex.: a fila tentou outro passo antes): so troca se o personagem esta na rota das dungeons
+    if not routeFileNear(pos) then return false end
+    trace("trocando para o perfil " .. PROFILE .. " (personagem na rota) em " .. pos.x .. "," .. pos.y .. "," .. pos.z)
+    CaveBot.setCurrentProfile(PROFILE)   -- escolhe, liga e carrega a rota
+    switched = true
+  end
+  local list = CaveBot.actionList
+  local children = list and list:getChildren() or {}
+  local best, bestDistance = nil, RESUME_RANGE + 1
+  for index, child in ipairs(children) do
+    if child.action == "goto" then
+      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      if x and tonumber(z) == pos.z then
+        local distance = math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y))
+        if distance < bestDistance then best, bestDistance = index, distance end
+      end
+    end
+  end
+  if not best or not children[best - 1] then
+    if switched then CaveBot.setOff() end   -- nao ficar ligado no comeco da rota
+    trace("nao achei waypoint da rota para continuar")
+    return false
+  end
+  trace("retomando a rota no waypoint " .. best .. " (" .. bestDistance .. " sqm) em " .. pos.x .. "," .. pos.y .. "," .. pos.z)
+  -- o CaveBot avanca uma linha depois da focada: foca a anterior para executar este waypoint em seguida
+  list:focusChild(children[best - 1])
+  CaveBot.setOn()
+  AutoDungeon.resume()
+  return true
+end
+
+-- assume a rota de onde ela estiver: os cooldowns ficam salvos (db.cd), entao as dungeons ja feitas continuam sendo puladas
+function AutoDungeon.resume()
+  if not db.running then
+    db.running = true
+    AutoDungeon.skipRest = false
+    trace("rota assumida pela fila (continuacao)")
+    say_("Continuando a rota.")
+  end
+  AutoDungeon.state = AutoDungeon.state or "running"
 end
 
 local function fail(reason)
@@ -171,7 +275,7 @@ end
 
 local function skip(name)
   trace("pulando " .. name .. where())
-  current, blocked = nil, nil
+  current, blocked, entering = nil, nil, nil
   CaveBot.gotoLabel("fim" .. key(name))
   return true
 end
@@ -186,7 +290,7 @@ function AutoDungeon.start(retries)
   if retries == 0 then
     if not near(player:getPosition(), TOWN, 15) then return fail("comece perto do DP (1026,916,7).") end
     TargetBot.setOff()
-    done = {}
+    done, occupied, entering = {}, {}, nil
     -- o jogo nao abre a janela de novo logo em seguida: aproveita a leitura recente
     if readAt and now - readAt < RECENT_MS then
       fresh = true
@@ -212,12 +316,13 @@ end
 -- antes de usar a alavanca
 function AutoDungeon.check(name)
   trace("chegou na entrada de " .. name .. where())
+  if AutoDungeon.skipRest then return skip(name) end   -- Fila diaria: passo pulado, nao entra em mais nenhuma
   if done[name] then return skip(name) end   -- ja feita: se a rota voltar aqui, segue em frente
   if remaining(name) ~= 0 then
     say_(name .. " em cooldown: pulando.")
     return skip(name)
   end
-  current, blocked = name, nil
+  current, blocked, entering = name, nil, name
   say_("Entrando em " .. name .. "...")
   return true
 end
@@ -226,7 +331,7 @@ end
 function AutoDungeon.enter(name, retries)
   local d, pos = DUNGEONS[name], player:getPosition()
   if near(pos, d.inside, IN_RANGE) then
-    current, blocked = name, nil
+    current, blocked, entering = name, nil, nil
     say_("Dentro de " .. name .. ": matando o boss.")
     trace("dentro de " .. name .. where())
     return true
@@ -235,11 +340,19 @@ function AutoDungeon.enter(name, retries)
     say_(name .. " em cooldown: pulando.")
     return skip(name)
   end
+  if occupied[name] then   -- o servidor avisou que tem alguem la dentro: vai para a proxima
+    warn("[Auto Dungeons] " .. name .. " ocupada: indo para a proxima dungeon.")
+    pcall(playSound, "/sounds/alarm.ogg")
+    say_(name .. ": dungeon ocupada. Indo para a proxima.", true)
+    return skip(name)
+  end
   if not near(pos, d.lever, 10) then return fail("personagem fora da entrada de " .. name .. ".") end
   if retries >= ENTER_TRIES then
-    warn("[Auto Dungeons] nao consegui entrar em " .. name .. ": pulando.")
+    -- usou a alavanca e continua do lado de fora: tratamos como dungeon ocupada (ou fechada) e seguimos
+    occupied[name] = true
+    warn("[Auto Dungeons] nao consegui entrar em " .. name .. " (dungeon ocupada?): indo para a proxima.")
     pcall(playSound, "/sounds/alarm.ogg")
-    say_("nao consegui entrar em " .. name .. ".", true)
+    say_(name .. ": dungeon ocupada. Indo para a proxima.", true)
     return skip(name)
   end
   if retries == 8 then
@@ -289,12 +402,18 @@ function AutoDungeon.finish(retries)
 end
 
 function AutoDungeon.start_button()
+  AutoDungeon.skipRest = false
   if not g_resources.fileExists(configDir .. "/cavebot_configs/" .. PROFILE .. ".cfg") then
+    AutoDungeon.state = "failed"
     return say_("falta o arquivo " .. PROFILE .. ".cfg.", true)
   end
-  if not near(player:getPosition(), TOWN, 15) then return say_("va ate o DP (1026,916,7) e inicie.", true) end
+  if not near(player:getPosition(), TOWN, 15) then
+    AutoDungeon.state = "failed"
+    return say_("va ate o DP (1026,916,7) e inicie.", true)
+  end
   CaveBot.setOff()
   db.running = true
+  AutoDungeon.state = "running"
   say_("Iniciando...")
   CaveBot.setCurrentProfile(PROFILE)
   CaveBot.gotoLabel("inicio")
@@ -304,9 +423,11 @@ macro(500, function()
   if not db.running then return end
   if CaveBot.isOff() then
     db.running = false
+    AutoDungeon.state = "stopped"
     say_("CaveBot desligado fora do sistema.", true)
   elseif CaveBot.getCurrentProfile() ~= PROFILE then
     db.running = false
+    AutoDungeon.state = "stopped"
     say_("perfil do CaveBot foi trocado.", true)
   end
 end)
@@ -332,6 +453,7 @@ local function update()
     local state, color = "clique em Atualizar", "#C8C8C8"
     if left == 0 then state, color = "disponivel", "#6CFF6C"
     elseif left then state, color = "cooldown " .. duration(left), "#FF9F43" end
+    if occupied[name] then state, color = "DUNGEON OCUPADA (pulada)", "#FF5C5C" end
     if db.running and current == name then color = "#7FC8FF" end
     paint(window["row" .. i], name .. "  -  " .. state, color)
   end
@@ -434,7 +556,7 @@ window.readButton.onClick = function()
   waitRead(1)
 end
 window.startButton.onClick = function() AutoDungeon.start_button() update() end
-window.stopButton.onClick = function() stopAll("parado.") update() end
+window.stopButton.onClick = function() AutoDungeon.stop() update() end
 window.closeButton.onClick = function() window:hide() end
 
 UI.Button("Auto Dungeons", function()
@@ -443,6 +565,17 @@ UI.Button("Auto Dungeons", function()
   window:raise()
   window:focus()
 end)
+
+-- usado pela Fila diaria: abre ou fecha este painel
+function AutoDungeon.showPanel(on)
+  if on then
+    update()
+    window:show()
+    window:raise()
+  else
+    window:hide()
+  end
+end
 
 macro(1000, function()
   if not window or not window:isVisible() then return end
