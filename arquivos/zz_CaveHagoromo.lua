@@ -737,26 +737,9 @@ macro(200, function()
   CaveBot.gotoLabel(there and "Hospital" or "inicio")
 end)
 
--- ---------------------------------------------------------------- looting
--- Nao compensa lootear nesta cave: desliga enquanto a rota do Hagoromo roda e religa (se estava ligado) quando
--- ela para: tasks do dia concluidas, parada manual ou falha. storage.hagoromoLoot guarda o estado anterior.
-macro(200, function()
-  if not LootingSwitch then return end
-  local running = not CaveBot.isOff() and onRoute()
-  if running and storage.hagoromoLoot == nil then
-    storage.hagoromoLoot = LootingSwitch.isOn()
-    if storage.hagoromoLoot then
-      LootingSwitch.set(false)
-      warn("[Hagoromo] looting desligado durante as tasks.")
-    end
-  elseif not running and storage.hagoromoLoot ~= nil then
-    if storage.hagoromoLoot then
-      LootingSwitch.set(true)
-      warn("[Hagoromo] looting religado.")
-    end
-    storage.hagoromoLoot = nil
-  end
-end)
+-- O Auto Hagoromo nao mexe mais no looting. Isto so religa quem foi atualizado com ele suspenso.
+if storage.hagoromoLoot and LootingSwitch then LootingSwitch.set(true) end
+storage.hagoromoLoot = nil
 
 -- ---------------------------------------------------------------- painel
 local function duration(ms)

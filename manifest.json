@@ -1,7 +1,7 @@
 {
- "versao": "1.16.3",
+ "versao": "1.16.4",
  "notas": [
-  "Auto Hagoromo: opcao Parar apos 3 mortes (compra a bless e fica no hospital)"
+  "Auto Hagoromo nao desliga mais o looting; loot do TargetBot com mais IDs"
  ],
  "arquivos": [
   {
@@ -1603,7 +1603,7 @@
   },
   {
    "caminho": "targetbot_configs/1todos.json",
-   "hash": "f662cd801e387dd21e460b9789ebeb0255775141ef1cee68996782b841aa30c7",
+   "hash": "7b2bf6433469975bcf7aa9b341b5a1565f81c29fb9ec790785a315d77527da93",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -1613,7 +1613,8 @@
     "70640f3197bebdcdc829492fee4fdb797b2b3aa49a6ced3ddd091002be47747e",
     "9f96990dc08f65f210ffc353c87022e2d89ba775c2f1a1b553dbaa064213c46b",
     "3d4068cfaea742df2c17f4039f6c21e006a2a1579ddd9037fdbfce6c795ce339",
-    "1bd7ad546097cb4babb29d75bf4a62e2dd3e8cb354397ca57af47ac45c4bd937"
+    "1bd7ad546097cb4babb29d75bf4a62e2dd3e8cb354397ca57af47ac45c4bd937",
+    "f662cd801e387dd21e460b9789ebeb0255775141ef1cee68996782b841aa30c7"
    ]
   },
   {
@@ -1708,13 +1709,14 @@
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
+   "hash": "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
    "anteriores": [
     "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
-    "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f"
+    "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
+    "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52"
    ]
   },
   {
