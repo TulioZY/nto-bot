@@ -11,6 +11,7 @@ setDefaultTab("Macros")
 local accent = corText or "#F072DC"
 local WRITE_MS = 4000
 local ONLINE_S = 20            -- sem atualizar ha mais que isso: cliente fechado ou travado
+local HIDE_AFTER_S = 120       -- sem sinal por mais que isso: sai da lista (client fechado); volta sozinho ao logar de novo
 local IDLE_RED_S = 300         -- parado ha mais que isso: destaque em vermelho
 local GREEN, YELLOW, RED, GRAY, WHITE = "#7EE08A", "#FFCA70", "#FF6B6B", "#9A9A9A", "#FFFFFF"
 
@@ -29,7 +30,7 @@ local dirty, lastWrite = true, 0
 local alert = type(cfg.alert) == "table" and cfg.alert or nil
 pcall(function()
   cfg.windowApi = {}
-  for _, name in ipairs({ "flash", "maximize", "isMaximized", "isVisible", "hasFocus", "raise", "focus", "show" }) do
+  for _, name in ipairs({ "flash", "maximize", "minimize", "isMaximized", "isVisible", "hasFocus", "raise", "focus", "show", "hide" }) do
     cfg.windowApi[name] = g_window[name] ~= nil
   end
 end)
@@ -61,19 +62,39 @@ local write   -- definido mais abaixo; o alerta (e o reconhecimento) gravam o st
 -- Este cliente so tem g_window.maximize / isMaximized / isVisible / hasFocus / flash (nao tem raise nem focus). O Windows
 -- tambem nao deixa um programa em segundo plano roubar o foco: entao restauramos a janela se estiver minimizada e piscamos o
 -- botao dela na barra de tarefas.
+-- executa depois de alguns ms sem esperar o laco lento do bot (cai para o schedule normal se nao houver)
+local function later(ms, fn)
+  local timer = modules.corelib and modules.corelib.scheduleEvent
+  if type(timer) == "function" then return timer(fn, ms) end
+  if schedule then return schedule(ms, fn) end
+  fn()
+end
+
 local function bringToFront()
   local w = g_window
   if not w then return end
-  pcall(function()
-    local visible = not w.isVisible or w.isVisible()
-    local focused = w.hasFocus and w.hasFocus()
-    local maximized = w.isMaximized and w.isMaximized()
-    -- so mexe no estado se a janela ja costuma ficar maximizada (maximizar de novo restaura da barra de tarefas)
-    if maximized and w.maximize and (not visible or not focused) then w.maximize() end
-  end)
   if w.flash then
     if not pcall(w.flash) then pcall(w.flash, 5) end
   end
+  pcall(function()
+    local focused = w.hasFocus and w.hasFocus()
+    local maximized = w.isMaximized and w.isMaximized()
+    -- ja esta na frente, ou a janela nao fica maximizada (nao mexe no tamanho): nada a fazer
+    if focused or not maximized then return end
+    if w.minimize and w.maximize then
+      -- Janela em segundo plano (so atras de outras): o Windows nao deixa um programa passar a frente de outro sozinho, mas
+      -- RESTAURAR uma janela minimizada ele deixa. Entao minimiza e restaura (maximize) logo em seguida.
+      -- restaura NA MESMA chamada (minimizada o cliente desacelera e um agendamento demora segundos); o agendamento fica so
+      -- de reserva, caso a janela ainda nao esteja de volta
+      w.minimize()
+      pcall(w.maximize)
+      later(150, function()
+        if not (w.isVisible and w.isVisible()) or not (w.hasFocus and w.hasFocus()) then pcall(w.maximize) end
+      end)
+    elseif w.maximize then
+      w.maximize()
+    end
+  end)
 end
 
 local function raiseAlert(reason)
@@ -176,12 +197,18 @@ end)
 write()
 
 -- pedido de outro cliente (botao OK do painel): reconhecer o alerta
-macro(300, function()
+local function handleCommand()
   if not g_resources.fileExists(CMD_FILE) then return end
   local ok, data = pcall(function() return json.decode(g_resources.readFileContents(CMD_FILE)) end)
   pcall(g_resources.deleteFile, CMD_FILE)
-  if ok and type(data) == "table" and data.ack then acknowledge() end
-end)
+  if ok and type(data) == "table" then
+    if data.ack then acknowledge() end
+    if data.go then
+      bringToFront()   -- alguem clicou em "Ir" neste cliente
+      cfg.lastGoDelay = os.time() - (tonumber(data.go) or os.time())   -- segundos entre o clique e agora (diagnostico)
+    end
+  end
+end
 
 -- ---------------------------------------------------------------- leitura de todos os clientes
 local function readAll()
@@ -206,6 +233,12 @@ local ACK_WAIT_MS = 8000
 
 local function sorted(list)
   local now_ = os.time()
+  -- cliente fechado: o arquivo de status fica no disco, mas some da lista depois de HIDE_AFTER_S sem sinal
+  local visible = {}
+  for _, data in ipairs(list) do
+    if now_ - (tonumber(data.t) or 0) <= HIDE_AFTER_S then visible[#visible + 1] = data end
+  end
+  list = visible
   for _, data in ipairs(list) do
     data.age = math.max(now_ - (tonumber(data.t) or 0), 0)
     data.alive = data.age <= ONLINE_S
@@ -393,7 +426,7 @@ UIWidget
     phantom: true
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: ackButton.left
+    anchors.right: goButton.left
     margin-top: 4
     margin-left: 6
     font: verdana-11px-rounded
@@ -433,6 +466,16 @@ UIWidget
     text-align: left
 
   Button
+    id: goButton
+    text: Ir
+    anchors.top: parent.top
+    anchors.right: ackButton.left
+    margin-top: 4
+    margin-right: 4
+    size: 34 18
+    font: verdana-11px-rounded
+
+  Button
     id: ackButton
     text: OK
     anchors.top: parent.top
@@ -454,6 +497,18 @@ end
 
 -- pede ao cliente dono da linha para reconhecer o alerta (o proprio cliente reconhece direto)
 local refresh   -- definido mais abaixo
+local summaryHold = 0   -- ate quando a mensagem do botao Ir fica no rodape
+
+-- "Ir": pede ao outro cliente para restaurar e piscar a propria janela (um programa nao consegue tomar o foco de outro
+-- sozinho: o Windows so deixa a propria janela se destacar; o botao dela na barra de tarefas pisca para voce achar)
+local function askGo(data)
+  pcall(function()
+    g_resources.writeFileContents("/bot/" .. data.folder .. "/storage/nto_cmd.json", json.encode({ go = os.time() }))
+  end)
+  summaryHold = now + 5000
+  window.summary:setText("Pedido enviado para " .. tostring(data.name) .. ": a janela dele vai piscar na barra de tarefas.")
+  window.summary:setColor(YELLOW)
+end
 
 local function askAck(data)
   if data.folder == OWN_FOLDER then
@@ -511,6 +566,7 @@ local function paintRow(row, data)
     row:setBackgroundColor("#FFFFFF12")
   end
   row.ackButton:setVisible(data.help == true or data.ownAlert == true)
+  row.goButton:setVisible(data.help == true and data.folder ~= OWN_FOLDER)   -- Ir: so para o cliente que disparou o alarme
   -- progresso da task atual: em quanto esta e quanto falta
   -- parado (CaveBot desligado e sem fila) nao esta fazendo task: o texto some
   local task = type(data.task) == "table" and data.alive and tostring(data.activity) ~= "parado" and data.task or nil
@@ -564,6 +620,7 @@ refresh = function(list)
       rowsByFolder[data.folder] = row
     end
     row.ackButton.onClick = function() askAck(data) end
+    row.goButton.onClick = function() askGo(data) end
     paintRow(row, data)
     if rowsPanel:getChildIndex(row) ~= index then rowsPanel:moveChildToIndex(row, index) end
     if data.alive then online = online + 1 else offline = offline + 1 end
@@ -586,8 +643,10 @@ refresh = function(list)
     window.banner:setText("Nenhum cliente precisa de ajuda.")
     window.banner:setColor(GREEN)
   end
-  window.summary:setText(online .. " cliente(s) ativo(s)" .. (offline > 0 and (", " .. offline .. " sem sinal") or ""))
-  window.summary:setColor(GRAY)
+  if now >= summaryHold then
+    window.summary:setText(online .. " cliente(s) ativo(s)" .. (offline > 0 and (", " .. offline .. " sem sinal") or ""))
+    window.summary:setColor(GRAY)
+  end
 end
 
 local function show()
@@ -649,3 +708,46 @@ macro(500, function()
     show()
   end
 end)
+
+-- Pedidos de outro cliente (Ir / OK). Dois caminhos que fazem a mesma coisa (o arquivo e apagado ao ler, entao um nao repete o outro):
+--  1) macro de 50 ms: REDE DE SEGURANCA, sempre funciona, mas o laco principal do bot so volta depois de ~2x o tempo da passada
+--     anterior (ate 1 s) e pode demorar segundos com o bot pesado;
+--  2) temporizador proprio do cliente (modules.corelib.scheduleEvent, exposto pelo executor) a cada 40 ms: instantaneo.
+--     Se ele nao existir ou falhar, o macro continua cuidando de tudo. O laco para sozinho quando o bot recarrega.
+macro(50, handleCommand)
+cfg.goMethod = "macro (rede de seguranca)"
+
+do
+  local fastSchedule = modules.corelib and modules.corelib.scheduleEvent
+  local hasDestroyed = pcall(function() return window:isDestroyed() end)
+  if type(fastSchedule) == "function" and hasDestroyed then
+    cfg.goMethod = "macro + temporizador proprio"
+    cfg.loopError = nil
+    -- diagnostico (storage.multiCliente.loopRate): quantas vezes por segundo o laco de 40 ms roda e se a janela do cliente
+    -- estava visivel/com foco (mostra se o cliente reduz a velocidade minimizado/atras de outras janelas)
+    local ticks, tickSecond, rateMin, rateMax = 0, os.time(), nil, nil
+    local function loop()
+      local alive, destroyed = pcall(function() return window:isDestroyed() end)
+      if not alive or destroyed then return end   -- bot recarregado (ou janela sem o metodo): este laco antigo para
+      local ok, err = pcall(function()
+        ticks = ticks + 1
+        local second = os.time()
+        if second ~= tickSecond then
+          local rate = math.floor(ticks / math.max(second - tickSecond, 1))
+          rateMin = rateMin and math.min(rateMin, rate) or rate
+          rateMax = rateMax and math.max(rateMax, rate) or rate
+          cfg.loopRate = { min = rateMin, max = rateMax, last = rate, at = second }
+          pcall(function()
+            cfg.loopRate.visible, cfg.loopRate.focus = g_window.isVisible(), g_window.hasFocus()
+          end)
+          ticks, tickSecond = 0, second
+          if second % 30 == 0 then rateMin, rateMax = nil, nil end
+        end
+        handleCommand()
+      end)
+      if not ok then cfg.loopError = tostring(err) end
+      fastSchedule(loop, 40)
+    end
+    fastSchedule(loop, 40)
+  end
+end

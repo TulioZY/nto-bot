@@ -1,7 +1,7 @@
 {
- "versao": "1.19.1",
+ "versao": "1.19.2",
  "notas": [
-  "Multi-cliente: nome do personagem no titulo da janela ja vem marcado"
+  "Multi-cliente: botao Ir, clientes fechados saem da lista, janela em segundo plano vem para a frente; Limpar bags abre bag interna quando a de destino enche"
  ],
  "arquivos": [
   {
@@ -1745,12 +1745,13 @@
   },
   {
    "caminho": "zz_CmultiCliente.lua",
-   "hash": "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f",
+   "hash": "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08",
    "desde": "1.19.0",
    "tipo": "essencial",
    "descricao": "Painel Multi-cliente: status de todos os clientes e aviso de quem precisa de ajuda",
    "anteriores": [
-    "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b"
+    "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
+    "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f"
    ]
   },
   {
@@ -1793,14 +1794,15 @@
   },
   {
    "caminho": "zz_LimparBags.lua",
-   "hash": "3171785482f08fb5841d55b219dcbdd45d54cf4378e9802ea0f3664c684ae7a7",
+   "hash": "f768fda67d84b225e17c31cb84a0f2bf48075d6bab79cbdbc880f47ef0190739",
    "desde": "1.14.0",
    "tipo": "essencial",
    "descricao": "Limpar bags de dungeon (painel EXTRAS): junta os itens bons e joga o resto fora",
    "anteriores": [
     "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83",
     "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3",
-    "2cee9449ae2f799b11273acbda181c0dc84d3bbae452f362a0a9881d64b727de"
+    "2cee9449ae2f799b11273acbda181c0dc84d3bbae452f362a0a9881d64b727de",
+    "3171785482f08fb5841d55b219dcbdd45d54cf4378e9802ea0f3664c684ae7a7"
    ]
   },
   {

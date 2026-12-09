@@ -57,6 +57,7 @@ local running, waitTill, openTries = false, 0, 0
 local emptySince, openedAt = nil, 0   -- bag so e dada como vazia depois de ficar vazia por um tempo (evita ler a janela antes de carregar)
 local openedBag = nil   -- o item da bag 2866 como aparece na bolsa (e ele que se move; o da janela aberta nao tem posicao)
 local kept, dropped, stall, lastSig = 0, 0, 0, 0, nil
+local nestedTries, NESTED_MAX = 0, 6   -- aberturas seguidas da bag de dentro (bag de destino cheia)
 
 local function say_(text) status:setText(text) end
 
@@ -175,7 +176,23 @@ local function step()
         lastSig = sig
         if stall >= STALL_MAX then return stop("Travou (bag destino cheia ou item preso). Veja as bolsas.") end
         if KEEP[work:getId()] then
-          if not moveKeep(work, dest) then return stop("Bag de destino cheia") end
+          if not moveKeep(work, dest) then
+            -- bag de destino cheia: procura outra bag do mesmo ID dentro dela, abre (troca o conteudo da mesma janela, como o
+            -- looting do TargetBot) e segue depositando la
+            for _, inner in ipairs(dest:getItems()) do
+              if inner:isContainer() and inner:getId() == did then
+                nestedTries = nestedTries + 1
+                if nestedTries > NESTED_MAX then return stop("Nao consegui abrir a bag de dentro da bag de destino") end
+                g_game.open(inner, dest)
+                waitTill = now + 600
+                stall, lastSig = 0, nil
+                say_("Bag de destino cheia: abrindo a bag de dentro...")
+                return
+              end
+            end
+            return stop("Bag de destino cheia (sem outra bag " .. did .. " dentro dela)")
+          end
+          nestedTries = 0
           kept = kept + amount(work)
         else
           local where = dropPos()
