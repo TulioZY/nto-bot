@@ -17,6 +17,7 @@ local GREEN, YELLOW, RED, GRAY, WHITE = "#7EE08A", "#FFCA70", "#FF6B6B", "#9A9A9
 storage.multiCliente = storage.multiCliente or {}
 local cfg = storage.multiCliente          -- opcoes deste personagem: auto, title, raise; alert = alerta pendente
 if cfg.auto == nil then cfg.auto = true end
+if cfg.title == nil then cfg.title = true end   -- padrao: mostra o nome do personagem no titulo da janela
 
 local STATUS_FILE = configDir .. "/storage/nto_status.json"
 local CMD_FILE = configDir .. "/storage/nto_cmd.json"

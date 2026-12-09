@@ -1,7 +1,7 @@
 {
- "versao": "1.19.0",
+ "versao": "1.19.1",
  "notas": [
-  "Fila diaria; Multi-cliente com alertas; posicao dos paineis; Auto Dungeons e Battle Pass mais robustos; correcao do combo parado durante fuga e do crash de listas"
+  "Multi-cliente: nome do personagem no titulo da janela ja vem marcado"
  ],
  "arquivos": [
   {
@@ -1745,11 +1745,13 @@
   },
   {
    "caminho": "zz_CmultiCliente.lua",
-   "hash": "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
+   "hash": "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f",
    "desde": "1.19.0",
    "tipo": "essencial",
    "descricao": "Painel Multi-cliente: status de todos os clientes e aviso de quem precisa de ajuda",
-   "anteriores": []
+   "anteriores": [
+    "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b"
+   ]
   },
   {
    "caminho": "zz_ColorPicker.lua",
