@@ -499,7 +499,41 @@ CaveBot.registerAction("usewith", "#EEB292", function(value, retries, prev)
   return true
 end)
 
+-- jump: vira o personagem na direcao do ultimo passo da rota (tile de tras -> tile da parede), para locais
+-- apertados em que o passo para tras nao acontece. Sem os dois "goto" colados antes do jump, nao vira.
+local function isJump(text)
+  return text:lower():find("^%s*jump%s") ~= nil
+end
+
+local function jumpDirection()
+  local list = CaveBot.actionList
+  local current = list and list:getFocusedChild()
+  if not current then return nil end
+  local children = list:getChildren()
+  local index = list:getChildIndex(current) - 1
+  while children[index] and (children[index].action == "delay"
+      or (children[index].action == "say" and isJump(children[index].value))) do
+    index = index - 1
+  end
+  local wall, behind = children[index], children[index - 1]
+  if not (wall and behind and wall.action == "goto" and behind.action == "goto") then return nil end
+  local pattern = "^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)"
+  local x, y, z = wall.value:match(pattern)
+  local bx, by, bz = behind.value:match(pattern)
+  if not x or not bx or z ~= bz then return nil end
+  local dx, dy = tonumber(x) - tonumber(bx), tonumber(y) - tonumber(by)
+  if math.abs(dx) + math.abs(dy) ~= 1 then return nil end
+  if dy == -1 then return 0 elseif dx == 1 then return 1 elseif dy == 1 then return 2 end
+  return 3
+end
+
 CaveBot.registerAction("say", "#FF55FF", function(value, retries, prev)
+  local dir = isJump(value) and jumpDirection()
+  if dir and retries < 3 and player:getDirection() ~= dir then
+    turn(dir)
+    CaveBot.delay(300)
+    return "retry"
+  end
   say(value)
   return true
 end)

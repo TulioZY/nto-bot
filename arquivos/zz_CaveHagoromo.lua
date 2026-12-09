@@ -910,7 +910,10 @@ window.startButton.onClick = function()
   if not CaveBot.isOff() and onRoute() then HagoromoAuto.stop() else HagoromoAuto.start() end
   update()
 end
-window.closeButton.onClick = function() window:hide() end
+window.closeButton.onClick = function()
+  storage.hagoromoAberto = nil
+  window:hide()
+end
 window.limitCheck:setChecked(storage.hagoromoLimite == true)
 window.limitCheck.onClick = function()
   storage.hagoromoLimite = not storage.hagoromoLimite
@@ -926,10 +929,14 @@ end)
 -- aba Macros, logo abaixo do "Battle Pass Tasks" (o nome deste arquivo carrega em seguida ao dele)
 setDefaultTab("Macros")
 UI.Button("Auto Hagoromo", function()
+  storage.hagoromoAberto = true
   update()
   window:show()
   window:raise()
   window:focus()
 end)
+
+-- estava aberto antes de reiniciar o bot: reabre (o macro acima preenche os dados)
+if storage.hagoromoAberto then window:show() end
 
 end

@@ -1,7 +1,7 @@
 {
- "versao": "1.16.4",
+ "versao": "1.17.0",
  "notas": [
-  "Auto Hagoromo nao desliga mais o looting; loot do TargetBot com mais IDs"
+  "CaveBot vira na direcao certa antes do jump; painel Auto Hagoromo reabre depois de reiniciar o bot"
  ],
  "arquivos": [
   {
@@ -296,11 +296,13 @@
   },
   {
    "caminho": "cavebot/actions.lua",
-   "hash": "dbfb0c73d50d222855d97da86824acdd16d889b6133906ddff25212090c78ab3",
+   "hash": "653307ad725e080b774b571fd29de297e07bed0b18ff11139eee254b13284e80",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "dbfb0c73d50d222855d97da86824acdd16d889b6133906ddff25212090c78ab3"
+   ]
   },
   {
    "caminho": "cavebot/bank.lua",
@@ -1709,14 +1711,15 @@
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
+   "hash": "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
    "anteriores": [
     "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
     "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
-    "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52"
+    "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
+    "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e"
    ]
   },
   {
