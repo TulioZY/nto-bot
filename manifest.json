@@ -1,9 +1,7 @@
 {
- "versao": "1.21.0",
+ "versao": "1.21.1",
  "notas": [
-  "Controle remoto pelo Multi-cliente (botao Controlar): parar, voltar ao DP, continuar, trocar de atividade, Fila diaria, Summons e Looting. Marque 'Aceitar comandos remotos' no personagem que sera controlado.",
-  "Fila diaria: editavel com ela rodando, volta ao DP pelo caminho da rota, pula Hagoromo/Zoltan ja feitos, Pular passo sem descansar e Resumo Hunt automatico no farm",
-  "Rotas: TargetBot desligado no caminho (ligado em Vampire, Vampire Mutated, Black Death, Ultimate Skeleton e Doragon); Tsuyoi Kyojin com caminho novo; FARMZoltan virou NPCZoltan; vigia de escada no Senchou"
+  "Rota TASK do Senchou"
  ],
  "arquivos": [
   {
@@ -1136,6 +1134,14 @@
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Scorpion",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/TASKSenchou.cfg",
+   "hash": "c387867254ab820aac1a24428d68fd15ca3dc735143cb5865553f1766d1c5e5d",
+   "desde": "1.21.1",
+   "tipo": "essencial",
+   "descricao": "rota de task do Senchou (Battle Pass)",
    "anteriores": []
   },
   {
