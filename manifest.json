@@ -1,7 +1,7 @@
 {
- "versao": "1.21.1",
+ "versao": "1.21.2",
  "notas": [
-  "Rota TASK do Senchou"
+  "Follow Attack mais rapido: reage na hora ao alvo e fica colado nele"
  ],
  "arquivos": [
   {
@@ -78,11 +78,13 @@
   },
   {
    "caminho": "Follow Target.lua",
-   "hash": "bf1620081c216bb81c2ba8fd2633adb2590b70aa1e12611268c4fa7cd7d5a2f9",
+   "hash": "6165de76c8bd33cdded1f3c7a215ffa0c5d76b0e83011ae20e9973b75fd2ac3c",
    "desde": "1.9.1",
    "tipo": "opcional",
    "descricao": "Follow Attack/Player (o Follow Player cede ao TargetBot e nao alterna mais)",
-   "anteriores": []
+   "anteriores": [
+    "bf1620081c216bb81c2ba8fd2633adb2590b70aa1e12611268c4fa7cd7d5a2f9"
+   ]
   },
   {
    "caminho": "HP.lua",

@@ -1080,6 +1080,7 @@ FollowSafety.ready = function(f)
             cancelOwned(f); clear(f); f.currentTargetId=id
             f.lastCheckedPosition=nil; f.lastPositionChange=now
             f.reportedStall=false; f.selectedWasMissing=nil
+            f.nextWalkAt=0
             f.visibilityCheckedAt=nil; f.missingVisualTicks=0
             f.lastTransitionPos=nil; f.lastTransitionAt=nil
             f.lastJumpSpell=nil; f.lastJumpSpellAt=nil
@@ -2163,19 +2164,42 @@ local function obstacleTick(f)
     return true
 end
 
+-- Perseguicao rapida do Follow Attack (nao vale para escada, Jump ou porta).
+-- Sempre mira o proprio alvo, para ficar colado nele.
+local CHASE_INTERVAL_MS = 50     -- alvo em movimento ou afastado
+local CHASE_MOVING_WINDOW_MS = 450
+
+local function chase(f)
+    if #f.obstaclesQueue>0 or f.lostAt then return end
+    if now<(f.nextWalkAt or 0) then return end
+    local target=selected(f)
+    local targetPos=target and target:getPosition()
+    -- Um objeto de criatura pode manter coordenadas antigas ao desaparecer.
+    if not targetPos or targetPos.z~=posz() then return end
+    local current=pos()
+    if samePos(current,targetPos) then return end
+    local moving=f.lastTargetMovedAt~=nil and now-f.lastTargetMovedAt<=CHASE_MOVING_WINDOW_MS
+    local distance=getDistanceBetween(current,targetPos)
+    approach(f,targetPos)
+    if f.lastApproachMethod~='no_usable_tile' and (moving or distance>1) then
+        f.nextWalkAt=now+CHASE_INTERVAL_MS
+    end
+end
+
+-- Reage no mesmo instante em que o alvo aparece, e trocado ou da um passo,
+-- sem esperar o intervalo anterior.
+local function chaseNow()
+    local f=FollowAttack
+    if not f.mainMacro or f.mainMacro.isOff() then return end
+    if not FollowSafety.ready(f) then return end
+    f.nextWalkAt=0
+    chase(f)
+end
+
 FollowAttack.mainMacro=macro(50,'Follow Attack',function()
     if not FollowSafety.ready(FollowAttack) then return end
     if obstacleTick(FollowAttack) then return end
-    local target=selected(FollowAttack)
-    local targetPos=target and target:getPosition()
-    -- Um objeto de criatura pode manter coordenadas antigas ao desaparecer.
-    if FollowAttack.lostAt and #FollowAttack.obstaclesQueue==0 then return end
-    if not targetPos or targetPos.z~=posz() then return end
-    if samePos(pos(),targetPos) then return end
-    -- Preserva Use como motor de movimento. Sem resetar Chase por tick.
-    approach(FollowAttack,targetPos)
-    -- Avisos de 'sem movimento' eram falsos positivos quando colado no alvo
-    -- ou no cooldown de Use. Log de diagnostico so em builds instrumentadas.
+    chase(FollowAttack)
 end)
 addIcon('FollowAttack.mainMacro',{item=14467,text='Follow\nATK'},FollowAttack.mainMacro)
 addTextEdit('FollowPlayer',storage.FollowPlayerName or 'Nome do player',function(widget,text)
@@ -2239,6 +2263,19 @@ onKeyDown(function(key)
     elseif movementKey(key) then manualAttempt() end
 end)
 onKeyPress(function(key) if movementKey(key) then manualAttempt() end end)
+onCreaturePositionChange(function(creature,newPos,oldPos)
+    if creature and newPos and creature:getId()==FollowAttack.currentTargetId then chaseNow() end
+end)
+if type(onCreatureAppear)=='function' then
+    onCreatureAppear(function(creature)
+        if creature and creature:getId()==FollowAttack.currentTargetId then chaseNow() end
+    end)
+end
+if type(onAttackingCreatureChange)=='function' then
+    onAttackingCreatureChange(function(creature)
+        if creature then chaseNow() end
+    end)
+end
 -- Keep identities fresh even when the main follow is delayed by native follow pacing.
 macro(50,function()
     for _,f in ipairs({FollowAttack,FollowPlayer}) do
