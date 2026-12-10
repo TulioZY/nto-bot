@@ -1,7 +1,7 @@
 {
- "versao": "1.20.1",
+ "versao": "1.20.2",
  "notas": [
-  "Auto Task Zoltan: protecao para monstro sem rota cadastrada (avisa, fica no DP e nao volta ao Zoltan a toa)"
+  "Rotas de farm: Heishi_2, Rounin Waraji e Rounin Waraji_2"
  ],
  "arquivos": [
   {
@@ -661,6 +661,14 @@
    "anteriores": []
   },
   {
+   "caminho": "cavebot_configs/FARMHeishi_2.cfg",
+   "hash": "783c922b4f96f38ce4601cea6eb0c68e71f5481de78267ffefddf5d05371a347",
+   "desde": "1.20.2",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Heishi_2",
+   "anteriores": []
+  },
+  {
    "caminho": "cavebot_configs/FARMIbuki.cfg",
    "hash": "59348af6a614984f616541a8673632cb57df35f2671239e8c7a4e482fb8624e1",
    "desde": "1.4.0",
@@ -748,6 +756,22 @@
    "desde": "1.20.0",
    "tipo": "essencial",
    "descricao": "rota de farm: Ribaiasan",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMRouninWaraji.cfg",
+   "hash": "5db309c5eef1946e7ebdd5545de1ba467ff252f2115735cbe19e2ae2aaa9c2f8",
+   "desde": "1.20.2",
+   "tipo": "essencial",
+   "descricao": "rota de farm: RouninWaraji",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMRouninWaraji_2.cfg",
+   "hash": "2bf9ca5fd7b68a7f2ba8c57427195e80dab79fdeeaa7458b575940047c41a840",
+   "desde": "1.20.2",
+   "tipo": "essencial",
+   "descricao": "rota de farm: RouninWaraji_2",
    "anteriores": []
   },
   {
