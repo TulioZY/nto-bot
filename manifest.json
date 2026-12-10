@@ -1,7 +1,9 @@
 {
- "versao": "1.20.3",
+ "versao": "1.21.0",
  "notas": [
-  "Vigia de escada nao desliga mais o CaveBot (retoma no waypoint mais proximo); Auto Task Zoltan mostra so as tasks completas no total"
+  "Controle remoto pelo Multi-cliente (botao Controlar): parar, voltar ao DP, continuar, trocar de atividade, Fila diaria, Summons e Looting. Marque 'Aceitar comandos remotos' no personagem que sera controlado.",
+  "Fila diaria: editavel com ela rodando, volta ao DP pelo caminho da rota, pula Hagoromo/Zoltan ja feitos, Pular passo sem descansar e Resumo Hunt automatico no farm",
+  "Rotas: TargetBot desligado no caminho (ligado em Vampire, Vampire Mutated, Black Death, Ultimate Skeleton e Doragon); Tsuyoi Kyojin com caminho novo; FARMZoltan virou NPCZoltan; vigia de escada no Senchou"
  ],
  "arquivos": [
   {
@@ -834,19 +836,13 @@
   },
   {
    "caminho": "cavebot_configs/FARMTsuyoiKyojin.cfg",
-   "hash": "8dc4d811dff120bb5fdd1ae6eafdb251f1f9fc9ff368513abdad448ff203ef79",
+   "hash": "cce2b5dfb124f1493577d7172f1eadfc4e0db7640812bb5bdb2c0ea216804d8c",
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: TsuyoiKyojin",
-   "anteriores": []
-  },
-  {
-   "caminho": "cavebot_configs/FARMTsuyoiKyojin_2.cfg",
-   "hash": "cce2b5dfb124f1493577d7172f1eadfc4e0db7640812bb5bdb2c0ea216804d8c",
-   "desde": "1.20.0",
-   "tipo": "essencial",
-   "descricao": "rota de farm: TsuyoiKyojin_2",
-   "anteriores": []
+   "anteriores": [
+    "8dc4d811dff120bb5fdd1ae6eafdb251f1f9fc9ff368513abdad448ff203ef79"
+   ]
   },
   {
    "caminho": "cavebot_configs/FARMUltimateSkeleton.cfg",
@@ -902,14 +898,6 @@
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: Werekan",
-   "anteriores": []
-  },
-  {
-   "caminho": "cavebot_configs/FARMZoltan.cfg",
-   "hash": "0f84ee2103dc6e0b5453d6a0b77999e1a86a9d2a8b96a40fb49771a53aa0e6c1",
-   "desde": "1.20.0",
-   "tipo": "essencial",
-   "descricao": "rota de farm: Zoltan",
    "anteriores": []
   },
   {
@@ -977,6 +965,14 @@
    "anteriores": [
     "6d4e0af4251bb33b426604e323acfc6698743cc88cb53e88b1cb3eafe9aa618a"
    ]
+  },
+  {
+   "caminho": "cavebot_configs/NPCZoltan.cfg",
+   "hash": "0f84ee2103dc6e0b5453d6a0b77999e1a86a9d2a8b96a40fb49771a53aa0e6c1",
+   "desde": "1.21.0",
+   "tipo": "essencial",
+   "descricao": "caminho ate o NPC Zoltan (antes FARMZoltan)",
+   "anteriores": []
   },
   {
    "caminho": "cavebot_configs/Sagas_Automaticas.cfg",
@@ -1184,11 +1180,13 @@
   },
   {
    "caminho": "cavebot_configs/TASKTsuyoiKyojin.cfg",
-   "hash": "c7bc2febbbdae0565edaf0d5f95f60fac05807ca5f56bc4522eda394754e2f7d",
+   "hash": "f6d8ca9a878fd117ba5e179a5ef3c84e074c4ffbcfc30e0700ae87507e5a1466",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: TsuyoiKyojin",
-   "anteriores": []
+   "anteriores": [
+    "c7bc2febbbdae0565edaf0d5f95f60fac05807ca5f56bc4522eda394754e2f7d"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKUltimateSkeleton.cfg",
@@ -1829,7 +1827,7 @@
   },
   {
    "caminho": "zz_BattlePass_Task.lua",
-   "hash": "91380f74413b0693fed30a06b95fff098f575d4d67e9e7aa4a449ad7503cc78c",
+   "hash": "feb42ac7c4677e78948feab711bb15adbc410d2481183756997bd2121786a9a0",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "auto task do Battle Pass (abate e entrega)",
@@ -1838,12 +1836,13 @@
     "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
     "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae",
     "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e",
-    "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3"
+    "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3",
+    "91380f74413b0693fed30a06b95fff098f575d4d67e9e7aa4a449ad7503cc78c"
    ]
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "a1eaf8a0fc1a19e0da209c6d5bbbd33f754ec96443e9dc547d2afe101e3c112d",
+   "hash": "b64df09397634173775294fe0635038e0a5aca7ba6a979d63e33ad5eeae5c1c6",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
@@ -1854,41 +1853,53 @@
     "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
     "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
     "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d",
-    "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0"
+    "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0",
+    "a1eaf8a0fc1a19e0da209c6d5bbbd33f754ec96443e9dc547d2afe101e3c112d"
    ]
   },
   {
    "caminho": "zz_CaveZoltan.lua",
-   "hash": "c1d2a7bed5faa78d39f7349a8d466621c3418ff0c00781695e693e6117ef29b9",
+   "hash": "b6b7e6bcc76c616ec98c3d82f28576d1b9f5d1a24d471324b589d1c45c97437c",
    "desde": "1.20.0",
    "tipo": "essencial",
    "descricao": "Auto Task Zoltan (task de fama) automatico",
    "anteriores": [
     "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf",
-    "6e660c4b61b364258a20701b8c82a5d1192714e23d5c51bb9877b86352572cd2"
+    "6e660c4b61b364258a20701b8c82a5d1192714e23d5c51bb9877b86352572cd2",
+    "c1d2a7bed5faa78d39f7349a8d466621c3418ff0c00781695e693e6117ef29b9"
    ]
   },
   {
    "caminho": "zz_CfilaDiaria.lua",
-   "hash": "e6e168fa90d7e1d90f1d8300988194fb571462326ace5aabf7c6b13e79b0980b",
+   "hash": "bb943003742df76aada334fb32c2d2e6950855a31c727a33002cba71aa837cf1",
    "desde": "1.19.0",
    "tipo": "essencial",
    "descricao": "Fila diaria: sequencia de passos automaticos (Auto Hagoromo, Auto Dungeons, Auto Task Battle Pass, Rota de Farm)",
    "anteriores": [
-    "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c"
+    "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c",
+    "e6e168fa90d7e1d90f1d8300988194fb571462326ace5aabf7c6b13e79b0980b"
    ]
   },
   {
    "caminho": "zz_CmultiCliente.lua",
-   "hash": "c4a3463dca8157078cf774ee9b1c6279584a5058cffc5820b56825c024da9b2f",
+   "hash": "c823a2270e5044fdeac6053da2be520af2a375b0594ae28d08d6868667c5a96a",
    "desde": "1.19.0",
    "tipo": "essencial",
    "descricao": "Painel Multi-cliente: status de todos os clientes e aviso de quem precisa de ajuda",
    "anteriores": [
     "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
     "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f",
-    "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08"
+    "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08",
+    "c4a3463dca8157078cf774ee9b1c6279584a5058cffc5820b56825c024da9b2f"
    ]
+  },
+  {
+   "caminho": "zz_CmultiControle.lua",
+   "hash": "71088cf0e4ff8317d4fa99eb1ac38797d91f61389e0acc97c1467cdc2484ef4d",
+   "desde": "1.21.0",
+   "tipo": "essencial",
+   "descricao": "controle remoto de outro personagem pelo Multi-cliente",
+   "anteriores": []
   },
   {
    "caminho": "zz_ColorPicker.lua",
@@ -1912,12 +1923,13 @@
   },
   {
    "caminho": "zz_HuntResumo.lua",
-   "hash": "ef85788e4abb0bfae971a9cabff821f0bd2602f2c5b572775790daf131b2013a",
+   "hash": "7832aa3df2ab5e846c8b68400c067b4176dff86603ebf01626350256c84d9733",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "d96cdec5634d939b131412746a0354af591562d546f209474c2a1c923b9d26ab"
+    "d96cdec5634d939b131412746a0354af591562d546f209474c2a1c923b9d26ab",
+    "ef85788e4abb0bfae971a9cabff821f0bd2602f2c5b572775790daf131b2013a"
    ]
   },
   {
@@ -1951,7 +1963,7 @@
   },
   {
    "caminho": "zz_RotaFarm.lua",
-   "hash": "7a84210c210a50a2cdb1eec43b7476b0503a8e8ec4c5cce2b5b47cee4e035976",
+   "hash": "f9e01a27abdd799ed57d95105a0b4c698a27beff5c518f135bffb224c77c5bf0",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "jumps, escadas, portas e janelas de NPC das rotas de task",
@@ -1959,7 +1971,8 @@
     "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
     "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181",
     "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190",
-    "678e3bda55619f97f2d2492308639e1c5e397d6ee00e1af2adbe6b0ca5b78b5f"
+    "678e3bda55619f97f2d2492308639e1c5e397d6ee00e1af2adbe6b0ca5b78b5f",
+    "7a84210c210a50a2cdb1eec43b7476b0503a8e8ec4c5cce2b5b47cee4e035976"
    ]
   }
  ],
@@ -1982,6 +1995,18 @@
    "caminho": "autoHospital.lua",
    "anteriores": [
     "d69557f7839d8a9d2cc95edeb3178f66e14379b929ec79af6770f442ebdf9591"
+   ]
+  },
+  {
+   "caminho": "cavebot_configs/FARMTsuyoiKyojin_2.cfg",
+   "anteriores": [
+    "cce2b5dfb124f1493577d7172f1eadfc4e0db7640812bb5bdb2c0ea216804d8c"
+   ]
+  },
+  {
+   "caminho": "cavebot_configs/FARMZoltan.cfg",
+   "anteriores": [
+    "0f84ee2103dc6e0b5453d6a0b77999e1a86a9d2a8b96a40fb49771a53aa0e6c1"
    ]
   },
   {

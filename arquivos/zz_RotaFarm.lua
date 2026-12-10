@@ -497,8 +497,7 @@ function FarmRoute.beforeTravel(minStamina)
     CaveBot.gotoLabel("descanso")
     return true
   end
-  TargetBot.setOn()
-  return true
+  return true      -- o TargetBot no caminho e decidido por "Target no caminho" (abaixo)
 end
 
 function FarmRoute.arrive(point, label, retries)
@@ -534,6 +533,13 @@ function FarmRoute.lap(minStamina)
 end
 
 function FarmRoute.backInTown()
+  -- Fila diaria: passo pulado termina ao chegar na cidade (sem ir descansar para encher a stamina)
+  if FilaDiaria and FilaDiaria.skipping() and near(player:getPosition(), TOWN, 12) then
+    FilaDiaria.skipArrived()
+    CaveBot.setOff()
+    TargetBot.setOff()
+    return true
+  end
   if ZoltanTask and ZoltanTask.leaving() and near(player:getPosition(), TOWN, 12) then
     ZoltanTask.arrived()
     CaveBot.setOff()
@@ -543,6 +549,47 @@ function FarmRoute.backInTown()
   if not near(player:getPosition(), TOWN, 12) then CaveBot.gotoLabel("inicio") end
   return true
 end
+
+-- ---------------------------------------------------------------- Target no caminho
+-- Rotas FARM, TASK, NPC e Hagoromo: TargetBot desligado do NPC de viagem ate a cave e na volta; ligado na hunt.
+-- Nos mobs abaixo fica ligado o percurso todo. So age ao MUDAR de trecho (a defesa contra cerco continua valendo).
+local TARGET_ALWAYS = { vampire = true, vampiremutated = true, blackdeath = true, ultimateskeleton = true, doragon = true }
+local road = { profile = nil, hunt = nil, back = nil, zone = nil }
+
+-- "hunt" / "road" do waypoint atual (nil = rota sem hunt/voltar), e se o mob usa Target o tempo todo
+local function routeZone()
+  local profile = tostring(CaveBot.getCurrentProfile() or "")
+  local mob = profile:match("^FARM(.+)$") or profile:match("^TASK(.+)$") or profile:match("^NPC(.+)$")
+    or profile:match("^Hagoromo(.+)$")
+  local list = CaveBot.actionList
+  local focused = mob and list and list:getFocusedChild()
+  if not focused then return nil end
+  if road.profile ~= profile or not road.hunt or list:getChildIndex(road.hunt) < 1 then
+    road.profile, road.hunt, road.back, road.zone = profile, nil, nil, nil
+    for _, child in ipairs(list:getChildren()) do
+      if child.action == "label" then
+        local name = tostring(child.value):lower()
+        if name == "hunt" then road.hunt = child elseif name == "voltar" then road.back = child end
+      end
+    end
+  end
+  if not road.hunt or not road.back then return nil end
+  local index = list:getChildIndex(focused)
+  local inHunt = index >= list:getChildIndex(road.hunt) and index < list:getChildIndex(road.back)
+  return inHunt and "hunt" or "road", TARGET_ALWAYS[mob:lower():gsub("_", "")] == true
+end
+
+macro(250, function()
+  if CaveBot.isOff() then road.zone = nil return end
+  local zone, always = routeZone()
+  if not zone then return end
+  if always then
+    if TargetBot.isOff() then TargetBot.setOn() end
+  elseif zone ~= road.zone and zone == "road" then
+    TargetBot.setOff()
+  end
+  road.zone = zone
+end)
 
 -- ---------------------------------------------------------------- preso entre monstros
 -- No caminho de volta o TargetBot fica desligado de proposito (para andar rapido). Se o personagem ficar PARADO por 3 s
@@ -571,7 +618,11 @@ macro(500, function()
     if TargetBot.isOff() then TargetBot.setOn() end
     if adjacentMonsters() == 0 then
       clearSince = clearSince or now
-      if now - clearSince >= 3000 then FarmRoute.fighting, clearSince = false, nil end
+      if now - clearSince >= 3000 then
+        FarmRoute.fighting, clearSince = false, nil
+        local zone, always = routeZone()
+        if zone == "road" and not always then TargetBot.setOff() end   -- cerco desfeito: segue o caminho
+      end
     else
       clearSince = nil
     end

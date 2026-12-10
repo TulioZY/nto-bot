@@ -186,6 +186,7 @@ local function show(visible)
 end
 
 button.onClick = function() show(not storage.huntVisible) end
+HuntResumo = { show = show }     -- a Fila diaria abre e fecha o painel nas caves de FARM
 show(storage.huntVisible == true)
 
 macro(1000, function()

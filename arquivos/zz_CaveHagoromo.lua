@@ -262,12 +262,13 @@ end
 -- ============================================================ VIGIA DE ESCADAS
 do
 
--- Vigia de escadas das rotas Rounin Waraji: se o andar mudar fora de uma troca prevista na rota,
+-- Vigia de escadas das rotas Rounin Waraji e Senchou (so na hunt): se o andar mudar fora de uma troca prevista na rota,
 -- pausa o CaveBot e o TargetBot, volta pela escada ao lado e continua do mesmo waypoint.
 -- Se nao conseguir voltar, retoma a rota no waypoint mais proximo do andar onde esta (nunca desliga o CaveBot).
 -- O alarme so toca se isso se repetir muitas vezes. Registro em storage/vigia_escada.txt.
 
-local ROUTE = "rouninwaraji"   -- so age em perfis do CaveBot com esse nome (FARM / TASK)
+-- perfis do CaveBot vigiados (FARM / TASK). huntOnly: so entre os labels hunt e voltar
+local ROUTES = { { name = "rouninwaraji" }, { name = "senchou", huntOnly = true } }
 local WINDOW = 3               -- folga (acoes) em torno do waypoint atual para aceitar a troca prevista
 local NEAR = 8                 -- acima disso e teleporte / morte, nao escada
 local SEARCH = 3               -- raio para procurar a escada de volta
@@ -300,10 +301,16 @@ local function gap(a, b)
   return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
 end
 
-local function watching()
-  if CaveBot.isOff() then return false end
+local function watchedRoute()
   local profile = tostring(CaveBot.getCurrentProfile() or ""):lower()
-  return profile:find(ROUTE, 1, true) ~= nil
+  for _, route in ipairs(ROUTES) do
+    if profile:find(route.name, 1, true) then return route end
+  end
+  return nil
+end
+
+local function watching()
+  return not CaveBot.isOff() and watchedRoute() ~= nil
 end
 
 -- waypoint atual, trecho vigiado (da viagem ate antes do descanso) e trocas de andar previstas
@@ -313,12 +320,16 @@ local function routeState()
   local focused = list and list:getFocusedChild()
   local current, first, last = nil, 1, #children
   local planned, previous = {}, nil
+  local route = watchedRoute()
+  local huntOnly = route ~= nil and route.huntOnly == true
+  local top = nil                 -- andar mais alto (menor z) usado pela hunt
+  if huntOnly then first, last = #children + 1, 0 end
   for index, child in ipairs(children) do
     if child == focused then current = index end
     if child.action == "label" then
       local name = tostring(child.value):lower()
-      if name == "viagem" then first = index end
-      if name == "descanso" then last = index end
+      if name == (huntOnly and "hunt" or "viagem") then first = index end
+      if name == (huntOnly and "voltar" or "descanso") then last = index end
     elseif child.action == "goto" then
       local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
       if x then
@@ -327,11 +338,12 @@ local function routeState()
           planned[#planned + 1] = { from = previous, to = point }
         end
         previous = point
+        if index >= first and last == 0 and (not top or point.z < top) then top = point.z end
       end
     end
   end
   local inside = current ~= nil and current >= first and current <= last
-  return inside, current, planned
+  return inside, current, planned, huntOnly and top or nil
 end
 
 local function expected(oldPos, newPos, current, planned)
@@ -555,8 +567,16 @@ end)
 -- parado muito tempo sem alvo (player bloqueando, canto preso): so avisa
 macro(1000, function()
   if recovery or not watching() then stillPos = nil return end
-  local inside, current = routeState()
+  local inside, current, _, top = routeState()
   local me = player:getPosition()
+  -- acima do andar mais alto da hunt (ex.: o bot foi reiniciado la em cima): desce
+  if inside and top and me.z < top then
+    recovery = { z = me.z + 1, from = me, since = now, target = TargetBot.isOn(), tries = {}, wait = now + 500 }
+    if recovery.target then TargetBot.setOff() end
+    g_game.cancelAttackAndFollow()
+    log("acima dos andares da hunt em " .. coords(me) .. ": descendo")
+    return
+  end
   if not inside or g_game.getAttackingCreature() or not stillPos or stillPos.x ~= me.x or stillPos.y ~= me.y
     or stillPos.z ~= me.z then
     stillPos, stillSince = me, now
@@ -687,6 +707,7 @@ function HagoromoAuto.visit(retries)
     return true
   end)
   if finished then
+    storage.hagoromoFeito = os.time()      -- a Fila diaria pula o Hagoromo ate o proximo reinicio das tasks
     HagoromoAuto.runState = "done"
     stopRoute()
     return true

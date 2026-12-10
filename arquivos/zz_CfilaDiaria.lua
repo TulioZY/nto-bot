@@ -21,6 +21,9 @@ do
   end
   fila.steps = kept
   fila.endAtDp = nil
+  for _, step in ipairs(fila.steps) do      -- rota renomeada: a _2 virou a principal
+    if step.profile == "FARMTsuyoiKyojin_2" then step.profile = "FARMTsuyoiKyojin" end
+  end
 end
 
 local accent = corText or "#F072DC"
@@ -36,6 +39,11 @@ local SKIP_TIMEOUT = 20 * 60000   -- ms: passo pulado que nao terminou de voltar
 local EXIT_EVERY = 8000            -- ms entre tentativas da saida rapida da cave ao pular
 local OFF_TICKS = 6            -- ticks de 500 ms com o CaveBot desligado sem motivo = parado na mao
 local MAX_DEATHS = 3
+local HOME_TIMEOUT = 20 * 60000    -- ms para voltar ao DP pelo caminho da rota
+local HOME_NEAR = 15               -- distancia do DP para dar a volta por cumprida
+local HOME_RANGE = 25              -- waypoint mais longe que isso: a rota nao e a do local atual
+local RESET_TIMES = { { 0, 0 }, { 22, 5 } }   -- horarios em que as tasks do Hagoromo reiniciam (relogio do PC)
+local ZOLTAN_DONE_S = 8 * 3600     -- task do Zoltan feita: a proxima so 8 h depois
 
 -- paleta do painel de Combo
 local GREEN, YELLOW, RED, ORANGE, GRAY, WHITE, CYAN = "#7EE08A", "#FFCA70", "#FF6B6B", "#FFCA70", "#9A9A9A", "#FFFFFF", "#00FFFF"
@@ -289,12 +297,45 @@ local function currentLabel()
   return nil
 end
 
+-- o waypoint atual esta entre os labels hunt e voltar (a hunt pode ter outros labels no meio)
+local function inHunt()
+  local list = CaveBot.actionList
+  local focused = list and list:getFocusedChild()
+  if not focused then return false end
+  local inside = false
+  for _, child in ipairs(list:getChildren()) do
+    if child.action == "label" then
+      local name = tostring(child.value):lower()
+      if name == "hunt" then inside = true elseif name == "voltar" then inside = false end
+    end
+    if child == focused then return inside end
+  end
+  return false
+end
+
+-- Resumo Hunt: abre ao entrar na hunt de um passo de farm e fecha ao sair. So fecha o que a propria fila abriu.
+local wasHunting = false
+local function huntPanel(hunting)
+  if hunting == wasHunting and (hunting or not fila.huntOpened) then return end
+  wasHunting = hunting
+  if not HuntResumo then return end
+  if hunting then
+    if not storage.huntVisible then
+      fila.huntOpened = true
+      HuntResumo.show(true)
+    end
+  elseif fila.huntOpened then
+    fila.huntOpened = nil
+    HuntResumo.show(false)
+  end
+end
+
 -- assumiu um passo que ja estava na cave (ex.: reiniciou o bot la dentro): o TargetBot precisa estar ligado no trecho
 -- "hunt". A rota so liga ele ao passar pelo label hunt, e a retomada pode cair no meio da volta.
 local function ensureTarget(step)
   local routes = { hagoromo = true, bp = true, farm = true }
   if not routes[step.type] or CaveBot.isOff() then return end
-  if currentLabel() ~= "hunt" then return end
+  if not inHunt() then return end
   if TargetBot.isOff() then
     TargetBot.setOn()
     trace("passo " .. tostring(fila.index) .. ": na cave com o TargetBot desligado: ligado")
@@ -335,6 +376,126 @@ local PLACE = {
     return near(pos, TOWN, 40) or anyRouteNear("TASK", pos)
   end,
 }
+
+-- ---------------------------------------------------------------- passos ja feitos
+local function lastReset(at)
+  local best = 0
+  for back = 0, 1 do
+    for _, hm in ipairs(RESET_TIMES) do
+      local date = os.date("*t", at - back * 86400)
+      date.hour, date.min, date.sec, date.isdst = hm[1], hm[2], 0, nil
+      local value = os.time(date)
+      if value <= at and value > best then best = value end
+    end
+  end
+  return best
+end
+
+local function alreadyDone(step)
+  local at = os.time()
+  if step.type == "hagoromo" then
+    local done = tonumber(storage.hagoromoFeito)
+    return done ~= nil and done >= lastReset(at)
+  end
+  if step.type == "zoltan" then
+    local done = tonumber(step.doneAt)
+    return done ~= nil and at - done < ZOLTAN_DONE_S
+  end
+  return false
+end
+
+-- ---------------------------------------------------------------- voltar ao DP pelo caminho da rota
+-- distancia do waypoint mais proximo (mesmo andar) de uma rota com trecho "voltar"; nil se nenhum
+local function routeDistance(name, pos)
+  local text = "\n" .. tostring(g_resources.readFileContents(configDir .. "/cavebot_configs/" .. name .. ".cfg") or "")
+  if not text:find("\nlabel:voltar", 1, true) then return nil end
+  local best = nil
+  for x, y, z in text:gmatch("\ngoto:(%d+),(%d+),(%d+)") do
+    if tonumber(z) == pos.z then
+      local distance = math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y))
+      if distance <= HOME_RANGE and (not best or distance < best) then best = distance end
+    end
+  end
+  return best
+end
+
+-- a rota em que o personagem esta: a que esta carregada no CaveBot; senao a mais proxima entre as rotas
+local function findRoute(pos)
+  local current = tostring(CaveBot.getCurrentProfile() or "")
+  if current ~= "" and profileExists(current) and routeDistance(current, pos) then return current end
+  local ok, files = pcall(g_resources.listDirectoryFiles, configDir .. "/cavebot_configs", false, false)
+  local best, bestDistance = nil, HOME_RANGE + 1
+  for _, file in ipairs(ok and type(files) == "table" and files or {}) do
+    local name = tostring(file):match("^(.+)%.cfg$")
+    if name and (name:find("^FARM") or name:find("^TASK") or name:find("^NPC") or name:find("^Hagoromo")) then
+      local distance = routeDistance(name, pos)
+      if distance and (distance < bestDistance or (distance == bestDistance and name < best)) then
+        best, bestDistance = name, distance
+      end
+    end
+  end
+  return best
+end
+
+-- carrega a rota e retoma no waypoint mais proximo; o CaveBot segue dali ate o DP
+local function startHome()
+  local pos = player:getPosition()
+  local name = findRoute(pos)
+  if not name then return false end
+  if tostring(CaveBot.getCurrentProfile() or "") ~= name then CaveBot.setCurrentProfile(name) end
+  local children = CaveBot.actionList:getChildren()
+  local best, bestDistance = nil, HOME_RANGE + 1
+  for index, child in ipairs(children) do
+    if child.action == "goto" then
+      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      if x and tonumber(z) == pos.z then
+        local distance = math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y))
+        if distance < bestDistance then best, bestDistance = index, distance end
+      end
+    end
+  end
+  if not best or not children[best - 1] then return false end
+  CaveBot.resetWalking()
+  CaveBot.actionList:focusChild(children[best - 1])
+  TargetBot.setOff()
+  CaveBot.setOn()
+  trace("voltando ao DP pela rota " .. name .. " a partir de " .. pos.x .. "," .. pos.y .. "," .. pos.z)
+  return true
+end
+
+-- primeiro waypoint do trecho "voltar" ao lado do personagem: da para pular direto para ele
+local function nextToReturn()
+  local pos, inside = player:getPosition(), false
+  for _, child in ipairs(CaveBot.actionList:getChildren()) do
+    if child.action == "label" and tostring(child.value):lower() == "voltar" then
+      inside = true
+    elseif inside and child.action == "goto" then
+      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      return x ~= nil and tonumber(z) == pos.z
+        and math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y)) <= 8
+    end
+  end
+  return false
+end
+
+-- na hunt: nao da a volta na cave; pula para o "voltar" (ou sai pelo caminho curto)
+local function leaveHunt()
+  if not inHunt() or (SaidaCave and SaidaCave.running()) then return end
+  if nextToReturn() or not SaidaCave then
+    CaveBot.gotoLabel("voltar")
+  elseif now - (run.exitAt or 0) >= EXIT_EVERY then
+    run.exitAt = now
+    run.exitTries = (run.exitTries or 0) + 1
+    if run.exitTries > 3 or not SaidaCave.start() then CaveBot.gotoLabel("voltar") end
+  end
+end
+
+-- o passo comeca onde o personagem esta? (senao volta ao DP antes)
+local function startsHere(step, pos)
+  if step.type == "farm" then return step.profile ~= nil and waypointsNear(step.profile, pos, COMPAT_RANGE) end
+  local fits = PLACE[step.type]
+  return fits ~= nil and fits(pos) == true
+end
 
 -- anda ate o DP com o CaveBot e o TargetBot desligados: "arrived", "timeout" ou nil (ainda indo)
 local function walkTown()
@@ -378,10 +539,16 @@ local function haltCurrent()
   local adapter = step and ADAPTER[step.type]
   local wasRunning = run.phase == "run"
   run.phase = "gap"
+  if SaidaCave then SaidaCave.stop() end
   if wasRunning and adapter and adapter.ready(step) then pcall(adapter.stop, step) end
   CaveBot.setOff()
   TargetBot.setOff()
 end
+
+macro(1000, function()
+  local step = fila.running and fila.steps[fila.index]
+  huntPanel(step ~= nil and step ~= false and step.type == "farm" and run.phase == "run" and not CaveBot.isOff() and inHunt())
+end)
 
 local lastPhase = nil
 macro(500, function()
@@ -400,6 +567,12 @@ macro(500, function()
 
   if not run.phase then
     if step.type ~= "zoltan" and ZoltanTask and ZoltanTask.isRunning() then ZoltanTask.stop() end   -- um sistema por vez
+    if alreadyDone(step) then
+      setResult(fila.index, "ok", "ja feito neste periodo")
+      trace("passo " .. fila.index .. ": ja feito, pulado")
+      run.phase, run.since = "gap", now
+      return
+    end
     applyRules(step)
     local adapter = ADAPTER[step.type]
     if not adapter.ready(step) then
@@ -426,6 +599,20 @@ macro(500, function()
       trace("passo " .. fila.index .. ": continuando a rota de onde estava")
       return
     end
+    -- longe do DP e fora da rota deste passo: volta primeiro pelo caminho da rota em que esta
+    local here = player:getPosition()
+    if not near(here, TOWN, 40) and not startsHere(step, here) then
+      if run.homed ~= fila.index and startHome() then
+        setResult(fila.index, "volta", "para Konoha")
+        run.phase, run.since, run.offTicks, run.exitAt, run.exitTries = "home", now, 0, 0, 0
+        return
+      end
+      warn("[Fila] nao sei voltar ao DP a partir daqui. Leve o personagem para Konoha e inicie de novo.")
+      pcall(playSound, "/sounds/alarm.ogg")
+      trace("sem rota para voltar de " .. here.x .. "," .. here.y .. "," .. here.z)
+      setResult(fila.index, "falhou", "nao sei voltar ao DP daqui")
+      return finish("parada: nao achei o caminho de volta")
+    end
     local fits = PLACE[step.type]
     if fits and not fits(player:getPosition()) then
       local me = player:getPosition()
@@ -443,7 +630,27 @@ macro(500, function()
       return
     end
     setResult(fila.index, "prep")
-    run.phase, run.since, run.walkAt = TYPES[step.type].town and "town" or "start", now, 0
+    local inRoute = step.type == "farm" and not near(here, TOWN, 40)     -- ja esta na cave deste farm
+    run.phase, run.since, run.walkAt = (TYPES[step.type].town and not inRoute) and "town" or "start", now, 0
+    return
+  end
+
+  if run.phase == "home" then
+    local pos, label = player:getPosition(), currentLabel()
+    if near(pos, TOWN, HOME_NEAR) or ((label == "descanso" or label == "healingstamina") and near(pos, TOWN, 40)) then
+      if SaidaCave then SaidaCave.stop() end
+      CaveBot.setOff()
+      TargetBot.setOff()
+      run.homed, run.phase = fila.index, nil
+      return
+    end
+    run.offTicks = CaveBot.isOff() and (run.offTicks + 1) or 0
+    if run.offTicks > OFF_TICKS then return manualStop("CaveBot desligado na volta") end
+    if now - run.since > HOME_TIMEOUT then
+      haltCurrent()
+      return finish("parada: nao consegui voltar ao DP em 20 min")
+    end
+    leaveHunt()
     return
   end
 
@@ -498,7 +705,7 @@ macro(500, function()
       if state == "stopped" then return manualStop("pelo proprio sistema do passo") end
       if step.type ~= "dungeons" then
         TargetBot.setOff()
-        if currentLabel() == "hunt" and SaidaCave and not SaidaCave.running() and now - (run.exitAt or 0) >= EXIT_EVERY then
+        if inHunt() and SaidaCave and not SaidaCave.running() and now - (run.exitAt or 0) >= EXIT_EVERY then
           run.exitAt = now
           trace("pulando: saida rapida da cave")
           SaidaCave.start()
@@ -530,6 +737,7 @@ macro(500, function()
         run.cleanDone = true
         run.cleanNote = LimparBags.state == "done" and "bags limpas" or ("bags: " .. tostring(LimparBags.message))
       end
+      if step.type == "zoltan" then step.doneAt = os.time() end
       return endStep("ok", run.cleanNote)
     end
     if state == "failed" then return endStep("falhou", "o sistema parou com alarme") end
@@ -571,6 +779,7 @@ local function stopQueue()
   trace("botao Parar fila clicado")
   local index = fila.index
   haltCurrent()
+  if not near(player:getPosition(), TOWN, 40) and not isInPz() then TargetBot.setOn() end
   finish("parado manualmente pelo usuario")
   if fila.steps[index] then setResult(index, "parado", "manualmente") end
 end
@@ -973,7 +1182,7 @@ addWindow.closeButton.onClick = addWindow.closeX.onClick
 rules.closeX.onClick = function() rules:hide() end
 rules.closeButton.onClick = rules.closeX.onClick
 
-window.hint:setText("Arraste uma linha para mudar a ordem (com a fila parada)." .. string.char(10) .. "Regras: Summons, Looting e mortes de cada passo | x remove")
+window.hint:setText("Arraste para mudar a ordem (rodando: so os passos depois do atual)." .. string.char(10) .. "Regras: Summons, Looting e mortes de cada passo | x remove")
 
 -- efeito ao passar o mouse
 local hoverItems = {}
@@ -1157,9 +1366,10 @@ UIWidget
 
 local rowsPanel = window:recursiveGetChildById("rows")
 
-local function locked()
-  if fila.running then
-    fila.note = "pare a fila para mudar a lista"
+-- com a fila rodando, o passo atual e os anteriores ficam travados; os de depois podem mudar
+local function locked(index)
+  if fila.running and index and index <= fila.index then
+    fila.note = "pare a fila para mudar o passo atual"
     return true
   end
   fila.note = nil
@@ -1177,8 +1387,7 @@ end
 local function makeDraggable(row, step)
   row.step = step
   row.onDragEnter = function(self)
-    if fila.running then
-      fila.note = "pare a fila para mudar a ordem"
+    if locked(indexOf(step)) then
       update()
       return false
     end
@@ -1188,7 +1397,8 @@ local function makeDraggable(row, step)
   end
   row.onDragMove = function(self, mousePos)
     for _, other in ipairs(rowsPanel:getChildren()) do
-      if other ~= self and mousePos.y >= other:getY() and mousePos.y < other:getY() + other:getHeight() then
+      if other ~= self and mousePos.y >= other:getY() and mousePos.y < other:getY() + other:getHeight()
+          and not (fila.running and rowsPanel:getChildIndex(other) <= fila.index) then
         rowsPanel:moveChildToIndex(self, rowsPanel:getChildIndex(other))
         break
       end
@@ -1204,10 +1414,18 @@ local function makeDraggable(row, step)
         widgets[#widgets + 1] = other
       end
     end
-    if #ordered == #fila.steps then
-      fila.steps, rowWidgets = ordered, widgets
-      fila.results = {}
+    local valid = #ordered == #fila.steps
+    if valid and fila.running then       -- a fila pode ter avancado durante o arrasto
+      for index = 1, math.min(fila.index, #ordered) do
+        if ordered[index] ~= fila.steps[index] then valid = false end
+      end
     end
+    if valid then
+      fila.steps, rowWidgets = ordered, widgets
+      if not fila.running then fila.results = {} end
+    end
+    rules:hide()
+    if not valid then rebuild() end
     trace("arrasto terminou")
     update()
     return true
@@ -1229,8 +1447,9 @@ rebuild = function()
       rules:focus()
     end
     row.delButton.onClick = function()
-      if locked() then return update() end
+      if locked(indexOf(step)) then return update() end
       table.remove(fila.steps, indexOf(step))
+      if not fila.running then fila.results = {} end
       rules:hide()
       rebuild()
     end
@@ -1260,6 +1479,7 @@ update = function()
         if look then text, color = look[1], look[2] end
         if result.note then text = text .. ": " .. result.note end
       end
+      row.delButton:setVisible(not (fila.running and index <= fila.index))
       row.num:setText(tostring(index))
       row.name:setText(TYPES[step.type].name)
       row.info:setText(summary(step))
@@ -1285,7 +1505,7 @@ local CHOICES = {
 
 local function add(kind)
   trace("adicionar passo " .. kind)
-  if locked() then return update() end
+  fila.note = nil
   local wasEmpty = #fila.steps == 0
   local created = newStep(kind)
   fila.steps[#fila.steps + 1] = created
@@ -1315,7 +1535,7 @@ for _, choice in ipairs(CHOICES) do
 end
 
 openAdd = function()
-  if locked() then return update() end
+  fila.note = nil
   trace("abrindo janela de adicionar")
   addWindow:show()
   addWindow:raise()
@@ -1343,8 +1563,145 @@ UI.Button("Fila diaria", function()
 end)
 
 trace("carregamento completo")
+-- ---------------------------------------------------------------- usado pelo controle remoto (zz_CmultiControle.lua)
+local home = nil               -- volta ao DP fora da fila: { state, why, since, off }
+
+local function atHome()
+  local pos, label = player:getPosition(), currentLabel()
+  return near(pos, TOWN, HOME_NEAR) or ((label == "descanso" or label == "healingstamina") and near(pos, TOWN, 40))
+end
+
+local function goHome()
+  if fila.running then return false, "a fila esta rodando" end
+  run = {}
+  if near(player:getPosition(), TOWN, HOME_NEAR) then
+    home = { state = "ok" }
+    return true
+  end
+  if startHome() then
+    home = { state = "andando", since = now, off = 0 }
+  elseif near(player:getPosition(), TOWN, 40) then      -- perto do DP e fora de rota: anda ate la
+    run.since, run.walkAt = now, 0
+    home = { state = "andando", walk = true }
+  else
+    return false, "nao sei voltar ao DP daqui"
+  end
+  return true
+end
+
+local function cancelHome()
+  if home and home.state == "andando" then
+    home = nil
+    if SaidaCave then SaidaCave.stop() end
+    CaveBot.setOff()
+  end
+end
+
+local function homeFail(why)
+  if SaidaCave then SaidaCave.stop() end
+  home = { state = "falhou", why = why }
+end
+
+macro(500, function()
+  if not home or home.state ~= "andando" then return end
+  if fila.running then return homeFail("a fila foi iniciada na mao") end
+  if home.walk then
+    local result = walkTown()
+    if result == "arrived" then home = { state = "ok" } elseif result then homeFail("nao consegui chegar ao DP") end
+    return
+  end
+  if atHome() then
+    if SaidaCave then SaidaCave.stop() end
+    CaveBot.setOff()
+    TargetBot.setOff()
+    home = { state = "ok" }
+    return
+  end
+  home.off = CaveBot.isOff() and (home.off + 1) or 0
+  if home.off > OFF_TICKS then return homeFail("CaveBot desligado na volta") end
+  if now - home.since > HOME_TIMEOUT then
+    CaveBot.setOff()
+    return homeFail("nao cheguei ao DP em 20 min")
+  end
+  leaveHunt()
+end)
+
+-- continua a fila do passo em que parou, sem refazer os anteriores
+local function resumeQueue(index)
+  if fila.running or not index or not fila.steps[index] then return false end
+  cancelHome()
+  takeSnapshot()
+  for i = index, #fila.steps do fila.results[i] = nil end
+  fila.index, fila.running, fila.status, fila.note = index, true, "rodando", nil
+  run = {}
+  warn("[Fila] continuando do passo " .. index .. ".")
+  update()
+  return true
+end
+
+-- mudancas na lista pedidas de fora: com a fila rodando, so os passos depois do atual
+local function editList(index, kind)
+  local step = fila.steps[index]
+  if not step or step.type ~= kind then return nil, "a lista mudou: abra de novo" end
+  if locked(index) then return nil, "passo atual ou ja feito: pare a fila" end
+  return step
+end
+
+local function changed()
+  if not fila.running then fila.results = {} end
+  rules:hide()
+  rebuild()
+  return true
+end
+
+local function addStep(kind, profile)
+  if not TYPES[kind] then return false, "passo desconhecido" end
+  if kind == "farm" and not profileExists(profile) then return false, "rota nao encontrada" end
+  local step = newStep(kind)
+  if kind == "farm" then step.profile = profile end
+  fila.steps[#fila.steps + 1] = step
+  return changed()
+end
+
+local function removeStep(index, kind)
+  local step, why = editList(index, kind)
+  if not step then return false, why end
+  table.remove(fila.steps, index)
+  return changed()
+end
+
+local function moveStep(index, delta, kind)
+  local step, why = editList(index, kind)
+  if not step then return false, why end
+  local other = index + delta
+  if other < 1 or other > #fila.steps or (fila.running and other <= fila.index) then return false, "nao da para mover para ai" end
+  table.remove(fila.steps, index)
+  table.insert(fila.steps, other, step)
+  return changed()
+end
+
+local function info()
+  local steps = {}
+  for index, step in ipairs(fila.steps) do
+    steps[index] = { type = step.type, profile = step.profile, name = TYPES[step.type].name }
+  end
+  return { running = fila.running == true, index = fila.index, steps = steps }
+end
+
 FilaDiaria = {
   running = function() return fila.running == true end,
+  start = function() cancelHome() startQueue() update() return fila.running == true end,
+  skip = function() skipStep() update() end,
+  add = addStep,
+  remove = removeStep,
+  move = moveStep,
+  info = info,
+  farms = farmProfiles,
+  stop = function() stopQueue() update() end,
+  resume = resumeQueue,
+  goHome = goHome,
+  cancelHome = cancelHome,
+  homeState = function() if not home then return "falhou", "interrompido" end return home.state, home.why end,
   skipping = function() return fila.running == true and run.skipping == true end,
   skipArrived = function() if run.skipping then run.arrived = true end end,
   step = function() return fila.running and fila.steps[fila.index] and TYPES[fila.steps[fila.index].type].name or nil end,

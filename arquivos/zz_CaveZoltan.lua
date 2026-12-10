@@ -1,11 +1,11 @@
--- Auto Task Zoltan (task de fama), 100% automatico: vai ao Zoltan (rota FARMZoltan), resgata, ativa a task aleatoria, descobre o
+-- Auto Task Zoltan (task de fama), 100% automatico: vai ao Zoltan (rota NPCZoltan), resgata, ativa a task aleatoria, descobre o
 -- monstro com "!taskfama", vai para a cave dele e volta ao Zoltan quando liberar. Prazos: 6 h para completar, 8 h para resgatar e
 -- pegar a proxima. Tudo fica salvo no storage (vale depois de fechar o cliente). Quando o horario da task nao e conhecido (task
 -- pega na mao), o bot tenta o Zoltan e confere pelo !taskfama se saiu uma task nova; se nao saiu, tenta de novo mais tarde.
 
 local ZOLTAN_POS = { x = 128, y = 1304, z = 6 }
 local TOWN = { x = 1026, y = 916, z = 7 }
-local TRAVEL = "FARMZoltan"
+local TRAVEL = "NPCZoltan"
 local TASK_S, CLAIM_S = 6 * 3600, 8 * 3600
 local NPC_OP = 82
 local RETRY_S, RETRY_APPROX_S = 1800, 3600   -- Zoltan nao liberou: nova tentativa em 30 min (1 h se o horario e estimado)
@@ -17,7 +17,7 @@ local MOBS = {
   { "Heishi", "FARMHeishi" }, { "Ibuki", "FARMIbuki" }, { "Iranki", "FARMIranki" },
   { "Jaakuna Tako", "FARMJaakunaTako" }, { "Keshin", "FARMKeshin" }, { "Mamushi", "FARMMamushi" },
   { "Miratsu", "FARMMiratsu" }, { "Ribaiasan", "FARMRibaiasan" }, { "Scorpion", "FARMScorpion" },
-  { "Senchou", "FARMSenchou" }, { "Supreme Sand", "FARMSupremeSand" }, { "Tsuyoi Kyojin", "FARMTsuyoiKyojin_2" },
+  { "Senchou", "FARMSenchou" }, { "Supreme Sand", "FARMSupremeSand" }, { "Tsuyoi Kyojin", "FARMTsuyoiKyojin" },
   { "Ultimate Skeleton", "FARMUltimateSkeleton" }, { "Vampire", "FARMVampire" },
   { "Vampire Mutated", "FARMVampireMutated" }, { "Wamu", "FARMWamu" }, { "Zyhan", "FARMZyhan" },
 }

@@ -729,6 +729,7 @@ local function toDeliver(entry)
 end
 
 function BPRoute.finish(name)
+  if FilaDiaria and FilaDiaria.skipping() then FilaDiaria.skipArrived() end   -- passo pulado: terminou aqui
   local status, entry, by = BPTask.status(name)
   if toDeliver(entry) then
     warn("[BP task] " .. entry.item .. " completo na mochila: clique em Entregar no Battle Pass.")

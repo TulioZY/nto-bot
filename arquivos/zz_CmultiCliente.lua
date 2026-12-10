@@ -189,10 +189,13 @@ write = function()
     deaths = storage.hagoromoMortes or 0,
     idle = os.time() - lastActive,
     task = currentTask(),
+    remote = MultiControle and MultiControle.status() or nil,
     alert = alert and { t = alert.t, first = alert.first or alert.t, reason = alert.reason, count = alert.count } or nil,
   }
   pcall(function() g_resources.writeFileContents(STATUS_FILE, json.encode(data, 2)) end)
 end
+
+MultiCliente = { update = function() dirty = true pcall(write) end }   -- o controle remoto responde na hora
 
 -- grava a cada 4 s e na hora quando um alerta nasce ou e reconhecido
 macro(1000, function()
@@ -269,7 +272,7 @@ end
 
 local window = setupUI([[
 UIWindow
-  size: 430 450
+  size: 460 470
   padding: 10
   background-color: #000000CC
   draggable: true
@@ -304,7 +307,7 @@ UIWindow
     anchors.top: banner.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: autoCheck.top
+    anchors.bottom: remoteCheck.top
     margin-top: 6
     margin-right: 18
     margin-bottom: 6
@@ -327,6 +330,15 @@ UIWindow
     margin-left: 2
     step: 14
     pixels-scroll: true
+
+  CheckBox
+    id: remoteCheck
+    anchors.bottom: autoCheck.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 2
+    text: Aceitar comandos remotos neste personagem
+    font: verdana-11px-rounded
 
   CheckBox
     id: autoCheck
@@ -404,6 +416,12 @@ window.onDragLeave = function(widget)
 end
 window.closeButton.onClick = function() window:hide() end
 window.autoCheck:setChecked(cfg.auto == true)
+window.remoteCheck:setChecked(cfg.accept == true)
+window.remoteCheck.onClick = function()
+  cfg.accept = not cfg.accept
+  window.remoteCheck:setChecked(cfg.accept)
+  dirty = true
+end
 window.titleCheck:setChecked(cfg.title == true)
 window.raiseCheck:setChecked(cfg.raise == true)
 window.autoCheck.onClick = function()
@@ -480,12 +498,22 @@ UIWidget
     font: verdana-11px-rounded
 
   Button
-    id: ackButton
-    text: OK
+    id: controlButton
+    text: Controlar
     anchors.top: parent.top
     anchors.right: parent.right
     margin-top: 4
     margin-right: 6
+    size: 62 18
+    font: verdana-11px-rounded
+
+  Button
+    id: ackButton
+    text: OK
+    anchors.top: parent.top
+    anchors.right: controlButton.left
+    margin-top: 4
+    margin-right: 4
     size: 40 18
     font: verdana-11px-rounded
 ]]
@@ -625,6 +653,9 @@ refresh = function(list)
     end
     row.ackButton.onClick = function() askAck(data) end
     row.goButton.onClick = function() askGo(data) end
+    row.controlButton.onClick = function() if MultiControle then MultiControle.open(data) end end
+    row.controlButton:setVisible(MultiControle ~= nil and data.folder ~= OWN_FOLDER and data.alive == true
+      and type(data.remote) == "table")
     paintRow(row, data)
     if rowsPanel:getChildIndex(row) ~= index then rowsPanel:moveChildToIndex(row, index) end
     if data.alive then online = online + 1 else offline = offline + 1 end
@@ -706,6 +737,7 @@ macro(1000, function()
       end
     end
   end
+  if MultiControle then pcall(MultiControle.refresh, list) end
   if window:isVisible() then
     refresh(list)
   elseif fresh and cfg.auto and others > 0 then
