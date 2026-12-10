@@ -1,7 +1,7 @@
 {
- "versao": "1.20.0",
+ "versao": "1.20.1",
  "notas": [
-  "Novo: Auto Task Zoltan (task de fama) automatico, com modo uma task ou infinito e passo na Fila diaria; 12 rotas de farm novas; Multi-cliente mais leve; Auto Hagoromo sem alarme no fim das tasks do dia"
+  "Auto Task Zoltan: protecao para monstro sem rota cadastrada (avisa, fica no DP e nao volta ao Zoltan a toa)"
  ],
  "arquivos": [
   {
@@ -1834,11 +1834,13 @@
   },
   {
    "caminho": "zz_CaveZoltan.lua",
-   "hash": "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf",
+   "hash": "6e660c4b61b364258a20701b8c82a5d1192714e23d5c51bb9877b86352572cd2",
    "desde": "1.20.0",
    "tipo": "essencial",
    "descricao": "Auto Task Zoltan (task de fama) automatico",
-   "anteriores": []
+   "anteriores": [
+    "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf"
+   ]
   },
   {
    "caminho": "zz_CfilaDiaria.lua",

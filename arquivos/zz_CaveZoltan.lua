@@ -155,6 +155,10 @@ local function closeWindow()
   if modules.game_npc and modules.game_npc.closeZoltan then pcall(modules.game_npc.closeZoltan) end
 end
 
+local function mobName(task)
+  return byKey[task.mob] and byKey[task.mob][1] or task.name or "monstro nao reconhecido"
+end
+
 -- ---------------------------------------------------------------- historico e totais
 -- guarda a task que esta terminando (uma vez so)
 local function archive()
@@ -165,7 +169,7 @@ local function archive()
   if done then db.totals.tasks = db.totals.tasks + 1 end
   db.totals.kills = db.totals.kills + (task.kills or 0)
   db.totals.points = db.totals.points + (done and reward() or pointsFor(task.kills))
-  table.insert(db.history, 1, { day = os.date("%d/%m %H:%M"), mob = byKey[task.mob] and byKey[task.mob][1] or task.mob,
+  table.insert(db.history, 1, { day = os.date("%d/%m %H:%M"), mob = mobName(task),
     kills = task.kills or 0, total = task.total or 500, points = (done and reward() or pointsFor(task.kills)) })
   while #db.history > 6 do table.remove(db.history) end
 end
@@ -206,27 +210,41 @@ local function onEnded()
   end
 end
 
+-- monstro sorteado que ainda nao tem rota: a task e registrada mesmo assim (conta abates e prazos), o bot avisa com o alarme
+-- e nao sai cacando; espera no DP ate liberar a proxima
+local function warnNoRoute(name)
+  if db.warnedMob == name then return end
+  db.warnedMob = name
+  say_("Task sem rota cadastrada: " .. name .. ". Faca na mao ou aguarde a proxima.")
+  pcall(playSound, "/sounds/alarm.ogg")
+end
+
 local function onProgress(name, kills, total)
   local key = norm(name)
-  if not byKey[key] then
-    say_("Monstro da task sem rota cadastrada: " .. name)
-    return
-  end
   local task, pending = rec(), db.pending
   if pending then
     -- so vale como task NOVA se mudou o monstro ou a contagem recomecou
     if not task or task.mob ~= key or kills == 0 or kills < (task.kills or 0) then
       archive()
       adopt(key, kills, total, pending.sentAt)
+      db.task.name = name
       db.pending, db.retryAt, db.worked = nil, nil, true
-      say_("Task nova: " .. byKey[key][1] .. " (" .. kills .. "/" .. total .. ").")
       closeWindow()
+      if byKey[key] then
+        db.warnedMob = nil
+        say_("Task nova: " .. byKey[key][1] .. " (" .. kills .. "/" .. total .. ").")
+      else
+        db.warnedMob = nil
+        warnNoRoute(name)
+      end
     end
     return
   end
   if not task or task.ended or task.mob ~= key or kills + 20 < (task.kills or 0) then
     archive()
     adopt(key, kills, total, os.time(), true)   -- task pega na mao: horario desconhecido
+    db.task.name = name
+    if not byKey[key] then warnNoRoute(name) end
     return
   end
   setCount(task, kills, total)
@@ -345,6 +363,14 @@ local function engine()
     end
   end
 
+  if single() and step == nil and task and not byKey[task.mob] and not due(task, time) then
+    if goHome() then return end
+    if not CaveBot.isOff() then leaveRoute() return end
+    finish("Task sem rota cadastrada (" .. mobName(task) .. "). Parado no DP.")
+    db.runState = "failed"
+    return
+  end
+
   if step ~= nil or due(task, time) then
     if step ~= nil or dist(player:getPosition(), ZOLTAN_POS) <= 3 then
       if not CaveBot.isOff() then CaveBot.setOff() end
@@ -363,7 +389,7 @@ local function engine()
     if not task then message = "Aguardando para tentar o Zoltan de novo."
     elseif done then message = "Task completa. Aguardando para resgatar."
     elseif expired then message = "Task encerrada (prazo). Aguardando para pegar a proxima."
-    else message = "Monstro da task nao reconhecido. Aguardando o proximo prazo." end
+    else message = "Task sem rota (" .. mobName(task) .. "). Aguardando a proxima." end
     if goHome() then return end
     if not CaveBot.isOff() and (profile() == TRAVEL or byKey[task and task.mob] and profile() == byKey[task.mob][2]) then
       leaveRoute()
@@ -601,7 +627,7 @@ local function paint()
   local function at(stamp) return os.date(os.date("%d/%m", stamp) == os.date("%d/%m", time) and "%H:%M" or "%d/%m %H:%M", stamp) end
   if task then
     kills, total = task.kills or 0, task.total or 500
-    window.mob:setText(byKey[task.mob] and byKey[task.mob][1] or "monstro nao reconhecido")
+    window.mob:setText(byKey[task.mob] and mobName(task) or (mobName(task) .. "  (SEM ROTA)"))
     window.count:setText(kills .. " / " .. total .. " abates  (faltam " .. math.max(total - kills, 0) .. ")\nPontos: "
       .. (kills >= total and reward() or pointsFor(kills)) .. "  |  total ao completar: " .. reward() .. " (" .. (ACCOUNT[tonumber(db.per) or 4] or "Premium") .. ")")
     local limit, claim = task.acceptedAt + TASK_S, task.acceptedAt + CLAIM_S
