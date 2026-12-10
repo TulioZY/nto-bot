@@ -1,7 +1,7 @@
 {
- "versao": "1.21.2",
+ "versao": "1.21.3",
  "notas": [
-  "Follow Attack mais rapido: reage na hora ao alvo e fica colado nele"
+  "Summons: opcao renomeada para Permitir Kai com este summon ativo"
  ],
  "arquivos": [
   {
@@ -1796,12 +1796,13 @@
   },
   {
    "caminho": "xSummons.lua",
-   "hash": "1ecf0d740fe3b77a598acf2607ece18a0dcce1a57112765b3a59428ecdb0cbcf",
+   "hash": "8f30f8504ef86892e953628c957b8c311a011edf6d0ef2a87bc74d58d45f03ce",
    "desde": "1.15.0",
    "tipo": "personagem",
    "descricao": "painel de Summons na aba Main (invoca de novo o que faltar); vem com bunshin no jutsu, desligado",
    "anteriores": [
-    "1078e3a1f8bd42e26f819856854ef7cdaad87581e599ac0e0190cdb4468b0f25"
+    "1078e3a1f8bd42e26f819856854ef7cdaad87581e599ac0e0190cdb4468b0f25",
+    "1ecf0d740fe3b77a598acf2607ece18a0dcce1a57112765b3a59428ecdb0cbcf"
    ]
   },
   {

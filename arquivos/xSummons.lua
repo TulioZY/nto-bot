@@ -390,7 +390,7 @@ UIWindow
     margin-left: 292
     margin-right: 12
     font: verdana-11px-rounded
-    text: Usar kai com este em recarga
+    text: Permitir Kai com este summon ativo
 
   Button
     id: save
