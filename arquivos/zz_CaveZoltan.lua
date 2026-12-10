@@ -666,11 +666,11 @@ local function paint()
   window.bar:setVisible(task ~= nil and kills > 0)
 
   local current = (task and not task.archived) and (task.kills or 0) or 0
-  window.totals:setText("Total: " .. (db.totals.tasks + ((task and not task.archived and current >= (task.total or 500)) and 1 or 0)) .. " tasks completas | " .. (db.totals.kills + current) .. " abates | +"
-    .. (db.totals.points + ((task and not task.archived and current >= (task.total or 500)) and reward() or pointsFor(current))) .. " pontos")
+  window.totals:setText("Tasks completas: " .. (db.totals.tasks + ((task and not task.archived and current >= (task.total or 500)) and 1 or 0)))
   local lines = { "Ultimas tasks:" }
   for _, item in ipairs(db.history) do
-    lines[#lines + 1] = item.day .. "  " .. item.mob .. "  " .. item.kills .. "/" .. item.total .. "  +" .. item.points .. " pts"
+    lines[#lines + 1] = item.day .. "  " .. item.mob .. "  " .. item.kills .. "/" .. item.total
+      .. (item.kills >= item.total and ("  +" .. item.points .. " pts") or "  (nao concluida)")
   end
   if #db.history == 0 then lines[#lines + 1] = "(nenhuma ainda)" end
   window.history:setText(table.concat(lines, "\n"))

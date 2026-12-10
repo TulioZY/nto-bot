@@ -1,7 +1,7 @@
 {
- "versao": "1.20.2",
+ "versao": "1.20.3",
  "notas": [
-  "Rotas de farm: Heishi_2, Rounin Waraji e Rounin Waraji_2"
+  "Vigia de escada nao desliga mais o CaveBot (retoma no waypoint mais proximo); Auto Task Zoltan mostra so as tasks completas no total"
  ],
  "arquivos": [
   {
@@ -1843,7 +1843,7 @@
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0",
+   "hash": "a1eaf8a0fc1a19e0da209c6d5bbbd33f754ec96443e9dc547d2afe101e3c112d",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
@@ -1853,17 +1853,19 @@
     "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
     "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
     "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
-    "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d"
+    "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d",
+    "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0"
    ]
   },
   {
    "caminho": "zz_CaveZoltan.lua",
-   "hash": "6e660c4b61b364258a20701b8c82a5d1192714e23d5c51bb9877b86352572cd2",
+   "hash": "c1d2a7bed5faa78d39f7349a8d466621c3418ff0c00781695e693e6117ef29b9",
    "desde": "1.20.0",
    "tipo": "essencial",
    "descricao": "Auto Task Zoltan (task de fama) automatico",
    "anteriores": [
-    "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf"
+    "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf",
+    "6e660c4b61b364258a20701b8c82a5d1192714e23d5c51bb9877b86352572cd2"
    ]
   },
   {

@@ -264,7 +264,8 @@ do
 
 -- Vigia de escadas das rotas Rounin Waraji: se o andar mudar fora de uma troca prevista na rota,
 -- pausa o CaveBot e o TargetBot, volta pela escada ao lado e continua do mesmo waypoint.
--- Se nao conseguir voltar, para tudo e toca o alarme. Registro em storage/vigia_escada.txt.
+-- Se nao conseguir voltar, retoma a rota no waypoint mais proximo do andar onde esta (nunca desliga o CaveBot).
+-- O alarme so toca se isso se repetir muitas vezes. Registro em storage/vigia_escada.txt.
 
 local ROUTE = "rouninwaraji"   -- so age em perfis do CaveBot com esse nome (FARM / TASK)
 local WINDOW = 3               -- folga (acoes) em torno do waypoint atual para aceitar a troca prevista
@@ -344,6 +345,78 @@ local function expected(oldPos, newPos, current, planned)
 end
 
 VigiaEscada = { recovering = function() return recovery ~= nil end }
+
+local RESUME_RANGE = 40          -- waypoint mais longe que isso nao serve para retomar
+local REPEAT_MAX, REPEAT_MS = 4, 600000
+local resumes = {}
+
+-- alarme so quando as retomadas se repetem (algo realmente errado); o CaveBot continua ligado
+local function countResume(me)
+  local fresh = { now }
+  for _, at in ipairs(resumes) do
+    if now - at < REPEAT_MS then fresh[#fresh + 1] = at end
+  end
+  resumes = fresh
+  if #resumes >= REPEAT_MAX then
+    resumes = {}
+    alarm("retomei a rota " .. REPEAT_MAX .. " vezes em 10 min perto de " .. coords(me) .. ". Confira o caminho.")
+  end
+end
+
+-- foca o waypoint alcancavel mais proximo no andar atual. Cacando, procura so no trecho da cave (hunt..voltar)
+local function resumeNearest(me)
+  local list = CaveBot.actionList
+  local children = list and list:getChildren() or {}
+  local focused = list and list:getFocusedChild()
+  local current, hunt, back = nil, nil, nil
+  for index, child in ipairs(children) do
+    if child == focused then current = index end
+    if child.action == "label" then
+      local name = tostring(child.value):lower()
+      if name == "hunt" then hunt = index end
+      if name == "voltar" then back = index end
+    end
+  end
+  local first, last = 1, #children
+  if current and hunt and back and current >= hunt and current <= back then first, last = hunt, back end
+  local candidates = {}
+  for index = first, last do
+    local child = children[index]
+    if child and child.action == "goto" then
+      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      if x and tonumber(z) == me.z then
+        local point = { x = tonumber(x), y = tonumber(y), z = tonumber(z) }
+        local distance = gap(point, me)
+        if distance <= RESUME_RANGE then
+          candidates[#candidates + 1] = { index = index, pos = point, distance = distance,
+            ahead = (current and index >= current) and 0 or 1 }
+        end
+      end
+    end
+  end
+  table.sort(candidates, function(a, b)
+    if a.distance ~= b.distance then return a.distance < b.distance end
+    if a.ahead ~= b.ahead then return a.ahead < b.ahead end
+    return a.index < b.index
+  end)
+  local best = nil
+  for i = 1, math.min(#candidates, 12) do
+    local c = candidates[i]
+    if c.distance <= 1 or findPath(me, c.pos, RESUME_RANGE * 2, { precision = 1, ignoreNonPathable = true }) then
+      best = c
+      break
+    end
+  end
+  best = best or candidates[1]
+  CaveBot.resetWalking()
+  if best and children[best.index - 1] then
+    -- o CaveBot avanca uma linha depois desta acao: foca a anterior para executar esse waypoint em seguida
+    list:focusChild(children[best.index - 1])
+    log("retomando no waypoint " .. coords(best.pos) .. " (acao " .. best.index .. "), estou em " .. coords(me))
+  else
+    log("sem waypoint no andar em " .. coords(me) .. ": a rota segue de onde esta")
+  end
+end
 
 local function finish()
   if recovery and recovery.target then TargetBot.setOn() end
@@ -431,10 +504,12 @@ macro(100, function()
     finish()
     return
   end
-  if now - recovery.since > LIMIT_MS then
-    alarm("nao consegui voltar para o andar " .. recovery.z .. " (estou em " .. coords(me) .. "). CaveBot desligado.")
-    CaveBot.setOff()
-    finish()          -- TargetBot religado para o personagem se defender
+  -- nao deu para voltar (sem escada por perto ou demorou): segue a rota do andar onde esta
+  if now - recovery.since > LIMIT_MS or (recovery.empty and now - recovery.since > 2500) then
+    log("nao consegui voltar para o andar " .. recovery.z .. " (estou em " .. coords(me) .. ")")
+    resumeNearest(me)
+    countResume(me)
+    finish()          -- TargetBot religado
     return
   end
   -- primeira escada ainda nao esgotada: pisa nela; se nao mudar de andar, tenta usar
@@ -488,8 +563,9 @@ macro(1000, function()
     return
   end
   if now - stillSince > IDLE_MS then
-    alarm("parado ha 1 minuto em " .. coords(me) .. " (acao " .. current .. "). Confira o caminho.")
-    CaveBot.resetWalking()
+    log("parado ha 1 minuto em " .. coords(me) .. " (acao " .. current .. ")")
+    resumeNearest(me)
+    countResume(me)
     stillSince = now
   end
 end)
