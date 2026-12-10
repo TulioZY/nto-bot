@@ -607,7 +607,7 @@ function HagoromoAuto.visit(retries)
     storage.hagoromo = nil
     stats.finished = true
     warn("[Hagoromo] tasks do dia concluidas (" .. view.used .. "/" .. view.max .. "). CaveBot desligado.")
-    pcall(playSound, "/sounds/alarm.ogg")
+    -- fim normal das tasks do dia: sem alarme (nao e pedido de ajuda)
     return true
   end)
   if finished then

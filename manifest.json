@@ -1,7 +1,7 @@
 {
- "versao": "1.19.2",
+ "versao": "1.20.0",
  "notas": [
-  "Multi-cliente: botao Ir, clientes fechados saem da lista, janela em segundo plano vem para a frente; Limpar bags abre bag interna quando a de destino enche"
+  "Novo: Auto Task Zoltan (task de fama) automatico, com modo uma task ou infinito e passo na Fila diaria; 12 rotas de farm novas; Multi-cliente mais leve; Auto Hagoromo sem alarme no fim das tasks do dia"
  ],
  "arquivos": [
   {
@@ -547,6 +547,22 @@
    ]
   },
   {
+   "caminho": "cavebot_configs/FARMAkamanto.cfg",
+   "hash": "0c3cdd8b4f9a9b45ccf5f0226d5a03e1a57efcf7df5fb9a06fa471d876f6cf9b",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Akamanto",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMAkaname.cfg",
+   "hash": "2a7f14d603661bc1a5a7d943caad03dbc1fa3775b15fe51626f24cc1f35b38b6",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Akaname",
+   "anteriores": []
+  },
+  {
    "caminho": "cavebot_configs/FARMAkatsuki.cfg",
    "hash": "f16e0c9b8a5571a4b3685b66e9c19e2136f7ae034b66d7adc26b2320cfaf4663",
    "desde": "1.4.0",
@@ -563,11 +579,27 @@
    "anteriores": []
   },
   {
+   "caminho": "cavebot_configs/FARMAraken.cfg",
+   "hash": "0ca616dfd323d37f5b1818f75ac8a392bceba794d911f4393d2567fc7a30e1f1",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Araken",
+   "anteriores": []
+  },
+  {
    "caminho": "cavebot_configs/FARMBandit.cfg",
    "hash": "9b3d1f88b2604236bc969426053e80af322ff9d1add849b70c59c9422be27a92",
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: Bandit",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMBikkubado.cfg",
+   "hash": "8c73257b1982f845be713189b58daa3a9b1b4959f8753d8e795a7a385093ff4b",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Bikkubado",
    "anteriores": []
   },
   {
@@ -610,6 +642,14 @@
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: GedouSkeleton",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMHebiShiro.cfg",
+   "hash": "4fcb0df07c463b21b25a37685d25cb3002b8595ffeab4ceda471a370cf4e89af",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: HebiShiro",
    "anteriores": []
   },
   {
@@ -671,6 +711,14 @@
    "anteriores": []
   },
   {
+   "caminho": "cavebot_configs/FARMMamushi.cfg",
+   "hash": "e4314e97789c7e45513935ea6e7f9d275f1756cf1681c2b4b7c5c8394cf4f746",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Mamushi",
+   "anteriores": []
+  },
+  {
    "caminho": "cavebot_configs/FARMMiratsu.cfg",
    "hash": "558e5796a6db49379d9bd7b532461d643b2a4fcf2b58ef701ef734e50900a56f",
    "desde": "1.7.0",
@@ -695,11 +743,27 @@
    "anteriores": []
   },
   {
+   "caminho": "cavebot_configs/FARMRibaiasan.cfg",
+   "hash": "a6cb45653105b0f30632fa4efaea0460c0f62965a7196ffabf9c3db122ff6d70",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Ribaiasan",
+   "anteriores": []
+  },
+  {
    "caminho": "cavebot_configs/FARMScorpion.cfg",
    "hash": "2f356251284ca58fff521a2c3b31187b7b72455272c8e057b6abae0396bbd826",
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: Scorpion",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMSenchou.cfg",
+   "hash": "30d82ee69e110610f72c32774b3a7a6da107b3ff7e001a660ae1c962926688ad",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Senchou",
    "anteriores": []
   },
   {
@@ -753,6 +817,14 @@
    "anteriores": []
   },
   {
+   "caminho": "cavebot_configs/FARMTsuyoiKyojin_2.cfg",
+   "hash": "cce2b5dfb124f1493577d7172f1eadfc4e0db7640812bb5bdb2c0ea216804d8c",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: TsuyoiKyojin_2",
+   "anteriores": []
+  },
+  {
    "caminho": "cavebot_configs/FARMUltimateSkeleton.cfg",
    "hash": "4c26a1f1efe6f32b899ad469b735b881e04312bb6809c9a278893fae6fbf7972",
    "desde": "1.4.0",
@@ -766,6 +838,14 @@
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: Vampire",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMVampireMutated.cfg",
+   "hash": "196d5912f6e1aa0c5b693c5b00519c54e767fae4bc46b88f6b56db037b52e9bb",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: VampireMutated",
    "anteriores": []
   },
   {
@@ -798,6 +878,22 @@
    "desde": "1.4.0",
    "tipo": "essencial",
    "descricao": "rota de farm: Werekan",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMZoltan.cfg",
+   "hash": "0f84ee2103dc6e0b5453d6a0b77999e1a86a9d2a8b96a40fb49771a53aa0e6c1",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Zoltan",
+   "anteriores": []
+  },
+  {
+   "caminho": "cavebot_configs/FARMZyhan.cfg",
+   "hash": "90d336d6b03159f7ee19df8a7cdb0e49d140d364ec08c857263724399068f386",
+   "desde": "1.20.0",
+   "tipo": "essencial",
+   "descricao": "rota de farm: Zyhan",
    "anteriores": []
   },
   {
@@ -1723,7 +1819,7 @@
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d",
+   "hash": "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
@@ -1732,26 +1828,38 @@
     "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
     "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
     "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
-    "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d"
+    "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
+    "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d"
    ]
   },
   {
-   "caminho": "zz_CfilaDiaria.lua",
-   "hash": "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c",
-   "desde": "1.19.0",
+   "caminho": "zz_CaveZoltan.lua",
+   "hash": "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf",
+   "desde": "1.20.0",
    "tipo": "essencial",
-   "descricao": "Fila diaria: sequencia de passos automaticos (Auto Hagoromo, Auto Dungeons, Auto Task Battle Pass, Rota de Farm)",
+   "descricao": "Auto Task Zoltan (task de fama) automatico",
    "anteriores": []
   },
   {
+   "caminho": "zz_CfilaDiaria.lua",
+   "hash": "e6e168fa90d7e1d90f1d8300988194fb571462326ace5aabf7c6b13e79b0980b",
+   "desde": "1.19.0",
+   "tipo": "essencial",
+   "descricao": "Fila diaria: sequencia de passos automaticos (Auto Hagoromo, Auto Dungeons, Auto Task Battle Pass, Rota de Farm)",
+   "anteriores": [
+    "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c"
+   ]
+  },
+  {
    "caminho": "zz_CmultiCliente.lua",
-   "hash": "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08",
+   "hash": "c4a3463dca8157078cf774ee9b1c6279584a5058cffc5820b56825c024da9b2f",
    "desde": "1.19.0",
    "tipo": "essencial",
    "descricao": "Painel Multi-cliente: status de todos os clientes e aviso de quem precisa de ajuda",
    "anteriores": [
     "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
-    "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f"
+    "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f",
+    "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08"
    ]
   },
   {
@@ -1815,14 +1923,15 @@
   },
   {
    "caminho": "zz_RotaFarm.lua",
-   "hash": "678e3bda55619f97f2d2492308639e1c5e397d6ee00e1af2adbe6b0ca5b78b5f",
+   "hash": "7a84210c210a50a2cdb1eec43b7476b0503a8e8ec4c5cce2b5b47cee4e035976",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "jumps, escadas, portas e janelas de NPC das rotas de task",
    "anteriores": [
     "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
     "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181",
-    "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190"
+    "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190",
+    "678e3bda55619f97f2d2492308639e1c5e397d6ee00e1af2adbe6b0ca5b78b5f"
    ]
   }
  ],

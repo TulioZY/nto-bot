@@ -153,6 +153,10 @@ end
 
 -- task que o personagem esta fazendo (Battle Pass ou Hagoromo): nome, quanto ja tem e a meta
 local function currentTask()
+  local zok, zname, zcur, zgoal = pcall(function()
+    if ZoltanTask and ZoltanTask.currentProgress then return ZoltanTask.currentProgress() end
+  end)
+  if zok and zname then return { name = zname .. " (Zoltan)", cur = zcur, goal = zgoal } end
   local ok, name, cur, goal = pcall(function()
     if BPTask and BPTask.currentProgress then return BPTask.currentProgress() end
   end)
@@ -669,9 +673,9 @@ end)
 local seenAlerts = {}
 local lastLabel, lastAlarmed, normalColor = "Multi-cliente", false, nil
 local vigiaTicks = 0
-macro(500, function()
+macro(1000, function()
   vigiaTicks = vigiaTicks + 1
-  if not window:isVisible() and vigiaTicks % 2 ~= 0 then return end   -- painel aberto: 0,5 s; fechado: 1 s
+  -- leitura a cada 1 s, com o painel aberto ou fechado
   local list = sorted(readAll())
   local helpers, others = counts(list)
   -- so mexe no botao quando algo muda (mexer a cada ciclo fazia o botao piscar junto com o design do bot)
@@ -709,45 +713,6 @@ macro(500, function()
   end
 end)
 
--- Pedidos de outro cliente (Ir / OK). Dois caminhos que fazem a mesma coisa (o arquivo e apagado ao ler, entao um nao repete o outro):
---  1) macro de 50 ms: REDE DE SEGURANCA, sempre funciona, mas o laco principal do bot so volta depois de ~2x o tempo da passada
---     anterior (ate 1 s) e pode demorar segundos com o bot pesado;
---  2) temporizador proprio do cliente (modules.corelib.scheduleEvent, exposto pelo executor) a cada 40 ms: instantaneo.
---     Se ele nao existir ou falhar, o macro continua cuidando de tudo. O laco para sozinho quando o bot recarrega.
-macro(50, handleCommand)
-cfg.goMethod = "macro (rede de seguranca)"
-
-do
-  local fastSchedule = modules.corelib and modules.corelib.scheduleEvent
-  local hasDestroyed = pcall(function() return window:isDestroyed() end)
-  if type(fastSchedule) == "function" and hasDestroyed then
-    cfg.goMethod = "macro + temporizador proprio"
-    cfg.loopError = nil
-    -- diagnostico (storage.multiCliente.loopRate): quantas vezes por segundo o laco de 40 ms roda e se a janela do cliente
-    -- estava visivel/com foco (mostra se o cliente reduz a velocidade minimizado/atras de outras janelas)
-    local ticks, tickSecond, rateMin, rateMax = 0, os.time(), nil, nil
-    local function loop()
-      local alive, destroyed = pcall(function() return window:isDestroyed() end)
-      if not alive or destroyed then return end   -- bot recarregado (ou janela sem o metodo): este laco antigo para
-      local ok, err = pcall(function()
-        ticks = ticks + 1
-        local second = os.time()
-        if second ~= tickSecond then
-          local rate = math.floor(ticks / math.max(second - tickSecond, 1))
-          rateMin = rateMin and math.min(rateMin, rate) or rate
-          rateMax = rateMax and math.max(rateMax, rate) or rate
-          cfg.loopRate = { min = rateMin, max = rateMax, last = rate, at = second }
-          pcall(function()
-            cfg.loopRate.visible, cfg.loopRate.focus = g_window.isVisible(), g_window.hasFocus()
-          end)
-          ticks, tickSecond = 0, second
-          if second % 30 == 0 then rateMin, rateMax = nil, nil end
-        end
-        handleCommand()
-      end)
-      if not ok then cfg.loopError = tostring(err) end
-      fastSchedule(loop, 40)
-    end
-    fastSchedule(loop, 40)
-  end
-end
+-- Pedidos de outro cliente (Ir / OK): um unico macro leve (so confere se o arquivo existe). Antes havia um macro de 50 ms e um
+-- temporizador de 40 ms, que pesavam o bot ("slow macro") sem deixar o Ir mais rapido.
+macro(250, handleCommand)

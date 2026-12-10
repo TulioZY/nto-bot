@@ -479,6 +479,13 @@ function FarmRoute.start()
 end
 
 function FarmRoute.beforeTravel(minStamina)
+  -- Auto Task Zoltan pediu para voltar: ja esta em Konoha, para aqui
+  if ZoltanTask and ZoltanTask.leaving() then
+    ZoltanTask.arrived()
+    CaveBot.setOff()
+    TargetBot.setOff()
+    return true
+  end
   -- Fila diaria: passo pulado, o personagem ja voltou para Konoha: para aqui em vez de ir para a cave de novo
   if FilaDiaria and FilaDiaria.skipping() then
     FilaDiaria.skipArrived()
@@ -511,6 +518,10 @@ end
 
 -- fim de cada volta: continua, volta para encher stamina ou recomeca se saiu da cave
 function FarmRoute.lap(minStamina)
+  if ZoltanTask and ZoltanTask.leaving() and where() == "cave" then
+    CaveBot.gotoLabel("voltar")
+    return true
+  end
   if where() ~= "cave" then
     CaveBot.gotoLabel("inicio")
   elseif stamina() < minStamina then
@@ -523,6 +534,12 @@ function FarmRoute.lap(minStamina)
 end
 
 function FarmRoute.backInTown()
+  if ZoltanTask and ZoltanTask.leaving() and near(player:getPosition(), TOWN, 12) then
+    ZoltanTask.arrived()
+    CaveBot.setOff()
+    TargetBot.setOff()
+    return true
+  end
   if not near(player:getPosition(), TOWN, 12) then CaveBot.gotoLabel("inicio") end
   return true
 end

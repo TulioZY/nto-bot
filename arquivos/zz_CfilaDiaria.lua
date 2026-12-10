@@ -1,5 +1,5 @@
 -- Fila diaria: uma lista de passos que o bot executa em sequencia, um depois do outro.
--- Passos: Auto Hagoromo, Auto Dungeons e Auto Task Battle Pass (Auto Task Zoltan fica para um update futuro).
+-- Passos: Auto Hagoromo, Auto Dungeons e Auto Task Battle Pass e Auto Task Zoltan (uma task por passo).
 -- So inicia quando voce clica em Iniciar fila e nao se repete. Cada passo tem regras: Summons e Looting
 -- (manter / ligar / desligar) e, no Hagoromo e no Battle Pass, "Parar apos 3 mortes" (pula o passo).
 -- Passo que falha (alarme do proprio sistema ou 3 mortes com a regra marcada) e pulado; parar na mao interrompe a fila.
@@ -13,11 +13,11 @@ local fila = storage.filaDiaria
 fila.steps = fila.steps or {}
 fila.results = fila.results or {}
 
--- passos de versoes antigas que nao existem mais (Parar no DP, Zoltan) saem da lista
+-- passos de versoes antigas que nao existem mais (Parar no DP) saem da lista
 do
   local kept = {}
   for _, step in ipairs(fila.steps) do
-    if step.type ~= "dp" and step.type ~= "zoltan" then kept[#kept + 1] = step end
+    if step.type ~= "dp" then kept[#kept + 1] = step end
   end
   fila.steps = kept
   fila.endAtDp = nil
@@ -45,6 +45,7 @@ local TYPES = {
   dungeons = { name = "Auto Dungeons", town = true, deaths = false },
   bp = { name = "Auto Task Battle Pass", town = false, deaths = true },
   farm = { name = "Rota de Farm", town = true, deaths = true },
+  zoltan = { name = "Auto Task Zoltan", town = false, deaths = true },
 }
 
 -- liga cada passo ao sistema que ele usa. state: running / done / failed / stopped (nil = nao iniciou).
@@ -66,6 +67,15 @@ local function profileExists(name)
 end
 
 local ADAPTER = {
+  zoltan = {
+    ready = function() return ZoltanTask ~= nil and ZoltanTask.start ~= nil end,
+    active = function() return ZoltanTask.isRunning() end,
+    adopt = function() ZoltanTask.adopt() end,
+    start = function() ZoltanTask.start(true) end,     -- pela fila: sempre uma task
+    stop = function() ZoltanTask.stop() end,
+    expectOff = function() return ZoltanTask.isRunning() end,   -- o Zoltan desliga o CaveBot no NPC e entre as rotas
+    state = function() return ZoltanTask.state() end,
+  },
   hagoromo = {
     ready = function() return HagoromoAuto ~= nil and HagoromoAuto.start ~= nil end,
     active = function() return HagoromoAuto.isRunning and HagoromoAuto.isRunning() end,
@@ -115,6 +125,7 @@ local ADAPTER = {
       TargetBot.setOn()
       CaveBot.setCurrentProfile(step.profile)
       CaveBot.gotoLabel("inicio")
+      CaveBot.setOn()      -- o passo anterior (Dungeons, Zoltan...) pode ter deixado o CaveBot desligado
     end,
     stop = function() CaveBot.setOff() TargetBot.setOff() end,
     state = function() return "running" end,   -- farma ate voce parar (o ultimo passo da fila)
@@ -137,7 +148,7 @@ local update, rebuild, openAdd, clearHover
 
 -- abre o painel do sistema do passo e fecha o dos outros (o painel da propria fila o usuario fecha como quiser)
 local function showStepPanel(kind)
-  local owners = { hagoromo = HagoromoAuto, dungeons = AutoDungeon, bp = BPTask }
+  local owners = { hagoromo = HagoromoAuto, dungeons = AutoDungeon, bp = BPTask, zoltan = ZoltanTask }
   for name, api in pairs(owners) do
     if type(api) == "table" and api.showPanel then
       local ok, err = pcall(api.showPanel, name == kind)
@@ -388,6 +399,7 @@ macro(500, function()
   if not step then return finish("fila concluida") end
 
   if not run.phase then
+    if step.type ~= "zoltan" and ZoltanTask and ZoltanTask.isRunning() then ZoltanTask.stop() end   -- um sistema por vez
     applyRules(step)
     local adapter = ADAPTER[step.type]
     if not adapter.ready(step) then
@@ -563,7 +575,7 @@ local function stopQueue()
   if fila.steps[index] then setResult(index, "parado", "manualmente") end
 end
 
-local ROUTE_TYPES = { hagoromo = true, bp = true, farm = true }
+local ROUTE_TYPES = { hagoromo = true, bp = true, farm = true, zoltan = true }
 
 local function skipStep()
   if not fila.running or not run.phase or run.phase == "gap" then return end
@@ -812,19 +824,6 @@ local addWindow = setupUI(frame(370, 392, "~~ ADICIONAR PASSO ~~", ""
   .. choiceButton("choiceZoltan", "Auto Task Zoltan", "    anchors.top: choiceBp.top\n    anchors.left: choiceBp.right\n    margin-left: 10\n")
   .. choiceButton("choiceFarm", "Rota de Farm (fica farmando ao fim)", "    anchors.top: choiceBp.bottom\n    anchors.left: choiceBp.left\n    margin-top: 44\n", 338, 58)
   .. [[
-
-  Label
-    id: zoltanNote
-    anchors.top: choiceZoltan.bottom
-    anchors.left: choiceZoltan.left
-    anchors.right: choiceZoltan.right
-    margin-top: 4
-    height: 28
-    text-wrap: true
-    text-align: center
-    text: Sera adicionado em um update futuro.
-    font: verdana-11px-rounded
-    color: #9A9A9A
 
   Button
     id: closeButton
@@ -1280,7 +1279,7 @@ local CHOICES = {
   { kind = "hagoromo", id = "choiceHagoromo" },
   { kind = "dungeons", id = "choiceDungeons" },
   { kind = "bp", id = "choiceBp" },
-  { kind = "zoltan", id = "choiceZoltan", disabled = true },
+  { kind = "zoltan", id = "choiceZoltan" },
   { kind = "farm", id = "choiceFarm" },
 }
 
