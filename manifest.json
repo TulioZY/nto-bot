@@ -1,7 +1,7 @@
 {
- "versao": "1.21.4",
+ "versao": "1.21.5",
  "notas": [
-  "Saida rapida do Hagoromo mais inteligente; task do Hagoromo so termina com a mensagem do servidor; voltar ao DP nas rotas Zetsu"
+  "Cavebot espera ate 5 s quando mob/summon bloqueia o caminho, em vez de pular waypoints"
  ],
  "arquivos": [
   {
@@ -305,12 +305,13 @@
   },
   {
    "caminho": "cavebot/actions.lua",
-   "hash": "653307ad725e080b774b571fd29de297e07bed0b18ff11139eee254b13284e80",
+   "hash": "b68e72c04046af80ac4a3a4f35855f89a2e57fa9859083e9307093594d5fbbe3",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "dbfb0c73d50d222855d97da86824acdd16d889b6133906ddff25212090c78ab3"
+    "dbfb0c73d50d222855d97da86824acdd16d889b6133906ddff25212090c78ab3",
+    "653307ad725e080b774b571fd29de297e07bed0b18ff11139eee254b13284e80"
    ]
   },
   {

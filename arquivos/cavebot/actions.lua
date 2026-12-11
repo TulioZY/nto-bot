@@ -4,6 +4,8 @@ local oldTibia = g_game.getClientVersion() < 960
 local nextTile = nil
 
 local noPath = 0
+local gotoBlock = nil
+local GOTO_BLOCK_WAIT_MS = 5000
 
 -- antistuck f()
 local nextPos = nil -- creature
@@ -346,7 +348,33 @@ CaveBot.registerAction("goto", "green", function(value, retries, prev)
 
   -- check if there's a path to destination but consider Creatures (attack only if trapped)
   local path2 = findPath(playerPos, pos, maxDist, { ignoreNonPathable = true, precision = 1 })
-  if not path2 then
+  if path2 then
+    gotoBlock = nil
+  else
+    -- Caminho totalmente bloqueado por criaturas (mob, summon, player): espera liberar em vez de pular o waypoint.
+    -- Passado GOTO_BLOCK_WAIT_MS, volta ao comportamento antigo.
+    if not gotoBlock or gotoBlock.value ~= value then gotoBlock = { value = value, since = now } end
+    if now - gotoBlock.since <= GOTO_BLOCK_WAIT_MS then
+      for i, dir in ipairs(path) do
+        local dirs = modPos(dir)
+        local np = { x = (nextPos and nextPos.x or playerPos.x) + dirs[1], y = (nextPos and nextPos.y or playerPos.y) + dirs[2], z = playerPos.z }
+        nextPos = np
+        local tile = g_map.getTile(np)
+        if tile and tile:hasCreature() then
+          local creature = tile:getCreatures()[1]
+          local hppc = creature:getHealthPercent()
+          if creature:isMonster() and (hppc and hppc > 0) and (oldTibia or creature:getType() < 3)
+             and g_game.getAttackingCreature() ~= creature then
+            if distanceFromPlayer(creature:getPosition()) <= 3 then attack(creature) end
+          end
+          break
+        end
+      end
+      nextPos = nil
+      CaveBot.delay(250)
+      return "retry"
+    end
+    gotoBlock = nil
     local foundMonster = false
     for i, dir in ipairs(path) do
       local dirs = modPos(dir)
