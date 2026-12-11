@@ -1,7 +1,7 @@
 {
- "versao": "1.21.3",
+ "versao": "1.21.4",
  "notas": [
-  "Summons: opcao renomeada para Permitir Kai com este summon ativo"
+  "Saida rapida do Hagoromo mais inteligente; task do Hagoromo so termina com a mensagem do servidor; voltar ao DP nas rotas Zetsu"
  ],
  "arquivos": [
   {
@@ -283,13 +283,14 @@
   },
   {
    "caminho": "autoHagoromo.lua",
-   "hash": "92c70340e5a5b90237ad77f2e01cdac64eb5c26a2703b9f28f292b42f837d79a",
+   "hash": "bfad9c4e46788a80e7fc375e5ce8278eaa0355a6220d64cd3b290f08d6013f04",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "b9ec1e4f59205ba51752203f2d6fc7a520331f4950bb03c49ebc145b8d9938b2",
-    "894dfdf5ad7ab531c28a36c9da928008257b8b2aa84e44b5a68e1038e735cd59"
+    "894dfdf5ad7ab531c28a36c9da928008257b8b2aa84e44b5a68e1038e735cd59",
+    "92c70340e5a5b90237ad77f2e01cdac64eb5c26a2703b9f28f292b42f837d79a"
    ]
   },
   {
@@ -1851,7 +1852,7 @@
   },
   {
    "caminho": "zz_CaveHagoromo.lua",
-   "hash": "b64df09397634173775294fe0635038e0a5aca7ba6a979d63e33ad5eeae5c1c6",
+   "hash": "993708c4ea1054331c63b1f4e47844590a9968734084367a9251301ee26b5a5e",
    "desde": "1.16.1",
    "tipo": "essencial",
    "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
@@ -1863,7 +1864,8 @@
     "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
     "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d",
     "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0",
-    "a1eaf8a0fc1a19e0da209c6d5bbbd33f754ec96443e9dc547d2afe101e3c112d"
+    "a1eaf8a0fc1a19e0da209c6d5bbbd33f754ec96443e9dc547d2afe101e3c112d",
+    "b64df09397634173775294fe0635038e0a5aca7ba6a979d63e33ad5eeae5c1c6"
    ]
   },
   {
@@ -1880,13 +1882,14 @@
   },
   {
    "caminho": "zz_CfilaDiaria.lua",
-   "hash": "bb943003742df76aada334fb32c2d2e6950855a31c727a33002cba71aa837cf1",
+   "hash": "244ad10cfe920419b570f34cb60f2ace37daf080c4376b7b61ae2de673ceae64",
    "desde": "1.19.0",
    "tipo": "essencial",
    "descricao": "Fila diaria: sequencia de passos automaticos (Auto Hagoromo, Auto Dungeons, Auto Task Battle Pass, Rota de Farm)",
    "anteriores": [
     "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c",
-    "e6e168fa90d7e1d90f1d8300988194fb571462326ace5aabf7c6b13e79b0980b"
+    "e6e168fa90d7e1d90f1d8300988194fb571462326ace5aabf7c6b13e79b0980b",
+    "bb943003742df76aada334fb32c2d2e6950855a31c727a33002cba71aa837cf1"
    ]
   },
   {

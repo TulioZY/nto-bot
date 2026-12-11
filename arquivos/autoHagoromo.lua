@@ -164,11 +164,16 @@ end
 
 -- Contagem: vale a mensagem do servidor ("Voce ja matou [n - Mob] de um total de [t]"). Como reserva,
 -- conta a morte de um mob que eu mirei, caso a mensagem nao venha em alguns segundos.
+-- A contagem propria nunca termina a task: para em total-1 ate o servidor dizer "Voce terminou a task" (ou informar
+-- o total). Se passarem EXTRA_KILLS mortes sem nenhum aviso, vai conferir no NPC.
 local counted = {}    -- [id do monstro] = quando a morte foi contada
 local mine = {}       -- [id do monstro] = ultima vez que esteve como meu alvo
 local pending = {}    -- mortes de alvos meus esperando a mensagem do servidor
 local lastMessage = 0
 local WAIT_MESSAGE = 3000
+local EXTRA_KILLS = 5
+local SAME_FINISH = 60000     -- a mesma mensagem de termino repetida nao conta de novo
+local lastFinish = -SAME_FINISH
 
 local function report(task)
   local done = task.base + task.kills
@@ -189,7 +194,21 @@ local function death(creature)
   pending[#pending + 1] = now
 end
 
+-- o resto da mensagem muda (nome do evento, pontos): vale so o comeco
+local function finished(text)
+  if not tostring(text):lower():find("^%s*voc.-terminou a task") then return false end
+  if now - lastFinish < SAME_FINISH then return true end
+  lastFinish, lastMessage, pending = now, now, {}
+  local task = storage.hagoromo
+  if task and task.total then
+    task.base, task.kills, task.extra = task.total, 0, nil
+    log("task terminada (mensagem do servidor)")
+  end
+  return true
+end
+
 onTextMessage(function(mode, text)
+  if finished(text) then return end
   local count, name, total = tostring(text):match("matou %[(%d+) %- (.-)%] de um total de %[(%d+)%]")
   if not count then return end
   lastMessage, pending = now, {}
@@ -203,9 +222,15 @@ macro(100, function()
   local task = storage.hagoromo
   if pending[1] and now - pending[1] >= WAIT_MESSAGE then
     table.remove(pending, 1)
-    if task and task.base + task.kills < task.total then
+    if task and task.base + task.kills < task.total - 1 then
       task.kills = task.kills + 1
       report(task)
+    elseif task and task.base + task.kills == task.total - 1 then
+      task.extra = (task.extra or 0) + 1
+      if task.extra >= EXTRA_KILLS then
+        task.kills = task.total - task.base
+        log("sem aviso de termino apos " .. EXTRA_KILLS .. " mortes: conferindo no NPC")
+      end
     end
   end
 end)

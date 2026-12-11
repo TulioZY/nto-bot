@@ -306,7 +306,11 @@ local function inHunt()
   for _, child in ipairs(list:getChildren()) do
     if child.action == "label" then
       local name = tostring(child.value):lower()
-      if name == "hunt" then inside = true elseif name == "voltar" then inside = false end
+      if name == "hunt" then
+        inside = true
+      elseif name == "voltar" or name == "voltandokonoha" or name == "stamina" then
+        inside = false
+      end
     end
     if child == focused then return inside end
   end
@@ -405,10 +409,13 @@ local function alreadyDone(step)
 end
 
 -- ---------------------------------------------------------------- voltar ao DP pelo caminho da rota
--- distancia do waypoint mais proximo (mesmo andar) de uma rota com trecho "voltar"; nil se nenhum
+-- distancia do waypoint mais proximo (mesmo andar) de uma rota que sabe voltar (label "voltar", ou "Hunt" e
+-- "Stamina" nas rotas Zetsu AUTO); nil se nenhum
 local function routeDistance(name, pos)
   local text = "\n" .. tostring(g_resources.readFileContents(configDir .. "/cavebot_configs/" .. name .. ".cfg") or "")
-  if not text:find("\nlabel:voltar", 1, true) then return nil end
+  local lower = text:lower()
+  if not lower:find("\nlabel:voltar", 1, true) and
+    not (lower:find("\nlabel:hunt", 1, true) and lower:find("\nlabel:stamina", 1, true)) then return nil end
   local best = nil
   for x, y, z in text:gmatch("\ngoto:(%d+),(%d+),(%d+)") do
     if tonumber(z) == pos.z then
@@ -427,7 +434,7 @@ local function findRoute(pos)
   local best, bestDistance = nil, HOME_RANGE + 1
   for _, file in ipairs(ok and type(files) == "table" and files or {}) do
     local name = tostring(file):match("^(.+)%.cfg$")
-    if name and (name:find("^FARM") or name:find("^TASK") or name:find("^NPC") or name:find("^Hagoromo")) then
+    if name and (name:find("^FARM") or name:find("^TASK") or name:find("^NPC") or name:find("^Hagoromo") or name:find("^Zetsu")) then
       local distance = routeDistance(name, pos)
       if distance and (distance < bestDistance or (distance == bestDistance and name < best)) then
         best, bestDistance = name, distance
@@ -437,13 +444,65 @@ local function findRoute(pos)
   return best
 end
 
+-- posicoes dos labels da rota carregada (rotas Zetsu AUTO: sem "voltar", a saida e o label "Stamina")
+local function loopLabels()
+  local children, labels, focusedAt = CaveBot.actionList:getChildren(), {}, nil
+  local focused = CaveBot.actionList:getFocusedChild()
+  for index, child in ipairs(children) do
+    if child.action == "label" then
+      local name = tostring(child.value):lower()
+      labels[name] = labels[name] or index
+    end
+    if child == focused then focusedAt = index end
+  end
+  if labels.voltar or not (labels.hunt and labels.stamina) then return nil end
+  return labels, children, focusedAt
+end
+
+local function gotoNear(child, pos, range)
+  local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+  return x ~= nil and tonumber(z) == pos.z and math.max(math.abs(tonumber(x) - pos.x), math.abs(tonumber(y) - pos.y)) <= range
+end
+
+-- Zetsu: a hunt e um circuito; sai para o "Stamina" no fim da volta (ou se ja estiver perto do comeco da saida)
+local function leaveLoop()
+  local labels, children, at = loopLabels()
+  if not labels or not at then return end
+  local limit = labels.voltandokonoha or labels.stamina
+  local lastGoto = nil
+  for index = labels.hunt, limit - 1 do
+    if children[index].action == "goto" then lastGoto = index end
+  end
+  local pos = player:getPosition()
+  local first = nil
+  for index = labels.stamina + 1, #children do
+    if children[index].action == "goto" then first = children[index] break end
+  end
+  if (lastGoto and (at > lastGoto or (at == lastGoto and gotoNear(children[at], pos, 1))))
+    or (first and gotoNear(first, pos, 12)) then
+    trace("voltando ao DP: saindo da hunt pelo label Stamina")
+    CaveBot.resetWalking()
+    CaveBot.gotoLabel("Stamina")
+  end
+end
+
 -- carrega a rota e retoma no waypoint mais proximo; o CaveBot segue dali ate o DP
 local function startHome()
   local pos = player:getPosition()
   local name = findRoute(pos)
   if not name then return false end
-  if tostring(CaveBot.getCurrentProfile() or "") ~= name then CaveBot.setCurrentProfile(name) end
+  local loaded = tostring(CaveBot.getCurrentProfile() or "") == name
+  if not loaded then CaveBot.setCurrentProfile(name) end
   local children = CaveBot.actionList:getChildren()
+  local labels, _, at = loopLabels()
+  -- Zetsu ja no trecho de saida: so religa, sem escolher outro waypoint (a ida passa pelas mesmas casas)
+  if loaded and labels and at and at >= labels.stamina and at < (labels.kamui or #children + 1)
+    and gotoNear(children[at], pos, HOME_RANGE) then
+    CaveBot.resetWalking()
+    CaveBot.setOn()
+    trace("voltando ao DP pela rota " .. name .. " (ja no caminho de volta)")
+    return true
+  end
   local best, bestDistance = nil, HOME_RANGE + 1
   for index, child in ipairs(children) do
     if child.action == "goto" then
@@ -457,7 +516,12 @@ local function startHome()
   if not best or not children[best - 1] then return false end
   CaveBot.resetWalking()
   CaveBot.actionList:focusChild(children[best - 1])
-  TargetBot.setOff()
+  -- Zetsu: a propria rota liga e desliga o TargetBot; dentro da hunt ele precisa ficar ligado
+  if not labels then
+    TargetBot.setOff()
+  elseif best > labels.hunt and best < labels.stamina then
+    TargetBot.setOn()
+  end
   CaveBot.setOn()
   trace("voltando ao DP pela rota " .. name .. " a partir de " .. pos.x .. "," .. pos.y .. "," .. pos.z)
   return true
@@ -481,6 +545,7 @@ end
 -- na hunt: nao da a volta na cave; pula para o "voltar" (ou sai pelo caminho curto)
 local function leaveHunt()
   if not inHunt() or (SaidaCave and SaidaCave.running()) then return end
+  if loopLabels() then return leaveLoop() end
   if nextToReturn() or not SaidaCave then
     CaveBot.gotoLabel("voltar")
   elseif now - (run.exitAt or 0) >= EXIT_EVERY then

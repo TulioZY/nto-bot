@@ -6,20 +6,22 @@
 -- ============================================================ SAIDA RAPIDA DA CAVE
 do
 
--- Saida rapida da cave: do ponto atual ate o fim do trecho hunt pelo caminho mais curto, pulando entre
--- waypoints proximos do mesmo andar. So muda o waypoint atual do CaveBot: escadas, "use" e jumps continuam
--- sendo feitos pela propria rota. Tambem volta por escadas de pisar no sentido contrario ao gravado (a escada
--- de volta fica ao lado da usada na ida). Ao chegar na saida segue para o label "voltar".
+-- Saida rapida da cave. Calcula para cada waypoint do trecho hunt quanto falta ate a saida (rota gravada, atalhos
+-- entre waypoints proximos do mesmo andar e escadas de pisar no sentido contrario) e segue sempre o menor.
+-- Andando, troca o alvo se houver ao alcance um waypoint bem mais perto da saida; so troca para quem falta MENOS,
+-- entao nao fica indo e voltando. So muda o waypoint atual do CaveBot: escadas, "use" e jumps sao da propria rota.
 
-local SHORTCUT = 6      -- distancia maxima de um atalho
-local START = 15        -- distancia maxima ate o waypoint de entrada no calculo
-local MAX_STEPS = 10    -- caminho maior que isso entre dois waypoints = parede no meio
-local STUCK_MS = 20000  -- sem avancar: recalcula
+local SHORTCUT = 8      -- atalho planejado entre dois waypoints
+local REACH = 12        -- ate onde procura um waypoint melhor ao redor do personagem
+local GAIN = 4          -- so troca de alvo se economizar pelo menos isso
+local STUCK_MS = 8000   -- sem avancar: descarta o atalho e recalcula
 local BACK_MS = 10000   -- tempo maximo para voltar por uma escada
 local DIRS = { ["0,-1"] = 0, ["1,0"] = 1, ["0,1"] = 2, ["-1,0"] = 3,
   ["1,-1"] = 4, ["1,1"] = 5, ["-1,1"] = 6, ["-1,-1"] = 7 }
+local PATH = { ignoreCreatures = true, precision = 1 }
 
 local run = nil         -- saida em andamento
+local learned = {}      -- atalhos que nao funcionaram, por rota
 
 local function gap(a, b)
   return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
@@ -29,7 +31,7 @@ local function say(text)
   warn("[Saida da cave] " .. text)
 end
 
--- waypoints do trecho hunt; stair = pisar nele muda de andar (nao serve de ponta de atalho)
+-- waypoints do trecho hunt. stair = pisar nele muda de andar; plain = nenhuma acao antes dele; exact = precisao 0
 local function readNodes()
   local list = CaveBot.actionList
   local nodes, inside, between = {}, false, false
@@ -39,9 +41,11 @@ local function readNodes()
     elseif child.action == "label" and tostring(child.value):lower() == "voltar" then
       break
     elseif inside and child.action == "goto" then
-      local x, y, z = tostring(child.value):match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+      local value = tostring(child.value)
+      local x, y, z = value:match("^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
       if x then
-        local node = { x = tonumber(x), y = tonumber(y), z = tonumber(z), index = index }
+        local node = { x = tonumber(x), y = tonumber(y), z = tonumber(z), index = index, plain = not between,
+          exact = value:match("^%s*%d+%s*,%s*%d+%s*,%s*%d+%s*,%s*0%s*$") ~= nil }
         local previous = nodes[#nodes]
         if previous and previous.z ~= node.z and not between then previous.stair = true end
         nodes[#nodes + 1] = node
@@ -79,77 +83,101 @@ local function isStair(pos)
   return ok and result == true
 end
 
-local function walkable(from, to)
-  local path = findPath(from, to, 20, { ignoreCreatures = true, precision = 1 })
-  return path ~= nil and #path <= MAX_STEPS
+-- passos ate "to" pelo mapa; nil se nao ha caminho ou se a volta e grande demais (parede no meio)
+local function steps(from, to)
+  local distance = gap(from, to)
+  if distance <= 1 then return distance end
+  local path = findPath(from, to, 30, PATH)
+  if not path or #path > distance * 2 + 3 then return nil end
+  return #path
 end
 
--- menor caminho (Dijkstra) do personagem ate o ultimo waypoint do trecho hunt
-local function plan(nodes, blocked, back)
-  local me = player:getPosition()
-  local goal = #nodes
-  local cost, from, done = {}, {}, {}
-  local function open(range)
-    local any = false
-    for i, node in ipairs(nodes) do
-      if node.z == me.z and gap(me, node) <= range and (gap(me, node) <= 1 or findPath(me, node, 30,
-        { ignoreCreatures = true, precision = 1 })) then
-        cost[i], any = gap(me, node), true
-      end
-    end
-    return any
+-- quanto falta de cada waypoint ate a saida, e qual o proximo (Dijkstra a partir do ultimo)
+local function buildField()
+  local nodes, blocked = run.nodes, run.blocked
+  local into = {}
+  for i = 1, #nodes do into[i] = {} end
+  local function edge(a, b, cost, kind)
+    if not blocked[a .. ">" .. b] then table.insert(into[b], { from = a, cost = math.max(cost, 1), kind = kind }) end
   end
-  if not open(SHORTCUT) and not open(START) then return nil end
-  while true do
-    local best = nil
-    for i, value in pairs(cost) do
-      if not done[i] and (not best or value < cost[best]) then best = i end
+  for i, a in ipairs(nodes) do
+    if i < #nodes then
+      table.insert(into[i + 1], { from = i, cost = math.max(gap(a, nodes[i + 1]), 1), kind = "next" })
     end
-    if not best then return nil end
-    if best == goal then break end
-    done[best] = true
-    local a = nodes[best]
-    local function relax(j)
-      local value = cost[best] + gap(a, nodes[j])
-      if not done[j] and (not cost[j] or value < cost[j]) then cost[j], from[j] = value, best end
-    end
-    if best < goal then relax(best + 1) end
-    local reverse = back[best]
-    if reverse and not blocked[best .. ">" .. reverse.to] then
-      local j, value = reverse.to, cost[best] + reverse.cost
-      if not done[j] and (not cost[j] or value < cost[j]) then cost[j], from[j] = value, best end
-    end
+    local reverse = run.reverse[i]
+    if reverse then edge(i, reverse.to, reverse.cost, "stair") end
     if not a.stair then
       for j, b in ipairs(nodes) do
-        if j ~= best and j ~= best + 1 and b.z == a.z and not b.stair and gap(a, b) <= SHORTCUT
-          and not blocked[best .. ">" .. j] then
-          relax(j)
+        if j ~= i and j ~= i + 1 and b.z == a.z and not b.stair and gap(a, b) <= SHORTCUT then
+          edge(i, j, gap(a, b), "short")
         end
       end
     end
   end
-  local path, at = {}, goal
-  while at do
-    table.insert(path, 1, at)
-    at = from[at]
+  local left, nextNode, kind, done = { [#nodes] = 0 }, {}, {}, {}
+  while true do
+    local best = nil
+    for i, value in pairs(left) do
+      if not done[i] and (not best or value < left[best]) then best = i end
+    end
+    if not best then break end
+    done[best] = true
+    for _, e in ipairs(into[best]) do
+      local value = left[best] + e.cost
+      if not done[e.from] and (not left[e.from] or value < left[e.from]) then
+        left[e.from], nextNode[e.from], kind[e.from] = value, best, e.kind
+      end
+    end
   end
-  return path, cost[goal]
+  run.left, run.nextNode, run.kind = left, nextNode, kind
+end
+
+-- melhor waypoint alcancavel a partir daqui: passos ate ele + quanto falta dele
+local function choose(me)
+  local list = {}
+  for i, node in ipairs(run.nodes) do
+    if node.z == me.z and run.left[i] and gap(me, node) <= REACH and (run.avoid[i] or 0) <= now then
+      list[#list + 1] = { i = i, rough = gap(me, node) + run.left[i] }
+    end
+  end
+  table.sort(list, function(a, b) return a.rough < b.rough end)
+  local best, bestTotal, tries = nil, nil, 0
+  for _, item in ipairs(list) do
+    if best and item.rough >= bestTotal then break end
+    local walk = steps(me, run.nodes[item.i])
+    tries = tries + 1
+    if walk and (not best or walk + run.left[item.i] < bestTotal) then
+      best, bestTotal = item.i, walk + run.left[item.i]
+    end
+    if tries >= 25 then break end
+  end
+  return best, bestTotal
+end
+
+local function child(node)
+  local list = CaveBot.actionList
+  return list:getChildren()[node.index]
 end
 
 local function focus(node)
-  local list = CaveBot.actionList
-  local child = list:getChildren()[node.index]
-  if not child then return end
+  local item = child(node)
+  if not item then return end
   CaveBot.resetWalking()
-  list:focusChild(child)
+  CaveBot.actionList:focusChild(item)
 end
 
-local function replan()
+-- force = o CaveBot deve ir direto para o alvo (sem seguir a ordem da rota)
+local function setTarget(i, from, force)
+  run.target, run.from, run.force, run.since = i, from, force, now
+  if force then focus(run.nodes[i]) end
+end
+
+local function retarget()
   run.back = nil
-  local path, distance = plan(run.nodes, run.blocked, run.reverse)
-  if not path then return false end
-  run.path, run.step, run.since = path, 1, now
-  focus(run.nodes[path[1]])
+  local me = player:getPosition()
+  local i, distance = choose(me)
+  if not i then return false end
+  setTarget(i, nil, true)
   return true, distance
 end
 
@@ -171,8 +199,11 @@ function SaidaCave.start()
   if CaveBot.isOff() then say("ligue o CaveBot com a rota primeiro.") return false end
   local nodes = readNodes()
   if #nodes < 2 then say("a rota atual nao tem os labels hunt e voltar.") return false end
-  run = { nodes = nodes, blocked = {}, reverse = reverseStairs(nodes) }
-  local ok, distance = replan()
+  local profile = tostring(CaveBot.getCurrentProfile() or "")
+  learned[profile] = learned[profile] or {}
+  run = { nodes = nodes, blocked = learned[profile], reverse = reverseStairs(nodes), checkAt = 0, avoid = {} }
+  buildField()
+  local ok, distance = retarget()
   if not ok then
     run = nil
     say("nao achei um waypoint da cave por perto.")
@@ -183,15 +214,19 @@ function SaidaCave.start()
   return true
 end
 
+local function block(from, to)
+  run.blocked[from .. ">" .. to] = true
+  buildField()
+end
+
 -- volta pela escada: pausa o CaveBot, anda ate o lado dela e pisa
 local function goBack(me)
   local back = run.back
   CaveBot.delay(600)
   run.since = now
   if me.z == back.z then
-    local target = run.nodes[back.to]
     run.back = nil
-    focus(target)
+    setTarget(back.to, nil, true)
     return
   end
   local failed = now - back.since > BACK_MS or me.z ~= back.stair.z
@@ -199,9 +234,9 @@ local function goBack(me)
     failed = true          -- nao e escada: usa outro caminho
   end
   if failed then
-    run.blocked[back.key] = true
     say("nao deu para voltar pela escada, usando outro caminho.")
-    replan()
+    block(back.from, back.to)
+    retarget()
     return
   end
   if now < back.wait then return end
@@ -210,9 +245,37 @@ local function goBack(me)
     local dir = DIRS[(back.stair.x - me.x) .. "," .. (back.stair.y - me.y)]
     if dir then g_game.walk(dir, false) end
   else
-    local path = findPath(me, back.stair, 20, { ignoreCreatures = true, precision = 1 })
+    local path = findPath(me, back.stair, 20, PATH)
     if path and path[1] then g_game.walk(path[1], false) end
   end
+end
+
+-- chegou no alvo: passa para o proximo do menor caminho
+local function advance(me)
+  local current = run.target
+  local target = run.nextNode[current]
+  if not target then retarget() return end
+  local a, b, kind = run.nodes[current], run.nodes[target], run.kind[current]
+  if (run.avoid[target] or 0) > now then    -- travou indo para la ha pouco: procura outro
+    run.avoid[current] = now + 30000
+    if not retarget() then run.avoid = {} end
+    return
+  end
+  if kind == "stair" then
+    local reverse = run.reverse[current]
+    run.back = { stair = reverse.stair, z = reverse.z, from = current, to = target, since = now, wait = 0 }
+    run.since = now
+    CaveBot.delay(600)
+    CaveBot.resetWalking()
+    return
+  end
+  if kind == "short" and not steps(me, b) then
+    block(current, target)
+    retarget()
+    return
+  end
+  -- na ordem da rota com troca de andar ou acao no meio (jump, use, porta), quem conduz e o CaveBot
+  setTarget(target, current, kind == "short" or (b.plain and not a.stair and a.z == b.z))
 end
 
 macro(100, function()
@@ -220,40 +283,39 @@ macro(100, function()
   if CaveBot.isOff() then run = nil return end
   local me = player:getPosition()
   if run.back then goBack(me) return end
-  -- avanca pelos waypoints ja alcancados (olha alguns adiante, o CaveBot pode passar direto)
-  for ahead = math.min(run.step + 3, #run.path), run.step, -1 do
-    local node = run.nodes[run.path[ahead]]
-    if node.z == me.z and gap(me, node) <= 1 then
-      run.since = now
-      if ahead == #run.path then
-        run = nil
-        say("na saida, voltando para a cidade.")
-        CaveBot.resetWalking()
-        CaveBot.gotoLabel("voltar")
+  local exit = run.nodes[#run.nodes]
+  if exit.z == me.z and gap(me, exit) <= 1 then
+    run = nil
+    say("na saida, voltando para a cidade.")
+    CaveBot.resetWalking()
+    CaveBot.gotoLabel("voltar")
+    return
+  end
+  local node = run.nodes[run.target]
+  if node.z == me.z and gap(me, node) <= (node.exact and 0 or 1) then
+    advance(me)
+    return
+  end
+  if now >= run.checkAt then
+    run.checkAt = now + 500
+    local best, total = choose(me)
+    if best and best ~= run.target and run.left[best] < run.left[run.target] then
+      local walk = node.z == me.z and (steps(me, node) or gap(me, node) * 3) or nil
+      if walk and total + GAIN <= walk + run.left[run.target] then
+        setTarget(best, nil, true)
         return
       end
-      run.step = ahead + 1
-      local current, target = run.path[ahead], run.path[ahead + 1]
-      local reverse = run.reverse[current]
-      if reverse and reverse.to == target then
-        run.back = { stair = reverse.stair, z = reverse.z, to = target, key = current .. ">" .. target,
-          since = now, wait = 0 }
-        CaveBot.delay(600)
-        CaveBot.resetWalking()
-      elseif target ~= current + 1 then
-        if walkable(me, run.nodes[target]) then
-          focus(run.nodes[target])
-        else
-          run.blocked[current .. ">" .. target] = true
-          replan()
-        end
-      end
-      return
     end
   end
+  -- o CaveBot pode ter passado para o proximo da lista: volta ao alvo
+  if run.force and CaveBot.actionList:getFocusedChild() ~= child(node) then focus(node) end
   if now - run.since > STUCK_MS then
-    run.since = now
-    replan()
+    if run.from and run.kind[run.from] == "short" then block(run.from, run.target) end
+    run.avoid[run.target] = now + 30000     -- travou neste ponto: tenta outro por 30 s
+    if not retarget() then
+      run.avoid, run.since = {}, now        -- nenhum outro por perto: volta a considerar todos
+      retarget()
+    end
   end
 end)
 
