@@ -651,6 +651,10 @@ refresh = function(list)
       row = setupUI(ROW, rowsPanel)
       rowsByFolder[data.folder] = row
     end
+    if not row.ackButton then   -- painel do bot antigo, destruido no reload
+      rowsByFolder[data.folder] = nil
+      return
+    end
     row.ackButton.onClick = function() askAck(data) end
     row.goButton.onClick = function() askGo(data) end
     row.controlButton.onClick = function() if MultiControle then MultiControle.open(data) end end

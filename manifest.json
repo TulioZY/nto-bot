@@ -1,7 +1,7 @@
 {
- "versao": "1.21.5",
+ "versao": "1.21.6",
  "notas": [
-  "Cavebot espera ate 5 s quando mob/summon bloqueia o caminho, em vez de pular waypoints"
+  "Troca de task no Passe nao reinicia mais o bot a toa; corrige erros de macros antigos"
  ],
  "arquivos": [
   {
@@ -1838,7 +1838,7 @@
   },
   {
    "caminho": "zz_BattlePass_Task.lua",
-   "hash": "feb42ac7c4677e78948feab711bb15adbc410d2481183756997bd2121786a9a0",
+   "hash": "2d393b0702b7380b16aeba9991bff68d9c3dc83d3f4e43c714ad938e3d7c3589",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "auto task do Battle Pass (abate e entrega)",
@@ -1848,7 +1848,8 @@
     "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae",
     "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e",
     "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3",
-    "91380f74413b0693fed30a06b95fff098f575d4d67e9e7aa4a449ad7503cc78c"
+    "91380f74413b0693fed30a06b95fff098f575d4d67e9e7aa4a449ad7503cc78c",
+    "feb42ac7c4677e78948feab711bb15adbc410d2481183756997bd2121786a9a0"
    ]
   },
   {
@@ -1895,7 +1896,7 @@
   },
   {
    "caminho": "zz_CmultiCliente.lua",
-   "hash": "c823a2270e5044fdeac6053da2be520af2a375b0594ae28d08d6868667c5a96a",
+   "hash": "0e94610794c577d0a1d9588e6a88ec43a4ff43475e45a04a3ed6e4999cd895a8",
    "desde": "1.19.0",
    "tipo": "essencial",
    "descricao": "Painel Multi-cliente: status de todos os clientes e aviso de quem precisa de ajuda",
@@ -1903,7 +1904,8 @@
     "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
     "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f",
     "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08",
-    "c4a3463dca8157078cf774ee9b1c6279584a5058cffc5820b56825c024da9b2f"
+    "c4a3463dca8157078cf774ee9b1c6279584a5058cffc5820b56825c024da9b2f",
+    "c823a2270e5044fdeac6053da2be520af2a375b0594ae28d08d6868667c5a96a"
    ]
   },
   {

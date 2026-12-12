@@ -554,13 +554,22 @@ local function launch(entry, profile)
   CaveBot.setCurrentProfile(profile)   -- escolhe o perfil e carrega o arquivo (ja preparado) do disco
   -- rota recem-preparada: trocar de perfil ja carrega o arquivo novo, sem reiniciar o bot (reiniciar fazia os macros
   -- do bot antigo darem erro). So se a lista carregada nao for a rota nova usa o caminho antigo: recarregar o bot.
+  -- setCurrentProfile so marca o perfil; o CaveBot carrega o arquivo logo depois, entao espera ate 4 s antes de decidir
+  -- recarregar (checar na hora sempre falhava e reiniciava o bot a toa, com erros dos macros antigos).
   if changed and not routeLoaded() then
-    CaveBot.setOff()
-    db.running, db.resume = false, { at = now }
-    BPTask.runState = nil
-    say("Rota preparada. Recarregando o bot...")
-    warn("[BP task] a lista do CaveBot nao trocou sozinha; recarregando o bot.")
-    reload()
+    local waited = 0
+    local function check()
+      if routeLoaded() or not db.running then return end
+      waited = waited + 250
+      if waited < 4000 then return schedule(250, check) end
+      CaveBot.setOff()
+      db.running, db.resume = false, { at = now }
+      BPTask.runState = nil
+      say("Rota preparada. Recarregando o bot...")
+      warn("[BP task] a lista do CaveBot nao trocou sozinha; recarregando o bot.")
+      reload()
+    end
+    schedule(250, check)
   end
 end
 
@@ -960,7 +969,7 @@ local function fillList(list)
 end
 
 local function update()
-  if not window then return end
+  if not window or not window.taskList then return end   -- janela do bot antigo, destruida no reload
   local panel = window
   fillList(panel.taskList)
   local entry = shownEntry()
