@@ -7,7 +7,7 @@
 --
 -- Trocar para PVP: pausa NA HORA (guarda o estado e desliga CaveBot, TargetBot e os sistemas de farm) e depois reinicia o
 -- bot para descarregar os arquivos, so quando for seguro (nenhum outro player na tela, sem alvo player e sem perder vida
--- por 8 s) ou ao clicar de novo no botao PVP ("limpar agora"). Voltar para Farm reinicia (se ja tinha descarregado) e
+-- por 8 s, ou imediatamente quando estiver em protection zone) ou ao clicar de novo no botao PVP ("limpar agora"). Voltar para Farm reinicia (se ja tinha descarregado) e
 -- restaura o que estava rodando. Padrao: Farm, entao nada muda ate clicar em PVP.
 --
 -- Precisa ser o PRIMEIRO arquivo a carregar (00_): os arquivos de farm comecam com
@@ -41,7 +41,18 @@ function M.installStubs()
   CaveBot.getCurrentProfile = function() return "" end
   CaveBot.walkTo = off
   CaveBot.isUnsticking = off
-  -- TargetBot fica indefinido de proposito: quem usa confere "if TargetBot then"
+  -- TargetBot: "objeto vazio". Qualquer campo devolve ele mesmo, chamar nao faz nada, atribuir e ignorado e nao tem
+  -- itens (pairs/ipairs vazios). Assim um arquivo que use TargetBot ao carregar (ex.: creature_priority.lua solto na raiz
+  -- de uma pasta antiga) nao da erro no modo PVP.
+  if TargetBot == nil then
+    local empty = {}
+    setmetatable(empty, {
+      __index = function(_, key) if type(key) == "number" then return nil end return empty end,
+      __newindex = function() end,
+      __call = function() return nil end,
+    })
+    TargetBot = empty
+  end
 end
 
 -- ---------------------------------------------------------------- estado do farm
@@ -113,17 +124,29 @@ local function restoreFarm()
 end
 
 -- ---------------------------------------------------------------- reinicio seguro
-local dangerAt, lastHp = -SAFE_MS, nil
+local dangerAt, lastHp, lastNotice, pzSince = -SAFE_MS, nil, 0, nil
+local PZ_SAFE_MS = 1000
 local function danger()
   local hp = player:getHealthPercent()
+  -- em protection zone ninguem pode atacar: com players na tela tambem e seguro (depois de 1 s la dentro)
+  if isInPz() then
+    pzSince = pzSince or now
+    lastHp = hp
+    if now - pzSince >= PZ_SAFE_MS then dangerAt = -SAFE_MS return false end
+    return true, "entrando na protection zone"
+  end
+  pzSince = nil
   if lastHp and hp < lastHp then dangerAt = now end
   lastHp = hp
   local attacked = g_game.getAttackingCreature()
-  if attacked and attacked:isPlayer() then return true end
+  if attacked and attacked:isPlayer() then return true, "voce esta atacando um player" end
   for _, creature in ipairs(getSpectators()) do
     if creature:isPlayer() and not creature:isLocalPlayer() then
       local ok, friend = pcall(isFriend, creature)
-      if not (ok and friend == true) then return true end
+      if not (ok and friend == true) then
+        local named, name = pcall(function() return creature:getName() end)
+        return true, "player na tela" .. (named and (": " .. tostring(name)) or "")
+      end
     end
   end
   return false
@@ -134,8 +157,14 @@ local paint
 
 local function watch()
   if cfg.mode ~= "pvp" or M.pvp then M.watching = false return end
-  local ok, bad = pcall(danger)
-  if not ok or bad then dangerAt = now end
+  local ok, bad, reason = pcall(danger)
+  if not ok then reason = "erro ao checar: " .. tostring(bad) bad = true end
+  if bad then dangerAt = now end
+  if not (now - dangerAt >= SAFE_MS) and now - lastNotice >= 20000 then
+    lastNotice = now
+    warn("[Modo] aguardando para reiniciar o bot: " .. (reason or "vida caiu ha pouco") .. ". Reinicia sozinho quando ficar " ..
+      (SAFE_MS / 1000) .. " s sem player na tela; ou clique em PVP de novo para reiniciar agora.")
+  end
   if now - dangerAt >= SAFE_MS then
     M.watching = false
     warn("[Modo] seguro: reiniciando o bot para o modo PVP.")
@@ -157,7 +186,7 @@ function M.toPvp()
   cfg.mode = "pvp"
   pauseFarm()
   warn("[Modo] PVP: farm pausado e estado guardado. O bot reinicia quando for seguro (ou clique em PVP de novo).")
-  dangerAt = -SAFE_MS
+  dangerAt, lastNotice = -SAFE_MS, 0
   if not M.watching then M.watching = true schedule(500, watch) end
   paint()
 end
@@ -209,16 +238,25 @@ Panel
 
 -- ids "design..." sao ignorados pelo zz_Design (que repinta todo botao com a cor do bot a cada 200 ms):
 -- aqui o ativo fica na cor do bot (corText) e o inativo em branco.
+local function activeColor()
+  return (storage.botDesign and storage.botDesign.color) or corText or "#F072DC"
+end
 paint = function()
   local mode = cfg.mode == "pvp" and "pvp" or "farm"
   local waiting = mode == "pvp" and not M.pvp        -- pausado, ainda nao reiniciou
-  local active = corText or "#F072DC"
+  local active = activeColor()
+  M.painted = active
   local pvp, farm = row.designModoPvp, row.designModoFarm
   pvp:setText(waiting and "PVP: limpar agora" or "MODO PVP")
   pvp:setColor(mode == "pvp" and active or "#FFFFFF")
   farm:setText("MODO FARM")
   farm:setColor(mode == "farm" and active or "#FFFFFF")
 end
+
+-- a cor do bot so existe depois do C_Loader (este arquivo carrega antes) e o jogador pode trocar no Design: repinta quando mudar
+macro(500, function()
+  if M.painted ~= activeColor() then try("pintar botoes", paint) end
+end)
 
 row.designModoPvp.onClick = function() M.toPvp() paint() end
 row.designModoFarm.onClick = function() M.toFarm() paint() end

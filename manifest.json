@@ -1,17 +1,18 @@
 {
- "versao": "1.23.0",
+ "versao": "1.23.1",
  "notas": [
-  "Painel de Buffs: Garantir pelo ML (usa o buff de novo quando algum jutsu o remove, com espacamento e recuo para nao spammar nem tomar exhaust); substitui o Buffs Alt, que foi removido",
-  "Big Speed (Correr) continuo: usa de novo quando o haste acaba, sem atrapalhar combos e fugas, e espera mais se o haste nao aparecer"
+  "Modo PVP: nao da mais erro de TargetBot em arquivo antigo solto na pasta, avisa por que esta esperando para reiniciar, reinicia na hora dentro da protection zone e os botoes seguem a cor do Design"
  ],
  "arquivos": [
   {
    "caminho": "00_Modo.lua",
-   "hash": "714059bee51fc7b5b3b0f9f0f26023dcd52600a7f298ea2ddd35fcf8a1d85fe9",
+   "hash": "dad04bdb1bb18dbbc481132689a913f774f4474c469a9401c7959c321c4c8f24",
    "desde": "1.22.0",
    "tipo": "essencial",
    "descricao": "botoes MODO PVP / MODO FARM no topo da aba Main",
-   "anteriores": []
+   "anteriores": [
+    "714059bee51fc7b5b3b0f9f0f26023dcd52600a7f298ea2ddd35fcf8a1d85fe9"
+   ]
   },
   {
    "caminho": "BotPanelSkin.lua",
