@@ -240,13 +240,40 @@ UIWindow
       text: Capturar tecla
       color: #FFCA70
 
+    CheckBox
+      id: mlOn
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 204
+      width: 190
+      font: verdana-11px-rounded
+      text: Garantir pelo ML (ML ate:)
+    TextEdit
+      id: mlMax
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 202
+      margin-left: 196
+      width: 60
+    Button
+      id: mlNow
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 202
+      margin-left: 262
+      width: 76
+      height: 20
+      font: verdana-11px-rounded
+      text: ML atual
+      color: #FFCA70
+
     Label
       id: help
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 208
-      height: 110
+      margin-top: 232
+      height: 88
       font: verdana-11px-rounded
       color: #9A9A9A
       text-wrap: true
@@ -362,14 +389,14 @@ local function child(id) return window:recursiveGetChildById(id) end
 local rowsPanel = child("rows")
 local hint = child("hint")
 local F = {}
-for _, id in ipairs({ "formTitle", "spell", "same", "orange", "cooldown", "active", "auto", "keyText", "capture", "help", "status",
+for _, id in ipairs({ "formTitle", "spell", "same", "orange", "cooldown", "active", "auto", "keyText", "capture", "mlOn", "mlMax", "mlNow", "help", "status",
   "save", "cancel", "test", "pickButton" }) do F[id] = child(id) end
 F.help:setText("Automatico: usa sozinho quando estiver pronto." .. NL
   .. "Tecla: so usa enquanto a tecla estiver segurada." .. NL
   .. "Recarga e Dura contam da mensagem laranja." .. NL
   .. "Tela: mostra o contador no jogo (segure Ctrl para mover)." .. NL
-  .. "A ordem da lista e a prioridade (arraste)." .. NL
-  .. "Capturar: clique e aperte a tecla. Esc cancela.")
+  .. "ML: usa de novo se o ML cair ate o valor (buff removido)." .. NL
+  .. "A ordem da lista e a prioridade (arraste).")
 
 local ROW = [[
 UIWidget
@@ -488,7 +515,8 @@ local function paintRow(row)
   local entry = row.entry
   row.name:setText(firstLetterUpper(tostring(entry.castSpellName or entry.spellName or "?")))
   local use = (entry.key == nil or entry.key == "AUTO") and "automatico" or ("tecla [" .. tostring(entry.key) .. "]")
-  row.info:setText("recarga " .. tostring(entry.cooldownTotal) .. "s  |  dura " .. tostring(entry.activeTotal) .. "s  |  " .. use)
+  row.info:setText("recarga " .. tostring(entry.cooldownTotal) .. "s  |  dura " .. tostring(entry.activeTotal) .. "s  |  " .. use
+    .. (entry.mlCheck and ("  |  ML<=" .. tostring(entry.mlMax)) or ""))
   row.en:setText(entry.enabled and "ON" or "OFF")
   row.en:setColor(entry.enabled and GREEN or GRAY)
   row.ts:setColor(entry.showTimer and accent or GRAY)
@@ -548,6 +576,8 @@ local function clearForm()
   F.orange:setEnabled(false)
   F.cooldown:setText("")
   F.active:setText("")
+  F.mlOn:setChecked(false)
+  F.mlMax:setText("")
   F.formTitle:setText("NOVO BUFF")
   F.save:setText("Adicionar buff")
   F.cancel:setVisible(false)
@@ -562,6 +592,8 @@ local function loadForm(entry)
   F.orange:setEnabled(not same)
   F.cooldown:setText(tostring(entry.cooldownTotal or ""))
   F.active:setText(tostring(entry.activeTotal or 0))
+  F.mlOn:setChecked(entry.mlCheck == true)
+  F.mlMax:setText(entry.mlMax and tostring(entry.mlMax) or "")
   local auto = entry.key == nil or entry.key == "AUTO"
   setKey(auto and "" or tostring(entry.key))
   setAuto(auto)
@@ -608,6 +640,28 @@ F.spell.onTextChange = function(self, text)
 end
 F.cooldown:setTooltip("Tempo ate poder usar de novo, em segundos.")
 F.active:setTooltip("Quanto tempo o buff dura depois de usado, em segundos (0 = sem contagem).")
+F.mlOn:setTooltip("Se algum jutsu remover este buff, usa de novo quando o ML cair ate o valor ao lado, mesmo com a recarga correndo." .. NL
+  .. "Valor sugerido ao ligar: 25 para o 1o buff e 60 para o 2o (os do antigo Buffs Alt); mude se quiser." .. NL
+  .. "Com espacamento e recuo automaticos: se o ML nao subir depois do uso, espera cada vez mais antes de tentar de novo." .. NL
+  .. "Transformacoes que dao muito ML (ex.: Madara) contam como buff ativo: so usa quando o ML voltar ao normal.")
+F.mlMax:setTooltip("Maior ML que o personagem tem SEM este buff. Se o ML ficar igual ou menor, o buff foi removido.")
+F.mlNow:setTooltip("Usa o ML de agora como limite. Clique quando o buff estiver desligado.")
+-- valores de antes, quando isto era o Buffs Alt: 1o buff com ML ate 25, 2o buff com ML ate 60 (o jogador muda se quiser)
+local ML_DEFAULTS = { 25, 60 }
+F.mlOn.onCheckChange = function(self, checked)
+  if not checked or trim(F.mlMax:getText()) ~= "" then return end
+  local others = 0
+  for _, entry in ipairs(list()) do
+    if entry ~= selected and entry.mlCheck then others = others + 1 end
+  end
+  F.mlMax:setText(tostring(ML_DEFAULTS[math.min(others + 1, #ML_DEFAULTS)]))
+end
+F.mlNow.onClick = function()
+  local ok, value = pcall(function() return player:getSkillLevel(3) end)
+  if not ok or type(value) ~= "number" then return note("Nao consegui ler o ML.") end
+  F.mlMax:setText(tostring(value))
+  note("Limite = ML atual (" .. value .. "). Use com o buff DESLIGADO.", CYAN)
+end
 
 local function readForm()
   local spell = trim(F.spell:getText()):lower()
@@ -625,7 +679,16 @@ local function readForm()
     key = capturedKey
     if key == "" then return nil, "Capture uma tecla ou ligue Automatico." end
   end
-  return { spell = spell, orange = orange, cooldown = math.floor(cooldown), active = math.floor(active), key = key }
+  local mlCheck, mlMax = F.mlOn:isChecked(), nil
+  if mlCheck then
+    mlMax = tonumber(trim(F.mlMax:getText()))
+    if not mlMax or mlMax < 1 or mlMax > 99999 then return nil, "ML ate: digite o ML sem o buff (ou clique ML atual com o buff desligado)." end
+    mlMax = math.floor(mlMax)
+  else
+    mlMax = tonumber(trim(F.mlMax:getText()))
+  end
+  return { spell = spell, orange = orange, cooldown = math.floor(cooldown), active = math.floor(active), key = key,
+    mlCheck = mlCheck, mlMax = mlMax }
 end
 
 local function reindex()
@@ -646,6 +709,7 @@ F.save.onClick = function()
     end
     selected.castSpellName, selected.spellName = data.orange, data.spell
     selected.cooldownTotal, selected.activeTotal, selected.key = data.cooldown, data.active, data.key
+    selected.mlCheck, selected.mlMax = data.mlCheck, data.mlMax
     refreshGame()
     for _, row in ipairs(rows) do paintRow(row) end
     return note("Alteracoes salvas.", GREEN)
@@ -654,6 +718,7 @@ F.save.onClick = function()
   c.spells[data.orange] = {
     castSpellName = data.orange, spellName = data.spell, activeTotal = data.active, cooldownTotal = data.cooldown,
     index = #list() + 1, type = buffType(), enabled = true, key = data.key, showTimer = true,
+    mlCheck = data.mlCheck, mlMax = data.mlMax,
   }
   refreshGame()
   build()
@@ -1123,6 +1188,7 @@ P.pCopy.onClick = function()
   local copy = json.decode(json.encode(item.spells))          -- copia independente (nao compartilha a tabela)
   for _, entry in pairs(copy) do
     entry.cooldownTime, entry.activeTime = nil, nil
+    entry.mlCheck, entry.mlMax = nil, nil            -- o ML sem buff e de cada personagem: refazer aqui
     entry.type = entry.type or buffType()
   end
   c.spells = copy
@@ -1173,12 +1239,97 @@ spellsCaster.macro.onMouseRelease = function(widget, mousePos, mouseButton)
   if previousRelease then return previousRelease(widget, mousePos, mouseButton) end
 end
 
+-- ---------------------------------------------------------------- garantir pelo ML
+-- Entrada com "Garantir pelo ML": alem do uso normal (recarga pronta), tambem usa o buff quando o ML do personagem
+-- cai ate o limite (algum jutsu removeu o buff) mesmo com a recarga ainda correndo. Passa pelo mesmo caminho do uso normal
+-- (spellsCaster.doCasting: PZ, stopCombo, espaco de 100 ms, prioridade da lista, tecla), com protecoes extras:
+--   * tentativa espacada (3 s) e recuo dobrando a cada tentativa em que o ML nao subiu (ate 60 s)
+--   * nao tenta com outro jutsu recem lancado, com o jutsu em recarga/exhaust, com pouca vida ou sem o ML legivel
+--   * ML acima do limite (inclusive transformacao que da muito ML) conta como buff presente: nao faz nada
+local ML_SKILL = 3                   -- o mesmo "ML" que o Buffs Alt usa
+local ML_GAP, ML_MAX_GAP, ML_WAIT, ML_QUIET = 3000, 60000, 1800, 900
+local mlState = setmetatable({}, { __mode = "k" })     -- por entrada
+local lastOwnSpellAt = 0
+
+local function currentML()
+  local ok, value = pcall(function() return player:getSkillLevel(ML_SKILL) end)
+  return ok and type(value) == "number" and value or nil
+end
+
+local function mlGate(entry)
+  local limit = tonumber(entry.mlMax)
+  if not (entry.mlCheck and entry.enabled and limit) then return false end
+  local ml = currentML()
+  if not ml then return false end
+  local state = mlState[entry]
+  if not state then state = { fails = 0, nextTry = 0 } mlState[entry] = state end
+  if state.attemptAt then
+    if ml > limit then state.attemptAt, state.fails, state.nextTry = nil, 0, 0 return false end   -- o buff voltou
+    if now - state.attemptAt < ML_WAIT then return false end                                     -- esperando o ML subir
+    state.attemptAt = nil
+    state.fails = math.min(state.fails + 1, 10)                                                   -- usou e o ML nao subiu
+  end
+  if ml > limit then state.fails = 0 return false end                                             -- buff presente
+  if now < state.nextTry then return false end
+  if hppercent() < 50 then return false end
+  if now - lastOwnSpellAt < ML_QUIET then return false end                                        -- outro jutsu acabou de sair
+  local spell = entry.spellName
+  if type(getSpellCoolDown) == "function" and getSpellCoolDown(spell) then return false end
+  if type(canCast) == "function" and canCast(spell, true) == false then return false end
+  state.attemptAt = now
+  state.nextTry = now + math.min(ML_MAX_GAP, ML_GAP * (2 ^ state.fails))
+  return true
+end
+
+local baseCanCast = spellsCaster.canCast
+spellsCaster.canCast = function(entry)
+  local ready = baseCanCast(entry)
+  if ready ~= false or not entry.mlCheck then return ready end      -- pronto, desligado ou sem ML: como sempre
+  if entry.key and entry.key ~= "AUTO" and not baseCanCast({ enabled = true, key = entry.key }) then return false end
+  return mlGate(entry)
+end
+
+-- um uso por ML nao passa pelo contador do C_Loader (a recarga ja estava correndo e ele ignora a fala): recomeca aqui a recarga
+-- e a duracao, como num uso normal. Sem isso a recarga antiga zerava e o buff era usado de novo com ele ainda ativo.
+onTalk(function(name, level, mode, text)
+  if mode ~= 44 or name ~= characterName then return end
+  lastOwnSpellAt = now
+  local c = config()
+  local entry = c and c.spells[tostring(text or ""):lower():trim()]
+  if entry and entry.mlCheck and entry.cooldownTime and entry.cooldownTime >= nowSeconds() then
+    local second = nowSeconds()
+    entry.cooldownTime = second + (entry.cooldownTotal or 0)
+    if (entry.activeTotal or 0) > 0 then entry.activeTime = second + entry.activeTotal end
+  end
+end)
+
 -- situacao (pronto / ativo / recarga) em tempo real
 macro(400, function()
   if not window:isVisible() then return end
   for _, row in ipairs(rows) do paintState(row) end
   updateHint()
   rememberHeight()
+end)
+
+-- Migracao do antigo Buffs Alt (uma vez por personagem): "kekkei genkai" com ML ate 25 e o 2o jutsu do Buffs Alt
+-- (storage.buffzConfig) com ML ate 60. So roda na pasta que tem o arquivo ml_padrao.txt (nao faz parte do pacote de
+-- atualizacao: quem quiser cria o arquivo) e so em entradas que ainda nao tiveram a caixa mexida.
+pcall(function()
+  local marked = g_resources.fileExists("/bot/" .. ownFolder() .. "/ml_padrao.txt")
+  local c = config()
+  if not (marked and c and not c.mlMigrated) then return end
+  c.mlMigrated = true
+  local second = trim((tostring(storage.buffzConfig or ""):split(",")[2]) or ""):lower()
+  for _, entry in pairs(c.spells or {}) do
+    if (entry.type == nil or entry.type == "Buffs") and entry.mlCheck == nil then
+      local name = trim(entry.spellName):lower()
+      if name == "kekkei genkai" then
+        entry.mlCheck, entry.mlMax = true, 25
+      elseif second ~= "" and name == second then
+        entry.mlCheck, entry.mlMax = true, 60
+      end
+    end
+  end
 end)
 
 clearForm()

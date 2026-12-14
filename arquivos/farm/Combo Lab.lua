@@ -192,6 +192,8 @@ MainWindow
   -- locate/read either handle blocks the experiment rather than disabling
   -- arbitrary macros based on names.
   local function altState(handle)
+    -- o Buffs Alt foi removido do bot (o painel de Buffs faz o "garantir pelo ML"): sem a macro, conta como desligada
+    if handle==nil and ComboLabBuffsAltMacro==nil then return false end
     if not handle or type(handle.isOn)~='function' or
         type(handle.setOff)~='function' or type(handle.setOn)~='function' then
       return nil, 'buffs_alt_handle_missing'

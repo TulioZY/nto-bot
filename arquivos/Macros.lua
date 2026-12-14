@@ -416,12 +416,46 @@ HTarget = addIcon("HTarget", {item = 14463, text = "Hold\nTarget"}, HTarget)
 local zflash = UI.Label("~~ Flash ~~",leftPanel)
 zflash:setColor(corText)
 
-flash = macro(2000, "Correr", function()
-    local isSealed = storage.sealedTypes and storage.sealedTypes.speed and storage.sealedTypes.speed >= os.time();
-    if (stopCombo and stopCombo >= now) then return; end
-    if (not isSealed and not hasHaste() and hppercent() >= 80) then
-      say("concentrate chakra feet")
+-- Uso continuo: usa de novo assim que o efeito de haste acaba, sem atrapalhar o resto do bot:
+--   * so tenta com o jutsu fora de recarga e sem outro jutsu recem lancado (nao toma o exhaust de combo, fuga ou buff)
+--   * respeita stopCombo (fugas e skills importantes), Stack Shift, selo de velocidade e vida minima
+--   * se o haste nao aparece depois do uso (inimigo nerfou, jutsu falhou) ou cai logo em seguida, espera cada vez mais
+--     (2,5 s, 5 s, 10 s... ate 60 s) antes de tentar de novo, em vez de repetir sem parar
+local SPEED_SPELL = "concentrate chakra feet"
+local SPEED_WAIT, SPEED_QUICK_DROP, SPEED_GAP, SPEED_MAX_GAP, SPEED_QUIET, SPEED_QUIET_PVP = 1500, 4000, 2500, 60000, 900, 1400
+local speedFails, speedNextTry, speedAttemptAt, speedHasteSince = 0, 0, nil, nil
+local lastOwnSpellAt = 0   -- ultima fala (laranja) de jutsu do proprio personagem
+
+onTalk(function(name, level, mode, text)
+  if mode == 44 and name == player:getName() then lastOwnSpellAt = now end
+end)
+
+flash = macro(500, "Correr", function()
+    if hasHaste() then
+      if not speedHasteSince then speedHasteSince = now end      -- haste ativo: nada a fazer
+      speedAttemptAt = nil
+      return
     end
+    if speedHasteSince then                                        -- o haste acabou agora
+      if now - speedHasteSince < SPEED_QUICK_DROP then speedFails = math.min(speedFails + 1, 10) else speedFails = 0 end
+      speedHasteSince = nil
+    end
+    if speedAttemptAt then
+      if now - speedAttemptAt < SPEED_WAIT then return end         -- esperando o efeito aparecer
+      speedAttemptAt = nil
+      speedFails = math.min(speedFails + 1, 10)                    -- usou e nao veio haste
+    end
+    local isSealed = storage.sealedTypes and storage.sealedTypes.speed and storage.sealedTypes.speed >= os.time();
+    if isSealed or hppercent() < 80 then return end
+    if (stopCombo and stopCombo >= now) or (stackBusyUntil and stackBusyUntil >= now) then return end
+    if now < speedNextTry then return end
+    local attacked = g_game.getAttackingCreature()
+    if now - lastOwnSpellAt < ((attacked and attacked:isPlayer()) and SPEED_QUIET_PVP or SPEED_QUIET) then return end
+    if type(getSpellCoolDown) == "function" and getSpellCoolDown(SPEED_SPELL) then return end
+    if type(canCast) == "function" and canCast(SPEED_SPELL, true) == false then return end
+    speedAttemptAt = now
+    speedNextTry = now + math.min(SPEED_MAX_GAP, SPEED_GAP * (2 ^ speedFails))
+    say(SPEED_SPELL)
 end,leftPanel)
   
 flash = addIcon("flash", {item =13259, text = "Big\nSpeed"}, flash)

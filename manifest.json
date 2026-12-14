@@ -1,13 +1,8 @@
 {
- "versao": "1.22.0",
+ "versao": "1.23.0",
  "notas": [
-  "Modo PVP / Modo FARM nos botoes do topo da Main (o farm fica na pasta farm e so carrega no modo Farm)",
-  "Stack Shift refeito (opcional, vem desmarcado): usa uma ou mais magias, devolve o alvo e nao trava o jogo",
-  "Auto Escadas: sobe a escada em que o personagem ja esta em cima e nao trava mais",
-  "BugMap passa por escadas de pisar sem desviar nem ser puxado de volta",
-  "Follow Attack nao tenta pular nem subir escada quando o monstro alvo morre",
-  "Auto Task Zoltan e Fila diaria: Akaname/Akamanto exigem Anbu (!elo), senao voltam para o DP",
-  "Multi-cliente mais leve"
+  "Painel de Buffs: Garantir pelo ML (usa o buff de novo quando algum jutsu o remove, com espacamento e recuo para nao spammar nem tomar exhaust); substitui o Buffs Alt, que foi removido",
+  "Big Speed (Correr) continuo: usa de novo quando o haste acaba, sem atrapalhar combos e fugas, e espera mais se o haste nao aparecer"
  ],
  "arquivos": [
   {
@@ -110,7 +105,7 @@
   },
   {
    "caminho": "Macros.lua",
-   "hash": "274e8715c282a0753f8f0e066e21eda483c10af197aafbc6c74e46a4f0015b9c",
+   "hash": "0a195a40e12e768317ffb97495c5a7582f802f28e4d0fc6919603e3ce78cef7d",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -118,7 +113,8 @@
     "2986dddbc58838e1979bb1959ee4d981cdf08eb56b7332aaf4c7c58d6b78b61d",
     "978f14c411f9c0e0cab1bcb7efa1a1f1ef9933f98a430343eca56267348e9acb",
     "6562bb644459d45c22d8bc5b2dcc883c8734c1ed65551d80559108c3c5c33b14",
-    "0202c28ba57282f8b87021c193b7d10cad8ef2de0a9ef476b9cb551d9c69dcd7"
+    "0202c28ba57282f8b87021c193b7d10cad8ef2de0a9ef476b9cb551d9c69dcd7",
+    "274e8715c282a0753f8f0e066e21eda483c10af197aafbc6c74e46a4f0015b9c"
    ]
   },
   {
@@ -1387,14 +1383,6 @@
    "anteriores": []
   },
   {
-   "caminho": "dBuffs Alt.lua",
-   "hash": "5c20b35398fd6d904334ec24d80ea9f5f29403744b2f6ab9e46fd9fc7f5ecccf",
-   "desde": "1.2.0",
-   "tipo": "essencial",
-   "descricao": "buffs alternativos, necessário para o Combo Lab",
-   "anteriores": []
-  },
-  {
    "caminho": "extras.otui",
    "hash": "7b0333cb719b6c7fee64bec9e5f6a035565eda6016be99e165b7a88227151d77",
    "desde": "0.9.0",
@@ -1407,11 +1395,13 @@
   },
   {
    "caminho": "farm/Combo Lab.lua",
-   "hash": "bb4feea1fc26e86baec2b0c304d03a604a08a176ed618d1737949f2ae6cba574",
+   "hash": "3868b538ca14028254f8179f692e720a58bdbbb9b57d1c59cd13ee6dc7ffc64e",
    "desde": "1.22.0",
    "tipo": "essencial",
    "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
-   "anteriores": []
+   "anteriores": [
+    "bb4feea1fc26e86baec2b0c304d03a604a08a176ed618d1737949f2ae6cba574"
+   ]
   },
   {
    "caminho": "farm/Util_3Morte.lua",
@@ -1638,11 +1628,13 @@
   },
   {
    "caminho": "paineis/zz_Buffs.lua",
-   "hash": "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691",
+   "hash": "a16a8348f723fdb9cf9bd82eb4038cdb35c5e937724bc1550d0236748537c159",
    "desde": "1.11.0",
    "tipo": "essencial",
    "descricao": "painel de Buffs",
-   "anteriores": []
+   "anteriores": [
+    "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691"
+   ]
   },
   {
    "caminho": "paineis/zz_Combo.lua",
@@ -2037,6 +2029,12 @@
    "caminho": "cavebot_configs/FARMZoltan.cfg",
    "anteriores": [
     "0f84ee2103dc6e0b5453d6a0b77999e1a86a9d2a8b96a40fb49771a53aa0e6c1"
+   ]
+  },
+  {
+   "caminho": "dBuffs Alt.lua",
+   "anteriores": [
+    "5c20b35398fd6d904334ec24d80ea9f5f29403744b2f6ab9e46fd9fc7f5ecccf"
    ]
   },
   {
