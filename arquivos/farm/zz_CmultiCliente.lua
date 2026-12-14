@@ -218,17 +218,48 @@ local function handleCommand()
 end
 
 -- ---------------------------------------------------------------- leitura de todos os clientes
+-- Leitura dos outros clientes. Para nao pesar o bot (antes: a cada 1 s listava ~35 pastas, checava e decodificava o JSON de todas):
+--  * a lista de pastas que tem nto_status.json so e refeita a cada FOLDER_REFRESH_MS;
+--  * o JSON so e decodificado quando o conteudo do arquivo mudou;
+--  * cliente sem sinal ha mais de HIDE_AFTER_S (fechado) nao e relido ate a proxima atualizacao da lista.
+local FOLDER_REFRESH_MS = 15000
+local statusFolders, statusFoldersAt = nil, -FOLDER_REFRESH_MS
+local rawCache, dormant = {}, {}      -- rawCache[pasta] = { raw, data };  dormant[pasta] = true
+
 local function readAll()
   local list = {}
-  local ok, names = pcall(g_resources.listDirectoryFiles, "/bot/", false, false)
-  if not ok or type(names) ~= "table" then return list end
-  for _, folder in ipairs(names) do
-    local path = "/bot/" .. folder .. "/storage/nto_status.json"
-    if g_resources.fileExists(path) then
-      local good, data = pcall(function() return json.decode(g_resources.readFileContents(path)) end)
-      if good and type(data) == "table" and data.name and data.t then
-        data.folder = folder
-        list[#list + 1] = data
+  if not statusFolders or now - statusFoldersAt >= FOLDER_REFRESH_MS then
+    statusFolders, statusFoldersAt, dormant = {}, now, {}
+    local ok, names = pcall(g_resources.listDirectoryFiles, "/bot/", false, false)
+    if ok and type(names) == "table" then
+      for _, folder in ipairs(names) do
+        if g_resources.fileExists("/bot/" .. folder .. "/storage/nto_status.json") then
+          statusFolders[#statusFolders + 1] = folder
+        end
+      end
+    end
+  end
+  local clock = os.time()
+  for _, folder in ipairs(statusFolders) do
+    if not dormant[folder] then
+      local read, raw = pcall(g_resources.readFileContents, "/bot/" .. folder .. "/storage/nto_status.json")
+      if read and type(raw) == "string" and raw ~= "" then
+        local cached = rawCache[folder]
+        if not cached or cached.raw ~= raw then
+          local good, data = pcall(json.decode, raw)
+          cached = { raw = raw, data = (good and type(data) == "table" and data.name and data.t) and data or false }
+          rawCache[folder] = cached
+        end
+        local data = cached.data
+        if data then
+          if clock - (tonumber(data.t) or 0) > HIDE_AFTER_S then
+            dormant[folder] = true
+          else
+            local copy = { folder = folder }      -- copia: sorted() escreve campos (age, help, acking...) que nao podem ficar no cache
+            for key, value in pairs(data) do copy[key] = value end
+            list[#list + 1] = copy
+          end
+        end
       end
     end
   end
@@ -708,9 +739,14 @@ end)
 local seenAlerts = {}
 local lastLabel, lastAlarmed, normalColor = "Multi-cliente", false, nil
 local vigiaTicks = 0
+local nextRead = 0
+local READ_HIDDEN_MS = 3000
 macro(1000, function()
   vigiaTicks = vigiaTicks + 1
-  -- leitura a cada 1 s, com o painel aberto ou fechado
+  -- leitura a cada 1 s com o painel (ou o controle remoto) aberto; com tudo fechado, a cada 3 s (so o alerta de ajuda)
+  local open = window:isVisible() or (MultiControle and MultiControle.isOpen and MultiControle.isOpen())
+  if not open and now < nextRead then return end
+  nextRead = now + READ_HIDDEN_MS
   local list = sorted(readAll())
   local helpers, others = counts(list)
   -- so mexe no botao quando algo muda (mexer a cada ciclo fazia o botao piscar junto com o design do bot)

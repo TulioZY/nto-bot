@@ -1,3 +1,7 @@
+-- Arquivo mesclado em 2026-12-05 (organizacao): zAuto Escadas.lua, zz_JaakunaEscadas.lua. Cada parte roda isolada; os arquivos originais estao em history\20261205-organizar-kakashi.
+
+-- ======================== zAuto Escadas.lua ========================
+(function()
 -- Compatibilidade NTO Ultimate: nao depende de setupUI antigo para o icone.
 -- Reutiliza setupUI quando disponivel, como no bot original.
 local function createStairsWidget(layout)
@@ -166,7 +170,7 @@ Stairs.verifyTiles = function(pos)
             local distance = Stairs.getDistance(pos, tilePos);
             if (not nearestTile or nearestTile.distance > distance) then
                 if (Stairs.checkTile(tile)) then
-                    if (getDistanceBetween(tilePos, pos) == 1 or findPath(tilePos, pos)) then
+                    if (getDistanceBetween(tilePos, pos) <= 1 or findPath(tilePos, pos)) then   -- <= 1: tambem vale a escada em que o personagem esta em cima
                         nearestTile = {
                             tile = tile,
                             tilePos = tilePos,
@@ -184,6 +188,13 @@ end
 
 Stairs.goUse = function(pos)
     local playerPos = player:getPosition();
+    -- em cima da propria escada (ex.: acabou de descer e ficou no mesmo sqm): usa o item daqui, sem caminho
+    if pos.x == playerPos.x and pos.y == playerPos.y and pos.z == playerPos.z then
+        local here = g_map.getTile(playerPos);
+        local thing = here and here:getTopUseThing();
+        if thing then use(thing); end
+        return;
+    end
     local path = findPath(pos, playerPos, 100);
     if (not path) then return; end
     local kunaiThing;
@@ -243,7 +254,9 @@ end
 g_game.disableFeature(37);
 
 Stairs.doWalk = function()
-    if (not Stairs.tryToStep and autoWalk(Stairs.actualPos, 1)) then
+    local here = player:getPosition();
+    local onStair = here.x == Stairs.actualPos.x and here.y == Stairs.actualPos.y;
+    if (not onStair and not Stairs.tryToStep and autoWalk(Stairs.actualPos, 1)) then
         Stairs.tryToStep = true;
     end
     Stairs.goUse(Stairs.actualPos);
@@ -263,15 +276,27 @@ macro(1, function()
     if (Stairs.actualPos) then
         Stairs.actualTile = g_map.getTile(Stairs.actualPos);
     end
+    -- escada escolhida ha mais de 2,5 s sem trocar de andar: esquece e escolhe de novo (nao fica preso a uma escada ruim)
+    if stairoff and Stairs.actualPos then
+        Stairs.chosenAt = Stairs.chosenAt or now
+        if now - Stairs.chosenAt > 2500 then
+            Stairs.actualTile, Stairs.actualPos, Stairs.hasVerified, Stairs.chosenAt = nil, nil, nil, nil
+        end
+    else
+        Stairs.chosenAt = nil
+    end
     if stairoff then
         -- if (not isMobile and not modules.game_walking.wsadWalking) then
             -- modules.game_textmessage.displayFailureMessage('Desative o chat para usar o auto-stairs.');
         if (Stairs.actualTile and Stairs.actualPos.z == pos().z) then
             Stairs.markOnThing(Stairs.actualTile, "#00FF00");
             Stairs.doWalk();
-        elseif (not Stairs.hasVerified) then
+        elseif (not Stairs.hasVerified) or now - (Stairs.verifiedAt or 0) > 500 then
+            -- sem escada: procura de novo a cada 0,5 s enquanto a tecla estiver apertada (antes travava ate dar um passo)
+            Stairs.verifiedAt = now;
             Stairs.verifyTiles(pos());
-        else
+        elseif now - (Stairs.warnedAt or 0) > 2000 then
+            Stairs.warnedAt = now;
             modules.game_textmessage.displayFailureMessage('Sem escadas por perto.');
         end
     else
@@ -294,7 +319,7 @@ local key = setDefaultTab("User")
 
 UI.Label()
 
-macro(100, function()
+macro(30, function()
 
     -- So sobe/desce escada com a tecla configurada SENDO PRESSIONADA.
     -- Sem tecla configurada, nao faz nada (antes ficava subindo e descendo sozinho).
@@ -303,7 +328,9 @@ macro(100, function()
     if hotkey:match("^%s*$") then
         stairoff = false
     else
-        stairoff = stairsKeyDown(hotkey)
+        -- toque curto nao se perde: a tecla vale por mais 250 ms depois de solta
+        if stairsKeyDown(hotkey) then stairKeyUntil = now + 250 end
+        stairoff = now < (stairKeyUntil or 0)
     end
     
     
@@ -403,3 +430,105 @@ macro(100, function()
               end
               
               updateIds();
+end)()
+
+-- ======================== zz_JaakunaEscadas.lua ========================
+;(function()
+if ModoBot and ModoBot.pvp then return end   -- rotas Jaakuna: so no modo Farm
+-- Rotas TASK e FARM do Jaakuna Tako: a hunt e so no andar 6. Se o personagem subir uma escada sem querer (andar 5
+-- ou 4 dentro da cave, onde ficam os Tsuyoi Kyojin), desce na hora: pausa CaveBot e TargetBot,
+-- larga o alvo e anda ate a escada de descida. Nao desliga nada: depois de descer tudo volta sozinho.
+-- So age com o CaveBot ligado em uma dessas duas configs.
+
+local ROUTES = { TASKJaakunaTako = true, FARMJaakunaTako = true }
+local HUNT_FLOOR = 6
+local AREA = { minX = 1400, maxX = 1520, minY = 1775, maxY = 1865 }
+
+-- escadas de descida (mesmas da rota dos Kyojins)
+local DOWN = {
+  [5] = { { x = 1474, y = 1812, z = 5 }, { x = 1441, y = 1824, z = 5 }, { x = 1438, y = 1804, z = 5 } },
+  [4] = { { x = 1497, y = 1817, z = 4 }, { x = 1431, y = 1803, z = 4 } },
+}
+
+local ALARM_AFTER = 10000    -- preso la em cima por esse tempo: toca o alarme
+local ALARM_EVERY = 5000
+local REPEAT_WINDOW = 60000  -- subiu de novo dentro disso: pula para o proximo waypoint
+
+local upSince, nextAlarm, lastRescue = nil, 0, nil
+
+local function gap(a, b)
+  return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
+end
+
+local function inCave(pos)
+  return pos.x >= AREA.minX and pos.x <= AREA.maxX and pos.y >= AREA.minY and pos.y <= AREA.maxY
+end
+
+-- anda um passo em direcao a escada mais proxima que tiver caminho
+local function walkDown(pos)
+  local stairs = {}
+  for _, stair in ipairs(DOWN[pos.z]) do stairs[#stairs + 1] = stair end
+  table.sort(stairs, function(a, b) return gap(pos, a) < gap(pos, b) end)
+
+  -- em cima do ponto da escada sem ter descido: sai e entra de novo
+  if gap(pos, stairs[1]) == 0 then
+    g_game.walk(math.random(0, 3), false)
+    return
+  end
+  -- primeiro desviando das criaturas; se estiver cercado, tenta mesmo assim
+  for _, avoid in ipairs({ false, true }) do
+    for _, stair in ipairs(stairs) do
+      if gap(pos, stair) <= 40 and CaveBot.walkTo(stair, 40,
+          { ignoreNonPathable = true, precision = 0, ignoreCreatures = avoid, allowUnseen = true }) then
+        return
+      end
+    end
+  end
+end
+
+-- sem nome: roda sempre, sem botao na interface
+macro(100, function()
+  if not CaveBot.isOn() or not ROUTES[CaveBot.getCurrentProfile() or ""] then
+    upSince = nil
+    return
+  end
+  local pos = player:getPosition()
+
+  if not (inCave(pos) and DOWN[pos.z]) then
+    if upSince then
+      upSince = nil
+      -- subiu duas vezes seguidas: o waypoint atual deve passar pela escada, entao segue adiante
+      if pos.z == HUNT_FLOOR and lastRescue and now - lastRescue < REPEAT_WINDOW then
+        local list = CaveBot.actionList
+        local index = list:getChildIndex(list:getFocusedChild())
+        local following = list:getChildByIndex(index + 1)
+        if following and following.action == "goto" then list:focusChild(following) end
+      end
+      lastRescue = now
+    end
+    return
+  end
+
+  if not upSince then
+    upSince = now
+    nextAlarm = now + ALARM_AFTER
+    warn("[Jaakuna] subiu para o andar " .. pos.z .. ", descendo.")
+  end
+  -- pausa renovada a cada volta; some 1 s depois de descer
+  CaveBot.delay(1000)
+  if TargetBot then TargetBot.delay(1000) end
+  if g_game.isAttacking() or g_game.isFollowing() then
+    g_game.cancelAttackAndFollow()
+  end
+
+  if now >= nextAlarm then
+    nextAlarm = now + ALARM_EVERY
+    warn("[Jaakuna] ainda no andar " .. pos.z .. "! Desca manualmente.")
+    pcall(playSound, "/sounds/alarm.ogg")
+  end
+
+  if not player:isWalking() then
+    walkDown(pos)
+  end
+end)
+end)()

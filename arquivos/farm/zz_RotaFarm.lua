@@ -451,11 +451,73 @@ local function resumeAtNearest(pos)
   return true
 end
 
+-- ---------------------------------------------------------------- elo exigido pela entrada da cave
+-- Akaname e Akamanto usam a mesma entrada: so passa quem e Anbu ou mais. O elo vem do comando "!elo"
+-- ("... +25 de forca extra por ser um Anbu."). Anbu confirmado vale 12 h; sem resposta em 3 tentativas segue sem bloquear.
+EloGate = {}
+local ELO_MOBS = { akaname = true, akamanto = true }
+local ELO_OK_S, ELO_ASK_MS, ELO_ASKS = 12 * 3600, 4000, 3
+local elo = { askAt = -100000, tries = 0, answerAt = -1, ok = nil, rank = nil }
+local eloBlockedProfile, eloWarned = nil, false
+
+local function eloKey(text)
+  return (tostring(text or ""):lower():gsub("^farm", ""):gsub("^task", ""):gsub("[^a-z]", ""))
+end
+
+function EloGate.requires(text) return ELO_MOBS[eloKey(text)] == true end
+function EloGate.rank() return elo.rank end
+
+local function eloText(text)
+  local rank = tostring(text):lower():match("extra por ser uma?%s+([a-z ]+)")
+  if not rank then return end
+  rank = rank:gsub("%s+$", "")
+  elo.rank = rank
+  elo.ok = (rank:find("anbu", 1, true) or rank:find("oinin", 1, true) or rank:find("sannin", 1, true)
+    or rank:find("kage", 1, true)) ~= nil
+  elo.answerAt = now
+  if elo.ok then storage.eloGate = { ok = true, at = os.time(), rank = rank } end
+end
+onTextMessage(function(mode, text) eloText(text) end)
+onTalk(function(name, level, mode, text)
+  if name ~= player:getName() then eloText(text) end
+end)
+
+-- "ok" | "no" (nao e Anbu) | "wait" (esperando a resposta do !elo) | "unknown" (sem resposta: nao bloqueia)
+function EloGate.check(name)
+  if not EloGate.requires(name) then return "ok" end
+  local saved = storage.eloGate
+  if type(saved) == "table" and saved.ok and os.time() - (saved.at or 0) < ELO_OK_S then return "ok" end
+  if elo.tries > 0 and now - elo.askAt > 120000 then elo.tries = 0 end      -- consulta antiga: pergunta de novo
+  if elo.tries > 0 and elo.answerAt >= elo.askAt then return elo.ok and "ok" or "no" end
+  if elo.tries >= ELO_ASKS and now - elo.askAt >= ELO_ASK_MS then return "unknown" end
+  if elo.tries == 0 or now - elo.askAt >= ELO_ASK_MS then
+    elo.tries, elo.askAt = elo.tries + 1, now
+    say("!elo")
+  end
+  return "wait"
+end
+
+function EloGate.why(name)
+  return tostring(name):gsub("^FARM", ""):gsub("^TASK", "") .. " exige o elo Anbu e o personagem e " .. tostring(elo.rank or "?")
+end
+
+-- rotas FARM (Fila e manual): antes da viagem confere o elo; sem Anbu desliga a rota no DP
+function FarmRoute.eloBlocked(profile)
+  eloBlockedProfile = profile
+  alarm(EloGate.why(profile) .. ". Nao da para fazer essa rota; personagem parado no DP. CaveBot desligado.")
+  CaveBot.setOff()
+  TargetBot.setOff()
+  return "retry"
+end
+function FarmRoute.blockedBy(profile) return eloBlockedProfile ~= nil and eloBlockedProfile == profile end
+function FarmRoute.blockedWhy() return eloBlockedProfile and EloGate.why(eloBlockedProfile) or nil end
+
 -- Ao reiniciar o bot a posicao ou o perfil podem demorar a carregar: so desliga depois de START_WAIT.
 local startWait, START_WAIT = nil, 10000
 
 function FarmRoute.start()
   areas, travelTries, jumpTries = {}, {}, {}
+  eloBlockedProfile, eloWarned = nil, false
   local place = where()
   if place ~= "?" then startWait = nil end
   if place == "kamui" then CaveBot.gotoLabel("Kamui") return true end
@@ -492,6 +554,20 @@ function FarmRoute.beforeTravel(minStamina)
     CaveBot.setOff()
     TargetBot.setOff()
     return true
+  end
+  -- Akaname / Akamanto: a entrada da cave exige Anbu
+  local profile = tostring(CaveBot.getCurrentProfile() or "")
+  if EloGate.requires(profile) then
+    local verdict = EloGate.check(profile)
+    if verdict == "wait" then
+      CaveBot.delay(500)
+      return "retry"
+    end
+    if verdict == "no" then return FarmRoute.eloBlocked(profile) end
+    if verdict == "unknown" and not eloWarned then
+      eloWarned = true
+      warn("[Rota farm] o !elo nao respondeu; seguindo sem conferir o elo Anbu.")
+    end
   end
   if stamina() < minStamina then
     CaveBot.gotoLabel("descanso")

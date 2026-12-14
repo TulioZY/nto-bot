@@ -321,6 +321,9 @@ end
 
 UI.Separator()
 
+if ModoBot and ModoBot.pvp then
+  ModoBot.installStubs()   -- modo PVP: CaveBot e TargetBot nao carregam
+else
 local cavebotTab = "Cave"
 local targetingTab = storage.extras.joinBot and "Cave" or "Target"
 
@@ -371,4 +374,4 @@ dofile("/targetbot/looting.lua")
 dofile("/targetbot/walking.lua")
 -- main targetbot file, must be last
 dofile("/targetbot/target.lua")
-
+end

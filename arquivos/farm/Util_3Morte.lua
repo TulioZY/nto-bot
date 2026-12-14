@@ -3,7 +3,7 @@
 -- Painel: lista de mortes a esquerda; a direita o resumo (quem matou), quem causou dano,
 -- jogadores envolvidos, linha do tempo e mensagens relevantes. O arquivo antigo
 -- storage/mortes.txt nao e alterado: as mortes dele aparecem na lista como "antiga".
-setDefaultTab("User")
+setDefaultTab("Macros")   -- no modo Farm o botao fica na aba Macros (depois do Multi-cliente)
 
 local accent = corText or "#F072DC"
 local WINDOW = 30000

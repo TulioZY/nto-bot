@@ -89,6 +89,7 @@ macro(200, "Combo Bijuu", function()
 end)
 
 -------------- SELAR BIJUU -------------
+if not (ModoBot and ModoBot.pvp) then   -- Selar Bijuu so no modo Farm
 
 local config = {19, "kekkai shihou fuujin"} 
 local exhausted = 1
@@ -101,6 +102,7 @@ macro(1, "Selar Bijuu", function()
         delay(exhausted)
     end
 end)
+end
 
 addSeparator()
 

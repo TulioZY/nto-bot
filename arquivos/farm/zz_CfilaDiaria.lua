@@ -83,6 +83,7 @@ local ADAPTER = {
     stop = function() ZoltanTask.stop() end,
     expectOff = function() return ZoltanTask.isRunning() end,   -- o Zoltan desliga o CaveBot no NPC e entre as rotas
     state = function() return ZoltanTask.state() end,
+    note = function() return ZoltanTask.why and ZoltanTask.why() or nil end,
   },
   hagoromo = {
     ready = function() return HagoromoAuto ~= nil and HagoromoAuto.start ~= nil end,
@@ -136,7 +137,14 @@ local ADAPTER = {
       CaveBot.setOn()      -- o passo anterior (Dungeons, Zoltan...) pode ter deixado o CaveBot desligado
     end,
     stop = function() CaveBot.setOff() TargetBot.setOff() end,
-    state = function() return "running" end,   -- farma ate voce parar (o ultimo passo da fila)
+    -- farma ate voce parar (o ultimo passo da fila); so falha se a entrada da cave exige um elo que o personagem nao tem
+    state = function(step)
+      if FarmRoute and FarmRoute.blockedBy and FarmRoute.blockedBy(step.profile) then return "failed" end
+      return "running"
+    end,
+    note = function(step)
+      return FarmRoute and FarmRoute.blockedBy and FarmRoute.blockedBy(step.profile) and FarmRoute.blockedWhy() or nil
+    end,
   },
 }
 
@@ -805,7 +813,10 @@ macro(500, function()
       if step.type == "zoltan" then step.doneAt = os.time() end
       return endStep("ok", run.cleanNote)
     end
-    if state == "failed" then return endStep("falhou", "o sistema parou com alarme") end
+    if state == "failed" then
+      local okNote, note = pcall(function() return adapter.note and adapter.note(step) end)
+      return endStep("falhou", okNote and note or "o sistema parou com alarme")
+    end
     if state == "stopped" then return manualStop("pelo proprio sistema do passo") end
     if state == nil then return endStep("falhou", "nao iniciou") end
     -- mortes em passos que nao contam sozinhos

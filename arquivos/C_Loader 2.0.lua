@@ -486,6 +486,7 @@ gamePanel.onMouseWheel = function(widget, mousePos, scroll)
 end
 
 -------------------- Cave/Target Icon ----------------------
+if not (ModoBot and ModoBot.pvp) then   -- no PVP nao ha CaveBot/TargetBot
 
 local cIcon = addIcon("cI",{text="Cave\nBot",switchable=false,moveable=true}, function()
   if CaveBot.isOff() then 
@@ -519,6 +520,7 @@ macro(50,function()
     tIcon.text:setColoredText({"Target\n","white","OFF","red"})
   end
 end)
+end
 
 setDefaultTab('Main')
 

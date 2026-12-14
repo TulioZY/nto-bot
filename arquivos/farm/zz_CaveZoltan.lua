@@ -70,6 +70,7 @@ end
 
 local function pause(reason, state)
   db.running, db.runState = false, state or "failed"     -- runState: usado pela Fila diaria
+  db.failWhy = reason
   leaving, expectOn, step, db.pending = false, false, nil, nil
   say_("Parado: " .. reason)
 end
@@ -177,6 +178,7 @@ end
 -- ---------------------------------------------------------------- mensagens do jogo
 local function adopt(key, kills, total, acceptedAt, approx)
   db.task = { mob = key, kills = kills, total = total, acceptedAt = acceptedAt, approx = approx or nil, updatedAt = os.time() }
+  db.eloBlocked, db.eloWarned = nil, nil
   rate = nil
 end
 
@@ -398,6 +400,35 @@ local function engine()
   end
 
   local mob = byKey[task.mob]
+
+  -- Akaname / Akamanto: a entrada da cave exige Anbu. Confere com !elo antes de ir; sem Anbu volta para o DP e encerra o passo
+  if db.eloBlocked == task.mob then
+    message = "Sem elo Anbu: voltando para o DP..."
+    if goHome() then return end
+    if not CaveBot.isOff() then leaveRoute() return end
+    local why = EloGate and EloGate.why(mob[1]) or (mob[1] .. " exige o elo Anbu")
+    finish("Task " .. mob[1] .. " nao pode ser feita: " .. why:gsub("^%S+ exige", "exige") .. ". Parado no DP.")
+    db.runState, db.failWhy = "failed", why
+    return
+  end
+  if profile() ~= mob[2] and EloGate and EloGate.requires(mob[1]) then
+    local verdict = EloGate.check(mob[1])
+    if verdict == "wait" then
+      message = "Conferindo o elo (!elo)..."
+      return
+    end
+    if verdict == "no" then
+      db.eloBlocked = task.mob
+      say_("Nao posso fazer a task " .. mob[1] .. ": " .. EloGate.why(mob[1]) .. ". Voltando para o DP.")
+      pcall(playSound, "/sounds/alarm.ogg")
+      return
+    end
+    if verdict == "unknown" and db.eloWarned ~= task.mob then
+      db.eloWarned = task.mob
+      say_("O !elo nao respondeu; seguindo sem conferir o elo Anbu.")
+    end
+  end
+
   if profile() == mob[2] and not CaveBot.isOff() and not leaving then
     expectOn, db.worked = true, true
     -- horario desconhecido: confere de tempos em tempos se a task ainda vale
@@ -419,6 +450,7 @@ end
 function ZoltanTask.start(fromFila)
   db.running, db.runState, db.forceSingle, db.worked = true, "running", fromFila == true or nil, nil
   db.retryAt, db.pending = nil, nil         -- iniciar de novo = tentar o Zoltan agora, se precisar
+  db.eloBlocked, db.eloWarned, db.failWhy = nil, nil, nil   -- confere o elo de novo
   leaving, expectOn, step = false, false, nil
   asks, askAt = 0, now - 10000
   bootAt = now - 5000
@@ -434,6 +466,7 @@ end
 -- Fila diaria
 function ZoltanTask.isRunning() return db.running == true end
 function ZoltanTask.state() return db.runState end
+function ZoltanTask.why() return db.failWhy end
 function ZoltanTask.adopt() db.forceSingle, db.runState = true, "running" end
 
 -- Multi-cliente: progresso da task enquanto o automatico esta cacando

@@ -749,6 +749,8 @@ function MultiControle.open(data)
   window:focus()
 end
 
+function MultiControle.isOpen() return target ~= nil and window ~= nil and window:isVisible() end
+
 function MultiControle.refresh(data)
   if not target or not window:isVisible() then return end
   for _, entry in ipairs(data) do

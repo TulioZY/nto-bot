@@ -654,6 +654,21 @@ local function markGone(f, creature, oldPos, newPos)
         followLogAdd('ANDAR_ALVO_CONFIRMADO',
             'antes='..followLogPos(lost)..' depois='..followLogPos(newPos),nil,true)
     end
+    -- Monstro que some sem evidencia de ter trocado de andar (sem andar novo observado e sem Jump falado por
+    -- nos) morreu: nao ha escada nem Jump para investigar, mesmo que tenha morrido perto de parede ou escada.
+    local wasMonster=f.lastTargetMonster
+    if creature and creature.isMonster then
+        local okM,isM=pcall(function() return creature:isMonster() end)
+        if okM then wasMonster=isM end
+    end
+    local movedFloor=newPos and newPos.z~=lost.z
+    local ownJump=f.lastJumpSpell and now-(f.lastJumpSpellAt or 0)<1600
+    if wasMonster and not movedFloor and not ownJump then
+        followDebug(f,'alvo_monstro_morreu',lost.x..','..lost.y..','..lost.z)
+        FollowSafety.clear(f)
+        f.currentTargetId=nil; f.lostAt=nil; f.lostPosition=nil; f.lostReason=nil
+        return
+    end
     f.lostAt=now
     f.lostPosition=copyTrackedPosition(lost)
     followDebug(f,'alvo_sumiu',lost.x..','..lost.y..','..lost.z)
@@ -1110,6 +1125,7 @@ FollowSafety.ready = function(f)
         end
         if target.getDirection then f.lastTargetDir=target:getDirection() end
         if target.getName then f.lastTargetName=target:getName() end
+        if target.isMonster then f.lastTargetMonster=target:isMonster() end
     elseif f.currentTargetId and now-(f.lastVisibleAt or f.lastSeen or now)>
            (#f.obstaclesQueue>0 and f.obstacleTimeout or f.targetGrace) then
         cancelOwned(f); clear(f)
@@ -2197,6 +2213,7 @@ local function chaseNow()
 end
 
 FollowAttack.mainMacro=macro(50,'Follow Attack',function()
+    if stackBusyUntil and stackBusyUntil>=now then return end   -- Stack Shift: o monstro do stack e alvo so por um instante
     if not FollowSafety.ready(FollowAttack) then return end
     if obstacleTick(FollowAttack) then return end
     chase(FollowAttack)
@@ -2273,7 +2290,7 @@ if type(onCreatureAppear)=='function' then
 end
 if type(onAttackingCreatureChange)=='function' then
     onAttackingCreatureChange(function(creature)
-        if creature then chaseNow() end
+        if creature and not (stackBusyUntil and stackBusyUntil>=now) then chaseNow() end
     end)
 end
 -- Keep identities fresh even when the main follow is delayed by native follow pacing.

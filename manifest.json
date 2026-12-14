@@ -1,9 +1,23 @@
 {
- "versao": "1.21.6",
+ "versao": "1.22.0",
  "notas": [
-  "Troca de task no Passe nao reinicia mais o bot a toa; corrige erros de macros antigos"
+  "Modo PVP / Modo FARM nos botoes do topo da Main (o farm fica na pasta farm e so carrega no modo Farm)",
+  "Stack Shift refeito (opcional, vem desmarcado): usa uma ou mais magias, devolve o alvo e nao trava o jogo",
+  "Auto Escadas: sobe a escada em que o personagem ja esta em cima e nao trava mais",
+  "BugMap passa por escadas de pisar sem desviar nem ser puxado de volta",
+  "Follow Attack nao tenta pular nem subir escada quando o monstro alvo morre",
+  "Auto Task Zoltan e Fila diaria: Akaname/Akamanto exigem Anbu (!elo), senao voltam para o DP",
+  "Multi-cliente mais leve"
  ],
  "arquivos": [
+  {
+   "caminho": "00_Modo.lua",
+   "hash": "714059bee51fc7b5b3b0f9f0f26023dcd52600a7f298ea2ddd35fcf8a1d85fe9",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "botoes MODO PVP / MODO FARM no topo da aba Main",
+   "anteriores": []
+  },
   {
    "caminho": "BotPanelSkin.lua",
    "hash": "6f6afbd369525df7a40e2962595fb6bdc777205179004d8da2765cf04b812b24",
@@ -16,7 +30,7 @@
   },
   {
    "caminho": "C_Loader 2.0.lua",
-   "hash": "90a93c03e47dc57fdc984aef92a7c928a8dfd2fdad0b4ecdd41dc1fb56597830",
+   "hash": "ec35b02bdbe03f1368b384b3495200b80f06f81d1a62e709ae41fa7040cb290b",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -25,17 +39,8 @@
     "b0591f441f71cbc4864487d52f9c904ee6300bfe12b0dcbb83f0c970d54e12a7",
     "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708",
     "2d0874ebefb51d9de3831fd37dc31a0235a0cb89118bcd40bbb4c274f7c942ee",
-    "da9a4edddda452b16d60c043f1e1a8f513715f7dcd1b2da86f003c1fab34261d"
-   ]
-  },
-  {
-   "caminho": "Combo Lab.lua",
-   "hash": "bb4feea1fc26e86baec2b0c304d03a604a08a176ed618d1737949f2ae6cba574",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": [
-    "34472756227d484820d11120f166d254dfe5ef5b9471e97f3a1b711c125cae4f"
+    "da9a4edddda452b16d60c043f1e1a8f513715f7dcd1b2da86f003c1fab34261d",
+    "90a93c03e47dc57fdc984aef92a7c928a8dfd2fdad0b4ecdd41dc1fb56597830"
    ]
   },
   {
@@ -78,12 +83,13 @@
   },
   {
    "caminho": "Follow Target.lua",
-   "hash": "6165de76c8bd33cdded1f3c7a215ffa0c5d76b0e83011ae20e9973b75fd2ac3c",
+   "hash": "048022b27ff412d65c1953240fa89dc047f7704176dda30a09a9605371f604a9",
    "desde": "1.9.1",
    "tipo": "opcional",
    "descricao": "Follow Attack/Player (o Follow Player cede ao TargetBot e nao alterna mais)",
    "anteriores": [
-    "bf1620081c216bb81c2ba8fd2633adb2590b70aa1e12611268c4fa7cd7d5a2f9"
+    "bf1620081c216bb81c2ba8fd2633adb2590b70aa1e12611268c4fa7cd7d5a2f9",
+    "6165de76c8bd33cdded1f3c7a215ffa0c5d76b0e83011ae20e9973b75fd2ac3c"
    ]
   },
   {
@@ -104,14 +110,15 @@
   },
   {
    "caminho": "Macros.lua",
-   "hash": "0202c28ba57282f8b87021c193b7d10cad8ef2de0a9ef476b9cb551d9c69dcd7",
+   "hash": "274e8715c282a0753f8f0e066e21eda483c10af197aafbc6c74e46a4f0015b9c",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "2986dddbc58838e1979bb1959ee4d981cdf08eb56b7332aaf4c7c58d6b78b61d",
     "978f14c411f9c0e0cab1bcb7efa1a1f1ef9933f98a430343eca56267348e9acb",
-    "6562bb644459d45c22d8bc5b2dcc883c8734c1ed65551d80559108c3c5c33b14"
+    "6562bb644459d45c22d8bc5b2dcc883c8734c1ed65551d80559108c3c5c33b14",
+    "0202c28ba57282f8b87021c193b7d10cad8ef2de0a9ef476b9cb551d9c69dcd7"
    ]
   },
   {
@@ -154,12 +161,13 @@
   },
   {
    "caminho": "Stack Shift.lua",
-   "hash": "11b060d6cc44cfedc59d9041c2a07b94be9267bdb9ebb05a7a099fe76516beb1",
+   "hash": "96d97bd1624e162fe7bf18151f420a5222c04aa550620704126639b2202759fa",
    "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
+   "tipo": "personagem",
+   "descricao": "Stack Shift: Shift + W/A/S/D mira o monstro mais longe, solta a(s) magia(s) e devolve o alvo (uma ou mais magias separadas por virgula)",
    "anteriores": [
-    "8492239862bbd1be59bc5d1ad75cb4aa3a5161794ddeef8df26a1f35d810e7a8"
+    "8492239862bbd1be59bc5d1ad75cb4aa3a5161794ddeef8df26a1f35d810e7a8",
+    "11b060d6cc44cfedc59d9041c2a07b94be9267bdb9ebb05a7a099fe76516beb1"
    ]
   },
   {
@@ -215,17 +223,6 @@
    ]
   },
   {
-   "caminho": "Util_3Morte.lua",
-   "hash": "17a87c48f27e9eda7d520e39b836c984a305ab5d7c7e90e2e855a1ecb8fecf38",
-   "desde": "1.5.0",
-   "tipo": "essencial",
-   "descricao": "registro de morte",
-   "anteriores": [
-    "6370f2620a70f9e315dc4506521c25bba6186fb6eb79c299ecc8c40905427787",
-    "959d8eaf5568b659ef422402e0890a7bccf34f47617ec9a63f8e56993bcd5217"
-   ]
-  },
-  {
    "caminho": "V8 Sunshin Dash + Mouse.lua",
    "hash": "e0a0890bf8e5204549a990eb68104a20b4c9e0a4fadaaa21e4c802286d86099e",
    "desde": "0.9.0",
@@ -243,24 +240,12 @@
   },
   {
    "caminho": "aBugMap.lua",
-   "hash": "5f6eb9497431c65604b9146bc4da55a66468b5afb54db846bf2de29438f1ee41",
+   "hash": "d8063003488ada2a6323ba7bd0f1013f9a701d5b2031a80864d46a99bb3cb65a",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "aLoot.lua",
-   "hash": "50dd4601d54c85cb1deb739081863edab85ccfc7f54ca8ad32aa8fbce4110b30",
-   "desde": "1.6.0",
-   "tipo": "essencial",
-   "descricao": "botao Looting ON/OFF e lootear assim que o mob morre",
    "anteriores": [
-    "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375",
-    "0bd16211353fec63e7e423d98dbe9b97ba6fbb8718bc10f6d43e933895c11350",
-    "f5ab70dd073a5967ff307da7ed7cbe1a8b8af92aabcec1e45c0df4476e0a78a3",
-    "85520b8fe5ca52567be9cf2e83437f2d4dcd80d9ad6fbff1d9b1cc98442080ca",
-    "f664333008c0c67d421a94447f73cd136bdebfd3ed3f1f9b7cc3a741165dba95"
+    "5f6eb9497431c65604b9146bc4da55a66468b5afb54db846bf2de29438f1ee41"
    ]
   },
   {
@@ -271,36 +256,6 @@
    "descricao": "",
    "anteriores": [
     "8b090887149959395f01bd5d831780cf20276ce2772773ccc6ab941848312f6c"
-   ]
-  },
-  {
-   "caminho": "autoCavebot.lua",
-   "hash": "113af0f8d649eb5e2f68107fbcfc4d43a487ba1ff7c3050bf9eb84d9818df5e4",
-   "desde": "1.11.0",
-   "tipo": "essencial",
-   "descricao": "funcoes do CaveBot automatico: farm, hospital e alerta (reune autoFarm, autoHospital e zz_AlertaCavebot)",
-   "anteriores": []
-  },
-  {
-   "caminho": "autoHagoromo.lua",
-   "hash": "bfad9c4e46788a80e7fc375e5ce8278eaa0355a6220d64cd3b290f08d6013f04",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": [
-    "b9ec1e4f59205ba51752203f2d6fc7a520331f4950bb03c49ebc145b8d9938b2",
-    "894dfdf5ad7ab531c28a36c9da928008257b8b2aa84e44b5a68e1038e735cd59",
-    "92c70340e5a5b90237ad77f2e01cdac64eb5c26a2703b9f28f292b42f837d79a"
-   ]
-  },
-  {
-   "caminho": "autoSagas.lua",
-   "hash": "773e0cf84d9aa3c585e88e3c14f0a9b5cd48f7b035b1a6e1565f379f82782c6f",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": [
-    "23a13e9d148d4a5c4de41096bf597430a0dc574b4a3cea7d3a36337ed6613e66"
    ]
   },
   {
@@ -1451,6 +1406,142 @@
    ]
   },
   {
+   "caminho": "farm/Combo Lab.lua",
+   "hash": "bb4feea1fc26e86baec2b0c304d03a604a08a176ed618d1737949f2ae6cba574",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/Util_3Morte.lua",
+   "hash": "45fc947ab12935efd28c3c9411956560e60de89ad085050480dba3a2d8b2332a",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/aLoot.lua",
+   "hash": "50dd4601d54c85cb1deb739081863edab85ccfc7f54ca8ad32aa8fbce4110b30",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/autoCavebot.lua",
+   "hash": "113af0f8d649eb5e2f68107fbcfc4d43a487ba1ff7c3050bf9eb84d9818df5e4",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/autoHagoromo.lua",
+   "hash": "bfad9c4e46788a80e7fc375e5ce8278eaa0355a6220d64cd3b290f08d6013f04",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/autoSagas.lua",
+   "hash": "773e0cf84d9aa3c585e88e3c14f0a9b5cd48f7b035b1a6e1565f379f82782c6f",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_AutoDungeon.lua",
+   "hash": "bb18578eefab6e46721ed142b7e026e5dd91675f90c8533c45594a318e7e065e",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_BattlePass_Blocos.lua",
+   "hash": "9f20c69d5ea419d6506ed26d5de140ad49cd9142b757b56cf4994daa916c9206",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_BattlePass_Task.lua",
+   "hash": "2d393b0702b7380b16aeba9991bff68d9c3dc83d3f4e43c714ad938e3d7c3589",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_CaveHagoromo.lua",
+   "hash": "993708c4ea1054331c63b1f4e47844590a9968734084367a9251301ee26b5a5e",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_CaveZoltan.lua",
+   "hash": "6988305199a29e4dbe008c38f55f4971da0415381b21a1e186c7bb8ce88f9f70",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_CfilaDiaria.lua",
+   "hash": "0074ad08252c9b0682a935c297184ca89b73d1d9bef7cffb4f90147797bf0bc4",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_CmultiCliente.lua",
+   "hash": "c2e2d6ed1d32a47a6c60e09b3b90cacfca87fe0654e7338a9deb1f19f6f51259",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_CmultiControle.lua",
+   "hash": "4d9dcf88359714b019f3502bd8911069716537cd28801038f9eabfdbe6a4d1d7",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_HuntResumo.lua",
+   "hash": "7832aa3df2ab5e846c8b68400c067b4176dff86603ebf01626350256c84d9733",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_LimparBags.lua",
+   "hash": "f768fda67d84b225e17c31cb84a0f2bf48075d6bab79cbdbc880f47ef0190739",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
+   "caminho": "farm/zz_RotaFarm.lua",
+   "hash": "760ccf01594df08bf3d2bebee731a1b313c2f60e79c986f0caf28d2cc144cc4e",
+   "desde": "1.22.0",
+   "tipo": "essencial",
+   "descricao": "sistema de farm (agora na pasta farm, carregado so no modo Farm)",
+   "anteriores": []
+  },
+  {
    "caminho": "finndev/alarms.otui",
    "hash": "02e7cd47a1ae6817a394bf0fbc21ac5b7b1616204241b78be53a7e42045b2fbf",
    "desde": "0.9.0",
@@ -1460,12 +1551,13 @@
   },
   {
    "caminho": "finndev/cavebot.lua",
-   "hash": "4ae43407bf9ff994f984e3ba5e210d64f34615c8f08f787fa288df78abc4ef0c",
+   "hash": "c23f512f63a9b0b5575db48a17615703c254ba69e3d6cc33b0d23ab1d1ce0506",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "b3003cd8a5233b51a10b1a47a5229a4add3eae1d468175c4ab33adf6c9c9bfb2"
+    "b3003cd8a5233b51a10b1a47a5229a4add3eae1d468175c4ab33adf6c9c9bfb2",
+    "4ae43407bf9ff994f984e3ba5e210d64f34615c8f08f787fa288df78abc4ef0c"
    ]
   },
   {
@@ -1809,111 +1901,22 @@
   },
   {
    "caminho": "zAuto Escadas.lua",
-   "hash": "1e018d9c6da907e9efb584ca3c4e8cfdf7cc7ecb8374d57c2ef30dcf61aff1af",
+   "hash": "8d85ff6a768d81078c31294624fcbb8349a05dc0e227cf0b83e2c84efd6250f6",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "29deb170655342c572cc6d091f8ca6949a32bccb1d5712a53200fbe36ca64f5f",
-    "cf59b1508d6a05bd98573cb1166ec5c128b1c7bb722ffd8d7b31fc44c2670e6c"
+    "cf59b1508d6a05bd98573cb1166ec5c128b1c7bb722ffd8d7b31fc44c2670e6c",
+    "1e018d9c6da907e9efb584ca3c4e8cfdf7cc7ecb8374d57c2ef30dcf61aff1af"
    ]
   },
   {
-   "caminho": "zz_AutoDungeon.lua",
-   "hash": "bb18578eefab6e46721ed142b7e026e5dd91675f90c8533c45594a318e7e065e",
-   "desde": "1.13.1",
+   "caminho": "zz_Ca_Farm.lua",
+   "hash": "9edc2cc83aaba36f150d7ee28ffae254bb73b7716fb19ec011fe729aff5c9617",
+   "desde": "1.22.0",
    "tipo": "essencial",
-   "descricao": "Auto Dungeons (aba Macros): le os cooldowns do !dungeon e faz as dungeons em sequencia",
-   "anteriores": [
-    "cf7bd0205c73c640073e230600d8ed870d193193c9566fa5c2fe6306fe2666ea"
-   ]
-  },
-  {
-   "caminho": "zz_BattlePass_Blocos.lua",
-   "hash": "9f20c69d5ea419d6506ed26d5de140ad49cd9142b757b56cf4994daa916c9206",
-   "desde": "1.3.0",
-   "tipo": "essencial",
-   "descricao": "trechos de hospital e Kamui das tasks",
-   "anteriores": []
-  },
-  {
-   "caminho": "zz_BattlePass_Task.lua",
-   "hash": "2d393b0702b7380b16aeba9991bff68d9c3dc83d3f4e43c714ad938e3d7c3589",
-   "desde": "1.3.0",
-   "tipo": "essencial",
-   "descricao": "auto task do Battle Pass (abate e entrega)",
-   "anteriores": [
-    "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901",
-    "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
-    "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae",
-    "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e",
-    "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3",
-    "91380f74413b0693fed30a06b95fff098f575d4d67e9e7aa4a449ad7503cc78c",
-    "feb42ac7c4677e78948feab711bb15adbc410d2481183756997bd2121786a9a0"
-   ]
-  },
-  {
-   "caminho": "zz_CaveHagoromo.lua",
-   "hash": "993708c4ea1054331c63b1f4e47844590a9968734084367a9251301ee26b5a5e",
-   "desde": "1.16.1",
-   "tipo": "essencial",
-   "descricao": "Auto Hagoromo (aba Macros): task de Rounin Waraji com painel, saida rapida e correcao de escadas",
-   "anteriores": [
-    "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
-    "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
-    "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
-    "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
-    "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
-    "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d",
-    "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0",
-    "a1eaf8a0fc1a19e0da209c6d5bbbd33f754ec96443e9dc547d2afe101e3c112d",
-    "b64df09397634173775294fe0635038e0a5aca7ba6a979d63e33ad5eeae5c1c6"
-   ]
-  },
-  {
-   "caminho": "zz_CaveZoltan.lua",
-   "hash": "b6b7e6bcc76c616ec98c3d82f28576d1b9f5d1a24d471324b589d1c45c97437c",
-   "desde": "1.20.0",
-   "tipo": "essencial",
-   "descricao": "Auto Task Zoltan (task de fama) automatico",
-   "anteriores": [
-    "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf",
-    "6e660c4b61b364258a20701b8c82a5d1192714e23d5c51bb9877b86352572cd2",
-    "c1d2a7bed5faa78d39f7349a8d466621c3418ff0c00781695e693e6117ef29b9"
-   ]
-  },
-  {
-   "caminho": "zz_CfilaDiaria.lua",
-   "hash": "244ad10cfe920419b570f34cb60f2ace37daf080c4376b7b61ae2de673ceae64",
-   "desde": "1.19.0",
-   "tipo": "essencial",
-   "descricao": "Fila diaria: sequencia de passos automaticos (Auto Hagoromo, Auto Dungeons, Auto Task Battle Pass, Rota de Farm)",
-   "anteriores": [
-    "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c",
-    "e6e168fa90d7e1d90f1d8300988194fb571462326ace5aabf7c6b13e79b0980b",
-    "bb943003742df76aada334fb32c2d2e6950855a31c727a33002cba71aa837cf1"
-   ]
-  },
-  {
-   "caminho": "zz_CmultiCliente.lua",
-   "hash": "0e94610794c577d0a1d9588e6a88ec43a4ff43475e45a04a3ed6e4999cd895a8",
-   "desde": "1.19.0",
-   "tipo": "essencial",
-   "descricao": "Painel Multi-cliente: status de todos os clientes e aviso de quem precisa de ajuda",
-   "anteriores": [
-    "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
-    "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f",
-    "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08",
-    "c4a3463dca8157078cf774ee9b1c6279584a5058cffc5820b56825c024da9b2f",
-    "c823a2270e5044fdeac6053da2be520af2a375b0594ae28d08d6868667c5a96a"
-   ]
-  },
-  {
-   "caminho": "zz_CmultiControle.lua",
-   "hash": "71088cf0e4ff8317d4fa99eb1ac38797d91f61389e0acc97c1467cdc2484ef4d",
-   "desde": "1.21.0",
-   "tipo": "essencial",
-   "descricao": "controle remoto de outro personagem pelo Multi-cliente",
+   "descricao": "carrega os arquivos da pasta farm (parte 1, so no modo Farm)",
    "anteriores": []
   },
   {
@@ -1937,61 +1940,32 @@
    ]
   },
   {
-   "caminho": "zz_HuntResumo.lua",
-   "hash": "7832aa3df2ab5e846c8b68400c067b4176dff86603ebf01626350256c84d9733",
-   "desde": "0.9.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": [
-    "d96cdec5634d939b131412746a0354af591562d546f209474c2a1c923b9d26ab",
-    "ef85788e4abb0bfae971a9cabff821f0bd2602f2c5b572775790daf131b2013a"
-   ]
-  },
-  {
-   "caminho": "zz_JaakunaEscadas.lua",
-   "hash": "7a8805c08fc1b014660eacbeb086ab2075ec7058072afc25cf0fee5f10826d50",
-   "desde": "1.3.0",
-   "tipo": "essencial",
-   "descricao": "desce se subir escada na task do Jaakuna",
-   "anteriores": []
-  },
-  {
-   "caminho": "zz_LimparBags.lua",
-   "hash": "f768fda67d84b225e17c31cb84a0f2bf48075d6bab79cbdbc880f47ef0190739",
-   "desde": "1.14.0",
-   "tipo": "essencial",
-   "descricao": "Limpar bags de dungeon (painel EXTRAS): junta os itens bons e joga o resto fora",
-   "anteriores": [
-    "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83",
-    "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3",
-    "2cee9449ae2f799b11273acbda181c0dc84d3bbae452f362a0a9881d64b727de",
-    "3171785482f08fb5841d55b219dcbdd45d54cf4378e9802ea0f3664c684ae7a7"
-   ]
-  },
-  {
    "caminho": "zz_Paineis.lua",
-   "hash": "a8a3a2324f9103be582f799267d91d3335876904f83b122f63161e01de5adf95",
+   "hash": "0b1f3d11ce4a1511e30a4b457c8bac817b2f421ccab23d62c3fee4c085b2924b",
    "desde": "1.11.0",
    "tipo": "essencial",
    "descricao": "carregador dos paineis da pasta paineis",
-   "anteriores": []
+   "anteriores": [
+    "a8a3a2324f9103be582f799267d91d3335876904f83b122f63161e01de5adf95"
+   ]
   },
   {
-   "caminho": "zz_RotaFarm.lua",
-   "hash": "f9e01a27abdd799ed57d95105a0b4c698a27beff5c518f135bffb224c77c5bf0",
-   "desde": "1.3.0",
+   "caminho": "zz_Q_Farm.lua",
+   "hash": "9d0b8bdf6bba764268279bde937ca02f4ebbe757447c1053b57a92ec9845f77b",
+   "desde": "1.22.0",
    "tipo": "essencial",
-   "descricao": "jumps, escadas, portas e janelas de NPC das rotas de task",
-   "anteriores": [
-    "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
-    "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181",
-    "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190",
-    "678e3bda55619f97f2d2492308639e1c5e397d6ee00e1af2adbe6b0ca5b78b5f",
-    "7a84210c210a50a2cdb1eec43b7476b0503a8e8ec4c5cce2b5b47cee4e035976"
-   ]
+   "descricao": "carrega os arquivos da pasta farm (parte 2, so no modo Farm)",
+   "anteriores": []
   }
  ],
  "removidos": [
+  {
+   "caminho": "Combo Lab.lua",
+   "anteriores": [
+    "34472756227d484820d11120f166d254dfe5ef5b9471e97f3a1b711c125cae4f",
+    "bb4feea1fc26e86baec2b0c304d03a604a08a176ed618d1737949f2ae6cba574"
+   ]
+  },
   {
    "caminho": "SensePainel.lua",
    "anteriores": [
@@ -2001,15 +1975,56 @@
    ]
   },
   {
+   "caminho": "Util_3Morte.lua",
+   "anteriores": [
+    "6370f2620a70f9e315dc4506521c25bba6186fb6eb79c299ecc8c40905427787",
+    "959d8eaf5568b659ef422402e0890a7bccf34f47617ec9a63f8e56993bcd5217",
+    "17a87c48f27e9eda7d520e39b836c984a305ab5d7c7e90e2e855a1ecb8fecf38"
+   ]
+  },
+  {
+   "caminho": "aLoot.lua",
+   "anteriores": [
+    "a4ea11e69a2443a25f1c8c4e51a64647dc1120c1dce62e46e64916aeadc65375",
+    "0bd16211353fec63e7e423d98dbe9b97ba6fbb8718bc10f6d43e933895c11350",
+    "f5ab70dd073a5967ff307da7ed7cbe1a8b8af92aabcec1e45c0df4476e0a78a3",
+    "85520b8fe5ca52567be9cf2e83437f2d4dcd80d9ad6fbff1d9b1cc98442080ca",
+    "f664333008c0c67d421a94447f73cd136bdebfd3ed3f1f9b7cc3a741165dba95",
+    "50dd4601d54c85cb1deb739081863edab85ccfc7f54ca8ad32aa8fbce4110b30"
+   ]
+  },
+  {
+   "caminho": "autoCavebot.lua",
+   "anteriores": [
+    "113af0f8d649eb5e2f68107fbcfc4d43a487ba1ff7c3050bf9eb84d9818df5e4"
+   ]
+  },
+  {
    "caminho": "autoFarm.lua",
    "anteriores": [
     "ea90ef4168fb246017d778afd3d49fc719230571b1f7a80dfef7cbd7c5b68114"
    ]
   },
   {
+   "caminho": "autoHagoromo.lua",
+   "anteriores": [
+    "b9ec1e4f59205ba51752203f2d6fc7a520331f4950bb03c49ebc145b8d9938b2",
+    "894dfdf5ad7ab531c28a36c9da928008257b8b2aa84e44b5a68e1038e735cd59",
+    "92c70340e5a5b90237ad77f2e01cdac64eb5c26a2703b9f28f292b42f837d79a",
+    "bfad9c4e46788a80e7fc375e5ce8278eaa0355a6220d64cd3b290f08d6013f04"
+   ]
+  },
+  {
    "caminho": "autoHospital.lua",
    "anteriores": [
     "d69557f7839d8a9d2cc95edeb3178f66e14379b929ec79af6770f442ebdf9591"
+   ]
+  },
+  {
+   "caminho": "autoSagas.lua",
+   "anteriores": [
+    "23a13e9d148d4a5c4de41096bf597430a0dc574b4a3cea7d3a36337ed6613e66",
+    "773e0cf84d9aa3c585e88e3c14f0a9b5cd48f7b035b1a6e1565f379f82782c6f"
    ]
   },
   {
@@ -2037,9 +2052,50 @@
    ]
   },
   {
+   "caminho": "zz_AutoDungeon.lua",
+   "anteriores": [
+    "cf7bd0205c73c640073e230600d8ed870d193193c9566fa5c2fe6306fe2666ea",
+    "bb18578eefab6e46721ed142b7e026e5dd91675f90c8533c45594a318e7e065e"
+   ]
+  },
+  {
+   "caminho": "zz_BattlePass_Blocos.lua",
+   "anteriores": [
+    "9f20c69d5ea419d6506ed26d5de140ad49cd9142b757b56cf4994daa916c9206"
+   ]
+  },
+  {
+   "caminho": "zz_BattlePass_Task.lua",
+   "anteriores": [
+    "983d7baf1f2079c3bc37947de8f94ab3a077a360e07be7fd652f51afe978e901",
+    "e3baf44decf10bbd08153bfa930ca40ce5a3ac67ea7780ab6a0d87fd8bbf3fd7",
+    "ca2f5689561d6d9297a53b3029c0ebd6530cccd6169efd6edef316761c36d9ae",
+    "69f76031023436934f0e4556aa339eb228193a4178e9bb7998643460cd2c4a0e",
+    "8de41fecaf6b76411858f1bbb61ab2217c8d1c65d0aaba3c2b9f476686c8aeb3",
+    "91380f74413b0693fed30a06b95fff098f575d4d67e9e7aa4a449ad7503cc78c",
+    "feb42ac7c4677e78948feab711bb15adbc410d2481183756997bd2121786a9a0",
+    "2d393b0702b7380b16aeba9991bff68d9c3dc83d3f4e43c714ad938e3d7c3589"
+   ]
+  },
+  {
    "caminho": "zz_Buffs.lua",
    "anteriores": [
     "e0cc97ecf9c2e578ed0157113bdb70ed2518b8bab959779b174073cd42f44691"
+   ]
+  },
+  {
+   "caminho": "zz_CaveHagoromo.lua",
+   "anteriores": [
+    "a812157617ecaa4302ba45b5ad15b7f75ed8de2328a1447b81ff6c37407ace53",
+    "4c8e0c42b12eb1fade41ec6f307e8a7571210e1b97c726bdd3ad7a350fcecd7f",
+    "cf591d52d9de343705051960ed3ee03898e6eecf39b58928f3cc29b6f1d67a52",
+    "87aa69b5bb0b3f099009c4b033cda3270d6a7f23d9ae579bfc7d91dde2763c9e",
+    "767bc709df3f27d999caf33e799b986ab018f033db47d5d1f4251706b3ab911d",
+    "cc558f84fdfc935fe549b3053b673558f9176e1a4b655346750b4fc22bc2c21d",
+    "9dbf88762c5b1ee1ff3bf1adabee24118395f7a6fbfd2dfa03a4f210f84efad0",
+    "a1eaf8a0fc1a19e0da209c6d5bbbd33f754ec96443e9dc547d2afe101e3c112d",
+    "b64df09397634173775294fe0635038e0a5aca7ba6a979d63e33ad5eeae5c1c6",
+    "993708c4ea1054331c63b1f4e47844590a9968734084367a9251301ee26b5a5e"
    ]
   },
   {
@@ -2055,6 +2111,41 @@
    ]
   },
   {
+   "caminho": "zz_CaveZoltan.lua",
+   "anteriores": [
+    "308be36ed74bee428706dddb70db462de5cd37555cd8dd45ee5aaa22908ec2bf",
+    "6e660c4b61b364258a20701b8c82a5d1192714e23d5c51bb9877b86352572cd2",
+    "c1d2a7bed5faa78d39f7349a8d466621c3418ff0c00781695e693e6117ef29b9",
+    "b6b7e6bcc76c616ec98c3d82f28576d1b9f5d1a24d471324b589d1c45c97437c"
+   ]
+  },
+  {
+   "caminho": "zz_CfilaDiaria.lua",
+   "anteriores": [
+    "51b485a7d049d1a07d754a9d5a1cf8f502e56e25a247849b90609afd8c40aa7c",
+    "e6e168fa90d7e1d90f1d8300988194fb571462326ace5aabf7c6b13e79b0980b",
+    "bb943003742df76aada334fb32c2d2e6950855a31c727a33002cba71aa837cf1",
+    "244ad10cfe920419b570f34cb60f2ace37daf080c4376b7b61ae2de673ceae64"
+   ]
+  },
+  {
+   "caminho": "zz_CmultiCliente.lua",
+   "anteriores": [
+    "f1cd388638ee110eccafbdd8239699aa11a5da1945640e17263e8a1df4a03c4b",
+    "16c2d2da0e8544c298c3e773c7d76e8ee8a36a411f508ec7ff8e51219287436f",
+    "6532ad646a5638f271e539468d5020034619a92afbab1d0fe8968d6bed5bbd08",
+    "c4a3463dca8157078cf774ee9b1c6279584a5058cffc5820b56825c024da9b2f",
+    "c823a2270e5044fdeac6053da2be520af2a375b0594ae28d08d6868667c5a96a",
+    "0e94610794c577d0a1d9588e6a88ec43a4ff43475e45a04a3ed6e4999cd895a8"
+   ]
+  },
+  {
+   "caminho": "zz_CmultiControle.lua",
+   "anteriores": [
+    "71088cf0e4ff8317d4fa99eb1ac38797d91f61389e0acc97c1467cdc2484ef4d"
+   ]
+  },
+  {
    "caminho": "zz_Combo.lua",
    "anteriores": [
     "e1474552e6629432909418dcb025df397850e36ad889185312572f16884097a9"
@@ -2067,9 +2158,33 @@
    ]
   },
   {
+   "caminho": "zz_HuntResumo.lua",
+   "anteriores": [
+    "d96cdec5634d939b131412746a0354af591562d546f209474c2a1c923b9d26ab",
+    "ef85788e4abb0bfae971a9cabff821f0bd2602f2c5b572775790daf131b2013a",
+    "7832aa3df2ab5e846c8b68400c067b4176dff86603ebf01626350256c84d9733"
+   ]
+  },
+  {
+   "caminho": "zz_JaakunaEscadas.lua",
+   "anteriores": [
+    "7a8805c08fc1b014660eacbeb086ab2075ec7058072afc25cf0fee5f10826d50"
+   ]
+  },
+  {
    "caminho": "zz_Keys.lua",
    "anteriores": [
     "0ce009ea1cae534a57d972449cc0db9859af2374aaf4577b17d3ddb5c54f6fcb"
+   ]
+  },
+  {
+   "caminho": "zz_LimparBags.lua",
+   "anteriores": [
+    "5528268668c10c2bdd64736647bcb7e8e973e5eec6cbce0e4285f9f44c32cf83",
+    "5398c2b0f25111061cb11de4b1d0d5b823985c77bd9f2d7463b6e654484edac3",
+    "2cee9449ae2f799b11273acbda181c0dc84d3bbae452f362a0a9881d64b727de",
+    "3171785482f08fb5841d55b219dcbdd45d54cf4378e9802ea0f3664c684ae7a7",
+    "f768fda67d84b225e17c31cb84a0f2bf48075d6bab79cbdbc880f47ef0190739"
    ]
   },
   {
@@ -2082,6 +2197,17 @@
    "caminho": "zz_PlayerList.lua",
    "anteriores": [
     "be48d52bc326784a69652365f21d1db64acf3411b61428af06ec80e536be60df"
+   ]
+  },
+  {
+   "caminho": "zz_RotaFarm.lua",
+   "anteriores": [
+    "9b53fbda2b311a3f9a9aae5994a5d251d2afb80f33c943d9cb3216fa5db4d26e",
+    "a2ae8976e80639e56db48ba67f22731fd4eecd373e6647989142404e8e8c2181",
+    "e6b146e29f6a32cb6763c516f1434d0f7df997db9c67cc7dbc151f2f8cc42190",
+    "678e3bda55619f97f2d2492308639e1c5e397d6ee00e1af2adbe6b0ca5b78b5f",
+    "7a84210c210a50a2cdb1eec43b7476b0503a8e8ec4c5cce2b5b47cee4e035976",
+    "f9e01a27abdd799ed57d95105a0b4c698a27beff5c518f135bffb224c77c5bf0"
    ]
   },
   {
