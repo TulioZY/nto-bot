@@ -1,19 +1,20 @@
 {
- "versao": "1.25.0",
+ "versao": "1.25.1",
  "notas": [
-  "Novo passo Auto Selar Bijuu na Fila diaria e painel proprio: vai ate a bijuu quando ela nasce, sela e volta ao DP (so adiciona com menos de 5 dias de biju; sempre no fim da fila)",
-  "Bijuus adicionadas ao target"
+  "Auto Selar Bijuu: nao volta duas vezes quando o aviso de nascimento vem adiantado",
+  "Modo PVP para o Selar Bijuu e nao gera erro ao reiniciar"
  ],
  "arquivos": [
   {
    "caminho": "00_Modo.lua",
-   "hash": "2d28ca893d2e6d1b7621a12561a85409ce754c269663b658cb1a2baeccfad891",
+   "hash": "8ccdd147830e03a859741f30ea7853dbab75b1009b7ccfcb794763b42b9a7f60",
    "desde": "1.22.0",
    "tipo": "essencial",
    "descricao": "botoes MODO PVP / MODO FARM no topo da aba Main",
    "anteriores": [
     "714059bee51fc7b5b3b0f9f0f26023dcd52600a7f298ea2ddd35fcf8a1d85fe9",
-    "dad04bdb1bb18dbbc481132689a913f774f4474c469a9401c7959c321c4c8f24"
+    "dad04bdb1bb18dbbc481132689a913f774f4474c469a9401c7959c321c4c8f24",
+    "2d28ca893d2e6d1b7621a12561a85409ce754c269663b658cb1a2baeccfad891"
    ]
   },
   {
@@ -1502,11 +1503,13 @@
   },
   {
    "caminho": "farm/zz_CbijuuSelo.lua",
-   "hash": "3586a02edab86e5394ee8f9d6feb393225c7ef8a9d91d87ce991242072b85a1c",
+   "hash": "b5238d5ac7f6a9e5290f76eae2f597c5d78c14dcdf7d62fad3f1207666895a41",
    "desde": "1.25.0",
    "tipo": "essencial",
    "descricao": "Auto Selar Bijuu (painel e passo da fila diária)",
-   "anteriores": []
+   "anteriores": [
+    "3586a02edab86e5394ee8f9d6feb393225c7ef8a9d91d87ce991242072b85a1c"
+   ]
   },
   {
    "caminho": "farm/zz_CfilaDiaria.lua",

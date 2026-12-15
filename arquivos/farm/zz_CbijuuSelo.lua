@@ -108,6 +108,7 @@ local function onMessage(mode, text)
   -- aviso de nascimento: "A bijuu Gobi foi vista na ilha de invasoes bijuus!"
   if lower:find("foi vista na ilha", 1, true) then
     S.spawnAt = now
+    if S.phase == "go" or S.phase == "hunt" or S.phase == "back" then S.spawnTried = now end   -- ja estou indo/voltando por esta bijuu
     S.spawnName = text:match("[Bb]ijuu%s+(%S+)%s+foi vista")
     warn("[Biju] nasceu: " .. tostring(S.spawnName or "?"))
   end
@@ -198,6 +199,7 @@ local function goOut()
   CaveBot.setOn()
   S.phase, S.since = "go", now
   S.triedSlot = slotStart(os.time())
+  S.tripAt, S.tripNow = os.time(), now      -- esta viagem ja cobre o nascimento proximo (aviso adiantado)
 end
 
 -- Rokubi na tela e quantos outros players ha (ajudando)
@@ -279,11 +281,11 @@ macro(500, function()
       S.firstCheck = false
       warn("[Biju] conferindo se ha bijuu viva.")
       goOut()
-    elseif S.spawnAt and S.spawnTried ~= S.spawnAt and now - S.spawnAt <= GO_WINDOW_S * 1000 and nearTown(40) then
+    elseif S.spawnAt and S.spawnTried ~= S.spawnAt and not (S.tripNow and S.tripNow >= S.spawnAt) and now - S.spawnAt <= GO_WINDOW_S * 1000 and nearTown(40) then
       S.spawnTried = S.spawnAt
       warn("[Biju] aviso de nascimento: indo ate a bijuu" .. (S.spawnName and (" (" .. S.spawnName .. ")") or "") .. ".")
       goOut()
-    elseif S.triedSlot ~= slot and at - slot <= GO_WINDOW_S and nearTown(40) then
+    elseif S.triedSlot ~= slot and at - slot <= GO_WINDOW_S and not (S.tripAt and S.tripAt >= slot - 600) and nearTown(40) then   -- ja fui ate 10 min antes do horario: nao volta so pelo relogio
       warn("[Biju] indo ate a bijuu (nascimento das " .. os.date("%H:%M", slot) .. ").")
       goOut()
     elseif CaveBot.isOn() and not nearTown(HOME_NEAR) then

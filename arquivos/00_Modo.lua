@@ -75,6 +75,7 @@ local function pauseFarm()
   try("hagoromo", function() if HagoromoAuto and HagoromoAuto.isRunning and HagoromoAuto.isRunning() then HagoromoAuto.stop() end end)
   try("dungeons", function() if AutoDungeon and AutoDungeon.isActive and AutoDungeon.isActive() then AutoDungeon.stop() end end)
   try("saida da cave", function() if SaidaCave and SaidaCave.running and SaidaCave.running() then SaidaCave.stop() end end)
+  try("selar bijuu", function() if BijuuSelo and BijuuSelo.isRunning() then BijuuSelo.stop() end end)
   try("CaveBot", function() CaveBot.setOff() end)
   try("TargetBot", function() TargetBot.setOff() end)
   try("alvo", function() if g_game.isAttacking() then g_game.cancelAttackAndFollow() end end)
@@ -236,7 +237,8 @@ paint = function()
   local waiting = mode == "pvp" and not M.pvp        -- pausado, ainda nao reiniciou
   local active = activeColor()
   M.painted = active
-  local pvp, farm = row.designModoPvp, row.designModoFarm
+  local pvp, farm = row and row.designModoPvp, row and row.designModoFarm
+  if not pvp or not farm then return end     -- botoes ainda nao existem (bot reiniciando)
   pvp:setText(waiting and "PVP: limpar agora" or "MODO PVP")
   pvp:setColor(mode == "pvp" and active or "#FFFFFF")
   farm:setText("MODO FARM")
