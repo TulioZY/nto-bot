@@ -208,7 +208,8 @@ macro(100, "Auto Sense Target", function()
 end)
 
 -- UI Controls
-local senseResetButton = UI.Button("Reset Sense", function()
+setDefaultTab("Main")   -- Reset Sense fica na aba Main
+local senseResetButton = UI.Button("RESET SENSE", function()
     -- Limpa os nomes armazenados
     storage.senseNames = {}
     senseMaintain.lastName = nil
@@ -218,6 +219,7 @@ local senseResetButton = UI.Button("Reset Sense", function()
     -- Limpa o alvo do Auto Sense Target
     trackedPlayer = nil  -- <--- Adicione esta linha
 end)
+setDefaultTab("User")   -- o resto deste arquivo continua na aba User
 
 addIcon("xsense", {item = 3343, text = "Sense"}, xsense)
 
