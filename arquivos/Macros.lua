@@ -94,7 +94,7 @@ if not (ModoBot and ModoBot.pvp) then   -- Selar Bijuu so no modo Farm
 local config = {19, "kekkai shihou fuujin"} 
 local exhausted = 1
 
-macro(1, "Selar Bijuu", function()
+SelarBijuuMacro = macro(1, "Selar Bijuu", function()
     if not g_game.isAttacking() then return end
     local c = g_game.getAttackingCreature()
     if c and c:getHealthPercent() <= config[1] then

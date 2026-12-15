@@ -11,6 +11,7 @@ local FILES = {
   "zz_LimparBags",
   "zz_RotaFarm",
   "zz_RotaGravada",
+  "zz_CbijuuSelo",
 }
 -- arquivo que o personagem nao tem (ex.: zz_RotaGravada so existe em alguns) e pulado sem aviso
 local okName, configName = pcall(function() return modules.game_bot.contentsPanel.config:getCurrentOption().text end)

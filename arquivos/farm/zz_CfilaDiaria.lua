@@ -54,7 +54,36 @@ local TYPES = {
   bp = { name = "Auto Task Battle Pass", town = false, deaths = true },
   farm = { name = "Rota de Farm", town = true, deaths = true },
   zoltan = { name = "Auto Task Zoltan", town = false, deaths = true },
+  bijuu = { name = "Auto Selar Bijuu", town = true, deaths = false },
 }
+
+-- ordem: o passo da bijuu fica sempre por ultimo, so com rotas de farm depois dele (a bijuu espera ate 3 h parado no DP)
+local function orderOk(list)
+  local seen = false
+  for _, step in ipairs(list) do
+    if step.type == "bijuu" then seen = true
+    elseif seen and step.type ~= "farm" then return false end
+  end
+  return true
+end
+
+local function bijuuIndex(list)
+  for index, step in ipairs(list) do
+    if step.type == "bijuu" then return index end
+  end
+end
+
+-- onde entra um passo novo: bijuu antes das rotas de farm do fim; os outros antes da bijuu; farm no fim
+local function insertPosition(kind)
+  local list = fila.steps
+  if kind == "bijuu" then
+    local at = #list + 1
+    while at > 1 and list[at - 1].type == "farm" do at = at - 1 end
+    return at
+  end
+  if kind == "farm" then return #list + 1 end
+  return bijuuIndex(list) or (#list + 1)
+end
 
 -- liga cada passo ao sistema que ele usa. state: running / done / failed / stopped (nil = nao iniciou).
 -- active: o sistema ja esta rodando agora (a fila assume em vez de reiniciar).
@@ -125,6 +154,17 @@ local ADAPTER = {
       return BPTask.runState
     end,
   },
+  bijuu = {
+    ready = function() return BijuuSelo ~= nil and BijuuSelo.ready() end,
+    problem = function() return BijuuSelo and BijuuSelo.problem() or "sistema nao encontrado" end,
+    active = function() return BijuuSelo.isRunning() end,
+    adopt = function() end,
+    start = function() BijuuSelo.start() end,
+    stop = function() BijuuSelo.stop() end,
+    expectOff = function() return BijuuSelo.isRunning() end,   -- o proprio sistema liga e desliga o CaveBot
+    state = function() return BijuuSelo.state() end,
+    note = function() return BijuuSelo.note() end,
+  },
   farm = {
     ready = function(step) return CaveBot ~= nil and profileExists(step.profile) end,
     problem = function(step) return step.profile and "rota nao encontrada" or "escolha a rota em Regras" end,
@@ -164,7 +204,7 @@ local update, rebuild, openAdd, clearHover
 
 -- abre o painel do sistema do passo e fecha o dos outros (o painel da propria fila o usuario fecha como quiser)
 local function showStepPanel(kind)
-  local owners = { hagoromo = HagoromoAuto, dungeons = AutoDungeon, bp = BPTask, zoltan = ZoltanTask }
+  local owners = { hagoromo = HagoromoAuto, dungeons = AutoDungeon, bp = BPTask, zoltan = ZoltanTask, bijuu = BijuuSelo }
   for name, api in pairs(owners) do
     if type(api) == "table" and api.showPanel then
       local ok, err = pcall(api.showPanel, name == kind)
@@ -408,6 +448,9 @@ local function alreadyDone(step)
   if step.type == "hagoromo" then
     local done = tonumber(storage.hagoromoFeito)
     return done ~= nil and done >= lastReset(at)
+  end
+  if step.type == "bijuu" then
+    return BijuuSelo ~= nil and not BijuuSelo.canSeal()      -- ainda com 5 dias ou mais de biju: nada a fazer
   end
   if step.type == "zoltan" then
     local done = tonumber(step.doneAt)
@@ -770,6 +813,7 @@ macro(500, function()
   if run.phase == "run" then
     local adapter = ADAPTER[step.type]
     local state = adapter.state(step)
+    if step.type == "bijuu" and BijuuSelo and not run.skipping then setResult(fila.index, "run", BijuuSelo.status()) end
     if run.targetUntil and now < run.targetUntil and not run.skipping and not (SaidaCave and SaidaCave.running()) then
       ensureTarget(step)
     end
@@ -866,6 +910,12 @@ local function skipStep()
   if not fila.running or not run.phase or run.phase == "gap" then return end
   local step = fila.steps[fila.index]
   if not step then return end
+  if step.type == "bijuu" and run.phase == "run" then      -- cancela e volta ao DP; o passo termina quando chegar
+    BijuuSelo.abort()
+    setResult(fila.index, "volta", "cancelando: volta ao DP")
+    if not BijuuSelo.isRunning() then haltCurrent() setResult(fila.index, "pulado") run.since = now end
+    return
+  end
   -- 1o clique num passo em andamento: o personagem segue o caminho de volta normalmente (rota) ou termina a
   -- dungeon atual; o passo acaba quando ele chega ao checkpoint da stamina / termina a dungeon.
   if run.phase == "run" and not run.skipping and not CaveBot.isOff() and (ROUTE_TYPES[step.type] or step.type == "dungeons") then
@@ -1102,12 +1152,13 @@ local function choiceButton(id, text, anchors, width, height)
 ]]
 end
 
-local addWindow = setupUI(frame(370, 392, "~~ ADICIONAR PASSO ~~", ""
+local addWindow = setupUI(frame(370, 400, "~~ ADICIONAR PASSO ~~", ""
   .. choiceButton("choiceHagoromo", "Auto Hagoromo", "    anchors.top: header.bottom\n    anchors.left: parent.left\n    margin-top: 16\n    margin-left: 16\n")
   .. choiceButton("choiceDungeons", "Auto Dungeons", "    anchors.top: choiceHagoromo.top\n    anchors.left: choiceHagoromo.right\n    margin-left: 10\n")
   .. choiceButton("choiceBp", "Auto Task Battle Pass", "    anchors.top: choiceHagoromo.bottom\n    anchors.left: choiceHagoromo.left\n    margin-top: 10\n")
   .. choiceButton("choiceZoltan", "Auto Task Zoltan", "    anchors.top: choiceBp.top\n    anchors.left: choiceBp.right\n    margin-left: 10\n")
-  .. choiceButton("choiceFarm", "Rota de Farm (fica farmando ao fim)", "    anchors.top: choiceBp.bottom\n    anchors.left: choiceBp.left\n    margin-top: 44\n", 338, 58)
+  .. choiceButton("choiceBijuu", "Auto Selar Bijuu (sempre no fim da fila)", "    anchors.top: choiceBp.bottom\n    anchors.left: choiceBp.left\n    margin-top: 10\n", 338, 30)
+  .. choiceButton("choiceFarm", "Rota de Farm (fica farmando ao fim)", "    anchors.top: choiceBijuu.bottom\n    anchors.left: choiceBp.left\n    margin-top: 10\n", 338, 58)
   .. [[
 
   Button
@@ -1490,7 +1541,8 @@ local function makeDraggable(row, step)
         widgets[#widgets + 1] = other
       end
     end
-    local valid = #ordered == #fila.steps
+    local valid = #ordered == #fila.steps and orderOk(ordered)
+    if #ordered == #fila.steps and not valid then fila.note = "a bijuu fica no fim: so rotas de farm podem ficar depois dela" end
     if valid and fila.running then       -- a fila pode ter avancado durante o arrasto
       for index = 1, math.min(fila.index, #ordered) do
         if ordered[index] ~= fila.steps[index] then valid = false end
@@ -1576,6 +1628,7 @@ local CHOICES = {
   { kind = "dungeons", id = "choiceDungeons" },
   { kind = "bp", id = "choiceBp" },
   { kind = "zoltan", id = "choiceZoltan" },
+  { kind = "bijuu", id = "choiceBijuu" },
   { kind = "farm", id = "choiceFarm" },
 }
 
@@ -1583,8 +1636,21 @@ local function add(kind)
   trace("adicionar passo " .. kind)
   fila.note = nil
   local wasEmpty = #fila.steps == 0
+  if kind == "bijuu" then
+    if bijuuIndex(fila.steps) then fila.note = "a fila ja tem o passo Auto Selar Bijuu" return update() end
+    local ok, why = true, nil
+    if BijuuSelo then ok, why = BijuuSelo.canSeal() end
+    if not ok then
+      fila.note = "nao da para adicionar a bijuu agora: " .. why
+      warn("[Fila] " .. fila.note)
+      return update()
+    end
+  end
+  local at = insertPosition(kind)
+  if fila.running and at <= fila.index then fila.note = "pare a fila para adicionar este passo" return update() end
   local created = newStep(kind)
-  fila.steps[#fila.steps + 1] = created
+  table.insert(fila.steps, at, created)
+  if not fila.running then fila.results = {} end
   rebuild()
   -- lista vazia e o sistema ja esta rodando: a fila comeca assumindo o que esta em andamento
   local adapter = ADAPTER[kind]
@@ -1733,9 +1799,17 @@ end
 local function addStep(kind, profile)
   if not TYPES[kind] then return false, "passo desconhecido" end
   if kind == "farm" and not profileExists(profile) then return false, "rota nao encontrada" end
+  if kind == "bijuu" then
+    if bijuuIndex(fila.steps) then return false, "a fila ja tem o passo Auto Selar Bijuu" end
+    local ok, why = true, nil
+    if BijuuSelo then ok, why = BijuuSelo.canSeal() end
+    if not ok then return false, why end
+  end
+  local at = insertPosition(kind)
+  if fila.running and at <= fila.index then return false, "pare a fila para adicionar este passo" end
   local step = newStep(kind)
   if kind == "farm" then step.profile = profile end
-  fila.steps[#fila.steps + 1] = step
+  table.insert(fila.steps, at, step)
   return changed()
 end
 
@@ -1751,6 +1825,11 @@ local function moveStep(index, delta, kind)
   if not step then return false, why end
   local other = index + delta
   if other < 1 or other > #fila.steps or (fila.running and other <= fila.index) then return false, "nao da para mover para ai" end
+  local trial = {}
+  for i, value in ipairs(fila.steps) do trial[i] = value end
+  table.remove(trial, index)
+  table.insert(trial, other, step)
+  if not orderOk(trial) then return false, "a bijuu fica no fim: so rotas de farm podem ficar depois dela" end
   table.remove(fila.steps, index)
   table.insert(fila.steps, other, step)
   return changed()
