@@ -1,7 +1,7 @@
 -- Farm 1/2: carrega ANTES do zz_Design (o Design pinta os botoes que ja existem nessa hora).
 -- Carrega, na ordem, os arquivos da pasta farm\ (so no modo Farm; no modo PVP nao carrega nada daqui).
 -- Se um arquivo falhar, os outros continuam.
-if ModoBot and ModoBot.pvp then return end
+if ModoBot and ModoBot.pvp then setDefaultTab("Macros") return end   -- mesma aba dos arquivos seguintes (zz_ColorPicker, zz_Design) nos dois modos
 
 local FILES = {
   "Combo Lab",

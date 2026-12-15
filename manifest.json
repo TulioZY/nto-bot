@@ -1,17 +1,18 @@
 {
- "versao": "1.23.1",
+ "versao": "1.23.2",
  "notas": [
-  "Modo PVP: nao da mais erro de TargetBot em arquivo antigo solto na pasta, avisa por que esta esperando para reiniciar, reinicia na hora dentro da protection zone e os botoes seguem a cor do Design"
+  "Corrige as pots da aba HP que paravam no modo PVP (1.23.1) e a aba dos botoes do Design no PVP"
  ],
  "arquivos": [
   {
    "caminho": "00_Modo.lua",
-   "hash": "dad04bdb1bb18dbbc481132689a913f774f4474c469a9401c7959c321c4c8f24",
+   "hash": "2d28ca893d2e6d1b7621a12561a85409ce754c269663b658cb1a2baeccfad891",
    "desde": "1.22.0",
    "tipo": "essencial",
    "descricao": "botoes MODO PVP / MODO FARM no topo da aba Main",
    "anteriores": [
-    "714059bee51fc7b5b3b0f9f0f26023dcd52600a7f298ea2ddd35fcf8a1d85fe9"
+    "714059bee51fc7b5b3b0f9f0f26023dcd52600a7f298ea2ddd35fcf8a1d85fe9",
+    "dad04bdb1bb18dbbc481132689a913f774f4474c469a9401c7959c321c4c8f24"
    ]
   },
   {
@@ -1906,11 +1907,13 @@
   },
   {
    "caminho": "zz_Ca_Farm.lua",
-   "hash": "9edc2cc83aaba36f150d7ee28ffae254bb73b7716fb19ec011fe729aff5c9617",
+   "hash": "9042f03d399ee33af42a9991240c8a76731f906b651afd9472f0003b341b12c5",
    "desde": "1.22.0",
    "tipo": "essencial",
    "descricao": "carrega os arquivos da pasta farm (parte 1, so no modo Farm)",
-   "anteriores": []
+   "anteriores": [
+    "9edc2cc83aaba36f150d7ee28ffae254bb73b7716fb19ec011fe729aff5c9617"
+   ]
   },
   {
    "caminho": "zz_ColorPicker.lua",

@@ -41,18 +41,8 @@ function M.installStubs()
   CaveBot.getCurrentProfile = function() return "" end
   CaveBot.walkTo = off
   CaveBot.isUnsticking = off
-  -- TargetBot: "objeto vazio". Qualquer campo devolve ele mesmo, chamar nao faz nada, atribuir e ignorado e nao tem
-  -- itens (pairs/ipairs vazios). Assim um arquivo que use TargetBot ao carregar (ex.: creature_priority.lua solto na raiz
-  -- de uma pasta antiga) nao da erro no modo PVP.
-  if TargetBot == nil then
-    local empty = {}
-    setmetatable(empty, {
-      __index = function(_, key) if type(key) == "number" then return nil end return empty end,
-      __newindex = function() end,
-      __call = function() return nil end,
-    })
-    TargetBot = empty
-  end
+  -- TargetBot fica INDEFINIDO de proposito: quem usa confere "if TargetBot then" e cai no caminho sem TargetBot
+  -- (ex.: HP.lua usa a pot direto). Um objeto vazio no lugar faria esses "if" passarem e as pots pararem.
 end
 
 -- ---------------------------------------------------------------- estado do farm
