@@ -221,13 +221,15 @@ local function senseReset()
     -- Limpa o alvo do Auto Sense Target
     trackedPlayer = nil
 end
--- criado pelo zz_Q_Farm.lua (o ultimo arquivo a carregar, entao fica no fim da aba, sem atraso); se ele nao chamar, nasce em 3 s
+-- criado pelo zz_Z_ResetSense.lua (o ultimo arquivo a carregar, depois do botao do Combo Lab); se ele nao chamar, nasce em 5 s
 local senseResetCreated = false
-local senseResetWidget
+local senseResetWidget, senseResetRow
 SenseResetUI = { create = function()
     if senseResetCreated then return end
     senseResetCreated = true
     local ok, err = pcall(function()
+        -- a aba onde o botao nasce e a "padrao" do momento: poe a Main como padrao logo antes de criar (o parent sozinho nao bastava)
+        setDefaultTab("Main")
         local row = setupUI([[
 Panel
   height: 17
@@ -240,13 +242,15 @@ Panel
     image-source:
     font: verdana-11px-rounded
     color: #FFFFFF
-]], senseMainTab)
+]])
+        setDefaultTab("Macros")
+        senseResetRow = row
         senseResetWidget = row.designSenseReset
         senseResetWidget.onClick = senseReset
     end)
     if not ok then warn("[Sense] botao RESET SENSE: " .. tostring(err)) end
 end }
-schedule(3000, SenseResetUI.create)
+schedule(5000, SenseResetUI.create)   -- reserva: o zz_Z_ResetSense.lua cria o botao antes disso
 
 -- cor do botao: cor do bot enquanto houver sense para resetar (alvo, ultimo sense ou nome acompanhado); sem sense, branco
 local function senseResetHasSense()
@@ -259,6 +263,12 @@ end
 local senseResetPainted
 macro(300, function()
     if not senseResetWidget then return end
+    -- outros arquivos criam botoes na Main depois deste (ex.: COMBO LAB, no 1o ciclo): volta para o fim da aba
+    pcall(function()
+        local parent = senseResetRow:getParent()
+        local kids = parent and parent:getChildren()
+        if kids and kids[#kids] ~= senseResetRow then parent:moveChildToIndex(senseResetRow, #kids) end
+    end)
     local color = senseResetHasSense() and ((storage.botDesign and storage.botDesign.color) or corText or "#F072DC") or "#FFFFFF"
     if color ~= senseResetPainted then
         senseResetPainted = color

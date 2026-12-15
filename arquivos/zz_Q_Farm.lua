@@ -3,7 +3,6 @@
 -- Se um arquivo falhar, os outros continuam.
 -- botao RESET SENSE (Sense.lua): criado por ultimo, depois de tudo, para ficar no fim da aba Main (nos dois modos)
 if ModoBot and ModoBot.pvp then
-  if SenseResetUI then pcall(SenseResetUI.create) end
   return
 end
 
@@ -26,4 +25,3 @@ for _, name in ipairs(FILES) do
     if not ok then warn("[Farm] erro em " .. name .. ": " .. tostring(err)) end
   end
 end
-if SenseResetUI then pcall(SenseResetUI.create) end
