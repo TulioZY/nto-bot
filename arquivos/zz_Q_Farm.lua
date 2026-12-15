@@ -1,7 +1,11 @@
 -- Farm 2/2: carrega DEPOIS do zz_Design e do zz_Paineis (como estes arquivos ja carregavam).
 -- Carrega, na ordem, os arquivos da pasta farm\ (so no modo Farm; no modo PVP nao carrega nada daqui).
 -- Se um arquivo falhar, os outros continuam.
-if ModoBot and ModoBot.pvp then return end
+-- botao RESET SENSE (Sense.lua): criado por ultimo, depois de tudo, para ficar no fim da aba Main (nos dois modos)
+if ModoBot and ModoBot.pvp then
+  if SenseResetUI then pcall(SenseResetUI.create) end
+  return
+end
 
 local FILES = {
   "zz_HuntResumo",
@@ -22,3 +26,4 @@ for _, name in ipairs(FILES) do
     if not ok then warn("[Farm] erro em " .. name .. ": " .. tostring(err)) end
   end
 end
+if SenseResetUI then pcall(SenseResetUI.create) end

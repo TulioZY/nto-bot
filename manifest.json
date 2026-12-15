@@ -1,7 +1,8 @@
 {
- "versao": "1.23.3",
+ "versao": "1.24.0",
  "notas": [
-  "Botao RESET SENSE agora fica na aba Main"
+  "Aba HP: HP primeiro; com o chakra em 20% ou menos as pots de chakra passam na frente ate 35%",
+  "Botao RESET SENSE na aba Main (no fim, sem fundo, na cor do bot quando ha sense para resetar)"
  ],
  "arquivos": [
   {
@@ -91,11 +92,13 @@
   },
   {
    "caminho": "HP.lua",
-   "hash": "d5ca5f11fc879f768d136b43ff5f77eb3c16ded39388688935f9ea9e428d155b",
+   "hash": "84578508409769fee7476d0077d5cbdeab2f21c23b58f34f90165b3264ac9a85",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "d5ca5f11fc879f768d136b43ff5f77eb3c16ded39388688935f9ea9e428d155b"
+   ]
   },
   {
    "caminho": "Kunai Tobirama-Minato.lua",
@@ -129,13 +132,14 @@
   },
   {
    "caminho": "Sense.lua",
-   "hash": "5fc2c0312a16acde4bd315fff277434455c0a04527c3f47d33d3a50462c54719",
+   "hash": "dc1a035767a5939b528bc845d47b23121c5512051c248dc191aac6713bec7806",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "cc435e3e59d092fc4965019c2c04470958c022d59410c62b2c8391d9ce016f97",
-    "8f349b054cacf3af194b4ffac4073d58246fdcd77b076681fa66d472988916cf"
+    "8f349b054cacf3af194b4ffac4073d58246fdcd77b076681fa66d472988916cf",
+    "5fc2c0312a16acde4bd315fff277434455c0a04527c3f47d33d3a50462c54719"
    ]
   },
   {
@@ -1948,11 +1952,13 @@
   },
   {
    "caminho": "zz_Q_Farm.lua",
-   "hash": "9d0b8bdf6bba764268279bde937ca02f4ebbe757447c1053b57a92ec9845f77b",
+   "hash": "3390ea65a0c231e65507bc1a28a31332cda3c99d6300e25d344ea7464af45366",
    "desde": "1.22.0",
    "tipo": "essencial",
    "descricao": "carrega os arquivos da pasta farm (parte 2, so no modo Farm)",
-   "anteriores": []
+   "anteriores": [
+    "9d0b8bdf6bba764268279bde937ca02f4ebbe757447c1053b57a92ec9845f77b"
+   ]
   }
  ],
  "removidos": [

@@ -208,18 +208,63 @@ macro(100, "Auto Sense Target", function()
 end)
 
 -- UI Controls
-setDefaultTab("Main")   -- Reset Sense fica na aba Main
-local senseResetButton = UI.Button("RESET SENSE", function()
+-- RESET SENSE: aba Main, no FIM da lista e sem fundo (criado depois que os outros arquivos carregaram)
+local senseMainTab = setDefaultTab("Main")
+setDefaultTab("User")   -- o resto deste arquivo continua na aba User
+local function senseReset()
     -- Limpa os nomes armazenados
     storage.senseNames = {}
     senseMaintain.lastName = nil
     senseMaintain.lastKnownPosition = nil
     if SenseFx then SenseFx.reset() end
-    
+
     -- Limpa o alvo do Auto Sense Target
-    trackedPlayer = nil  -- <--- Adicione esta linha
+    trackedPlayer = nil
+end
+-- criado pelo zz_Q_Farm.lua (o ultimo arquivo a carregar, entao fica no fim da aba, sem atraso); se ele nao chamar, nasce em 3 s
+local senseResetCreated = false
+local senseResetWidget
+SenseResetUI = { create = function()
+    if senseResetCreated then return end
+    senseResetCreated = true
+    local ok, err = pcall(function()
+        local row = setupUI([[
+Panel
+  height: 17
+  Button
+    id: designSenseReset
+    anchors.centerIn: parent
+    text-align: center
+    width: 130
+    text: RESET SENSE
+    image-source:
+    font: verdana-11px-rounded
+    color: #FFFFFF
+]], senseMainTab)
+        senseResetWidget = row.designSenseReset
+        senseResetWidget.onClick = senseReset
+    end)
+    if not ok then warn("[Sense] botao RESET SENSE: " .. tostring(err)) end
+end }
+schedule(3000, SenseResetUI.create)
+
+-- cor do botao: cor do bot enquanto houver sense para resetar (alvo, ultimo sense ou nome acompanhado); sem sense, branco
+local function senseResetHasSense()
+    local names = storage.senseNames
+    if type(names) == "table" and ((names.targetName and names.targetName ~= "") or (names.lastName and names.lastName ~= "")) then
+        return true
+    end
+    return senseMaintain.lastName ~= nil or trackedPlayer ~= nil
+end
+local senseResetPainted
+macro(300, function()
+    if not senseResetWidget then return end
+    local color = senseResetHasSense() and ((storage.botDesign and storage.botDesign.color) or corText or "#F072DC") or "#FFFFFF"
+    if color ~= senseResetPainted then
+        senseResetPainted = color
+        pcall(function() senseResetWidget:setColor(color) end)
+    end
 end)
-setDefaultTab("User")   -- o resto deste arquivo continua na aba User
 
 addIcon("xsense", {item = 3343, text = "Sense"}, xsense)
 
