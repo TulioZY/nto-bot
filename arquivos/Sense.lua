@@ -105,18 +105,26 @@ end
 
 -- Maintains the target name from the currently attacked player.
 xsense = macro(100, function()
-  if stopCombo and stopCombo >= now then return end   -- so no instante de soltar a fuga
   local target = senseMaintain.getAttackingCreature()
   if target and target:isPlayer() then
     storage.senseNames.targetName = target:getName()
   end
 end)
 
+-- Cooldown base de 1 s para qualquer comando de sense (tecla T/V, painel, Auto Sense Target).
+-- Sense nao compete com combo/fuga: nao usa stopCombo.
+SENSE_CD_MS = 1000
+SenseGate = SenseGate or { last = -SENSE_CD_MS }
+function SenseGate.say(name)
+  if now - SenseGate.last < SENSE_CD_MS then return false end
+  SenseGate.last = now
+  say('sense "' .. name)
+  return true
+end
+
 -- Manual Sense: key events are more reliable in the updated client than
 -- g_keyboard.isKeyPressed polling (which no longer reports T/V here).
-local lastSenseKeyAt = 0
 local function handleManualSenseKey(keys)
-  if stopCombo and stopCombo >= now then return end   -- so no instante de soltar a fuga
   if type(keys) ~= 'string' then return end
   local key = keys:upper():gsub('%s+', '')
   if key ~= 'T' and key ~= 'V' then return end
@@ -141,10 +149,8 @@ local function handleManualSenseKey(keys)
   local creature = getPlayerByName(name)
   if creature and isSenseNearby(creature) then return end
 
-  -- onKeyDown and onKeyPress may both fire for one physical press.
-  if now - lastSenseKeyAt < 350 then return end
-  lastSenseKeyAt = now
-  say('sense "' .. name)
+  -- segurando a tecla, o onKeyPress repete: usa o sense de novo a cada 1 s (onKeyDown e onKeyPress juntos nao duplicam)
+  SenseGate.say(name)
 end
 
 onKeyDown(handleManualSenseKey)
@@ -181,7 +187,6 @@ local trackedPlayer = nil
 local lastSenseTime = 0
 
 macro(100, "Auto Sense Target", function()
-    if stopCombo and stopCombo >= now then return end   -- so no instante de soltar a fuga
     -- Update target when attacking a player
     if g_game.isAttacking() then
         local target = g_game.getAttackingCreature()
@@ -200,8 +205,7 @@ macro(100, "Auto Sense Target", function()
            getDistanceBetween(pos(), target:getPosition()) > 8 then
             
             if now - lastSenseTime >= 3000 then  -- Anti-flood delay
-                say('sense "' .. trackedPlayer)
-                lastSenseTime = now
+                if SenseGate.say(trackedPlayer) then lastSenseTime = now end
             end
         end
     end
@@ -291,7 +295,6 @@ end)()
 setDefaultTab("User")
 
 local accent = corText or "#F072DC"
-local COOLDOWN = 1200
 
 storage.sensePanel = storage.sensePanel or { visible = false }
 local config = storage.sensePanel
@@ -302,7 +305,6 @@ local ORDERS = { "A-Z", "Z-A", "Vistos agora", "Chegada" }
 
 local names, rows, ignored = {}, {}, {}
 local arrival, lastSeen, arrivals, shown = {}, {}, 0, ""
-local lastSay = -COOLDOWN
 
 local function trim(text)
   return (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""))
@@ -318,10 +320,7 @@ local function setTarget(name)
 end
 
 local function sense(name)
-  if stopCombo and stopCombo >= now then return end   -- so no instante de soltar a fuga
-  if now - lastSay < COOLDOWN then return end
-  lastSay = now
-  say('sense "' .. name)
+  SenseGate.say(name)
 end
 
 local window = setupUI([[

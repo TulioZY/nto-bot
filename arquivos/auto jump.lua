@@ -319,25 +319,113 @@ Jump.saveMark = macro(1, function()
 end)
 
 -- Held-key jump controller: no queued key after release and no repeated cast every tick.
-local jumpRetryMs = 350
+-- Cooldown base de 1 s entre qualquer "Jump up"/"Jump down". A escolha up/down e feita antes de falar:
+--   1) o que ja funcionou neste mesmo ponto/direcao (memoria em storage.jumpLearn);
+--   2) o andar de cima (z-1) ou de baixo (z+1) que tem chao andavel mais perto do tile a frente;
+--   3) empate/sem dados: parede com chao -> up, vazio -> down. Se falhar, tenta o outro (sem repetir o que falhou).
+local jumpCooldownMs = 1000
 local jumpObstacleWaitMs = 120
-local jumpFloorPauseMs = 650
+local jumpFloorPauseMs = 1100   -- depois de trocar de andar o proximo salto tambem toma exhaust: espera mais
+local jumpFails = {}           -- falhas seguidas por tipo neste obstaculo
+local jumpStrong = false       -- a escolha veio de evidencia forte (memoria/andar): tenta de novo antes de trocar
 local jumpNextAttempt = 0
 local jumpObstacle
 local jumpObstacleSince = 0
-local jumpTryDown = false
+local jumpTried = {}
+local jumpAttempt            -- {key=, kind=, at=} do ultimo salto falado
 local jumpDirections = {
     W = {x = 0, y = -1, dir = 0}, D = {x = 1, y = 0, dir = 1},
     S = {x = 0, y = 1, dir = 2}, A = {x = -1, y = 0, dir = 3}
 }
+if type(storage.jumpLearn) ~= "table" then storage.jumpLearn = {} end
+local JUMP_LEARN_MAX = 400
+local JUMP_DIAG = configDir .. "/storage/jump_diag.txt"
+local jumpDiagLines = {}
+local function jumpDiag(text)
+    jumpDiagLines[#jumpDiagLines + 1] = os.date("%H:%M:%S") .. " " .. text
+    while #jumpDiagLines > 120 do table.remove(jumpDiagLines, 1) end
+    pcall(g_resources.writeFileContents, JUMP_DIAG, table.concat(jumpDiagLines, "\r\n"))
+end
 local function resetHeldJump()
     jumpObstacle = nil
-    jumpTryDown = false
+    jumpTried = {}
+    jumpFails = {}
+end
+local function learnJump(key, kind)
+    local learn = storage.jumpLearn
+    if learn[key] == kind then return end
+    local count = 0
+    for _ in pairs(learn) do count = count + 1 end
+    if count >= JUMP_LEARN_MAX then storage.jumpLearn = {}; learn = storage.jumpLearn end
+    learn[key] = kind
 end
 onPlayerPositionChange(function(newPos, oldPos)
-    resetHeldJump()
     if newPos and oldPos and newPos.z ~= oldPos.z then
-        jumpNextAttempt = now + jumpFloorPauseMs
+        -- mudou de andar: o salto funcionou (aprende o que foi, pelo andar real)
+        if jumpAttempt and now - jumpAttempt.at < 1500 and jumpAttempt.key:find(Jump.postostring(oldPos) .. ':', 1, true) == 1 then
+            local kind = newPos.z < oldPos.z and "up" or "down"
+            learnJump(jumpAttempt.key, kind)
+            jumpDiag("ok " .. jumpAttempt.key .. " " .. kind .. (kind ~= jumpAttempt.kind and " (falei " .. jumpAttempt.kind .. ")" or ""))
+        end
+        jumpAttempt = nil
+        jumpNextAttempt = math.max(jumpNextAttempt, now + jumpFloorPauseMs)   -- nunca abaixo do cooldown base
+    end
+    resetHeldJump()
+end)
+-- Chao andavel no andar fz DENTRO DO CONE A FRENTE (f = 0 e o tile a frente, ate 2 sqm alem; l = lado, -1..1).
+-- Nunca olha para tras: o andar de baixo/cima exatamente sob o proprio personagem nao conta como destino.
+-- Devolve a pontuacao do melhor tile (f + |l|; menor = melhor) ou nil.
+local function forwardWalkable(current, selected, fz)
+    if fz < 0 or fz > 15 then return nil end
+    local best
+    for f = 0, 2 do
+        for l = -1, 1 do
+            local x, y
+            if selected.x ~= 0 then x, y = current.x + selected.x * (f + 1), current.y + l
+            else x, y = current.x + l, current.y + selected.y * (f + 1) end
+            local tile = g_map.getTile({x = x, y = y, z = fz})
+            if tile and tile:getGround() and tile:isWalkable() then
+                local score = f + math.abs(l)
+                if not best or score < best then best = score end
+            end
+        end
+    end
+    return best
+end
+local function chooseJump(current, selected, tile, key)
+    local learned = storage.jumpLearn[key]
+    if learned and not jumpTried[learned] then jumpStrong = true return learned, "memoria" end
+    local up = not jumpTried.up and forwardWalkable(current, selected, current.z - 1) or nil
+    local down = not jumpTried.down and forwardWalkable(current, selected, current.z + 1) or nil
+    -- parede a frente (tile com chao que nao da para pisar) -> o salto certo e subir; vazio/sem tile -> descer
+    local wall = tile and tile:getGround() and true or false
+    local bias = wall and "up" or "down"
+    -- Pelos testes: parede a frente -> sempre "up"; vazio -> sempre "down". O andar so decide quando
+    -- nao ha dado nenhum do tipo preferido e ha do outro.
+    local kind, why = bias, wall and "parede: sobe" or "vazio: desce"
+    local mine, other = down, up            -- (nao usar "a and x or y": x pode ser nil)
+    if bias == "up" then mine, other = up, down end
+    if jumpTried[bias] then
+        kind, why = (bias == "up") and "down" or "up", "o preferido falhou"
+    elseif mine == nil and other ~= nil then
+        kind, why = (bias == "up") and "down" or "up", "so ha chao do outro lado"
+    end
+    jumpStrong = (mine ~= nil or other ~= nil)
+    jumpDiag(string.format("%s tenta %s (%s) parede=%s cima=%s baixo=%s", key, kind, why, tostring(wall), tostring(up), tostring(down)))
+    return kind, why
+end
+onTextMessage(function(mode, text)
+    if jumpAttempt and now - jumpAttempt.at < 1500 and not tostring(text):find("There is no way", 1, true) then
+        jumpDiag("msg(" .. tostring(mode) .. "): " .. tostring(text))
+        local low = tostring(text):lower()
+        if low:find("usar jump nesta", 1, true) then
+            -- o jogo diz que este tipo de salto nao serve aqui: troca na hora (nao e exhaust)
+            jumpTried[jumpAttempt.kind] = true
+            jumpAttempt.wrong = true
+        elseif low:find("falhou muitas", 1, true) then
+            local secs = tonumber(low:match("(%d+)%s*segundo")) or 3
+            jumpNextAttempt = math.max(jumpNextAttempt, now + secs * 1000 + 200)
+        end
     end
 end)
 local function updateHeldJump()
@@ -364,18 +452,18 @@ local function updateHeldJump()
     if jumpObstacle ~= obstacle then
         jumpObstacle = obstacle
         jumpObstacleSince = now
-        jumpTryDown = false
+        jumpTried = {}
     end
     if now < jumpNextAttempt or now - jumpObstacleSince < jumpObstacleWaitMs then return end
+    local kind = chooseJump(current, selected, tile, obstacle)
     turn(selected.dir)
-    if tile and tile:getGround() and not jumpTryDown then
-        say('Jump up')
-        jumpTryDown = true
-    else
-        say('Jump down')
-        jumpTryDown = false
-    end
-    jumpNextAttempt = now + jumpRetryMs
+    say(kind == "up" and 'Jump up' or 'Jump down')
+    -- falha SEM mensagem de 'nao consegue usar jump' pode ser so exhaust: repete o mesmo tipo (ate 2x) antes de trocar
+    jumpFails[kind] = (jumpFails[kind] or 0) + 1
+    if not jumpStrong or jumpFails[kind] >= 2 then jumpTried[kind] = true end
+    if jumpTried.up and jumpTried.down then jumpTried = {}; jumpFails = {} end   -- as duas falharam: recomeca
+    jumpAttempt = {key = obstacle, kind = kind, at = now}
+    jumpNextAttempt = now + jumpCooldownMs
 end
 
 -- Macro para Auto Jump (F e WASD)

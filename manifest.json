@@ -1,8 +1,8 @@
 {
- "versao": "1.25.1",
+ "versao": "1.25.2",
  "notas": [
-  "Auto Selar Bijuu: nao volta duas vezes quando o aviso de nascimento vem adiantado",
-  "Modo PVP para o Selar Bijuu e nao gera erro ao reiniciar"
+  "Sense: sem exhaust de combo/fuga, cooldown de 1 s e repete segurando T/V",
+  "Auto Jump (WASD): escolhe Jump up/down pela parede e pelo andar, respeita mensagens de exhaust do jogo"
  ],
  "arquivos": [
   {
@@ -134,7 +134,7 @@
   },
   {
    "caminho": "Sense.lua",
-   "hash": "339c7852042615beb460dd498332d3cd36ae72d2ab7a381e1a5893b59a194497",
+   "hash": "2159e276540e5b645f7e945b830e010e38416adc6cb44dc9bb9fed250ca5727c",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -142,7 +142,8 @@
     "cc435e3e59d092fc4965019c2c04470958c022d59410c62b2c8391d9ce016f97",
     "8f349b054cacf3af194b4ffac4073d58246fdcd77b076681fa66d472988916cf",
     "5fc2c0312a16acde4bd315fff277434455c0a04527c3f47d33d3a50462c54719",
-    "dc1a035767a5939b528bc845d47b23121c5512051c248dc191aac6713bec7806"
+    "dc1a035767a5939b528bc845d47b23121c5512051c248dc191aac6713bec7806",
+    "339c7852042615beb460dd498332d3cd36ae72d2ab7a381e1a5893b59a194497"
    ]
   },
   {
@@ -256,12 +257,13 @@
   },
   {
    "caminho": "auto jump.lua",
-   "hash": "c029708ba1a1729f727a34a9711f85e4867e5d861bc1eef0cf72a5dd36e1db64",
+   "hash": "2f4173645aa7453f8d881930121ec232f2ab2cd715c9454ed825efe430ac2aae",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "8b090887149959395f01bd5d831780cf20276ce2772773ccc6ab941848312f6c"
+    "8b090887149959395f01bd5d831780cf20276ce2772773ccc6ab941848312f6c",
+    "c029708ba1a1729f727a34a9711f85e4867e5d861bc1eef0cf72a5dd36e1db64"
    ]
   },
   {
