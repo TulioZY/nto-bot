@@ -1,8 +1,7 @@
 {
- "versao": "1.25.2",
+ "versao": "1.25.3",
  "notas": [
-  "Sense: sem exhaust de combo/fuga, cooldown de 1 s e repete segurando T/V",
-  "Auto Jump (WASD): escolhe Jump up/down pela parede e pelo andar, respeita mensagens de exhaust do jogo"
+  "Big Speed (concentrate chakra feet): restricoes de exhaust so no modo PVP com player por perto; contra mobs e no modo Farm usa sem restricao"
  ],
  "arquivos": [
   {
@@ -111,7 +110,7 @@
   },
   {
    "caminho": "Macros.lua",
-   "hash": "4fa49794159c7ea90973fe1ac691896b56c8f5706e4c13c43ba471c9b6fdc5a0",
+   "hash": "063622136d0e74bdaf95c027c35c8fdcb59a2431325d23dabf277b08a4dfdc69",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -121,7 +120,8 @@
     "6562bb644459d45c22d8bc5b2dcc883c8734c1ed65551d80559108c3c5c33b14",
     "0202c28ba57282f8b87021c193b7d10cad8ef2de0a9ef476b9cb551d9c69dcd7",
     "274e8715c282a0753f8f0e066e21eda483c10af197aafbc6c74e46a4f0015b9c",
-    "0a195a40e12e768317ffb97495c5a7582f802f28e4d0fc6919603e3ce78cef7d"
+    "0a195a40e12e768317ffb97495c5a7582f802f28e4d0fc6919603e3ce78cef7d",
+    "4fa49794159c7ea90973fe1ac691896b56c8f5706e4c13c43ba471c9b6fdc5a0"
    ]
   },
   {
