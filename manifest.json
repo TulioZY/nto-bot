@@ -1,7 +1,7 @@
 {
- "versao": "1.25.3",
+ "versao": "1.25.4",
  "notas": [
-  "Big Speed (concentrate chakra feet): restricoes de exhaust so no modo PVP com player por perto; contra mobs e no modo Farm usa sem restricao"
+  "Manual Keys captura botoes do mouse (meio/laterais), ex.: Mouse7 ou Ctrl+Mouse4"
  ],
  "arquivos": [
   {
@@ -28,7 +28,7 @@
   },
   {
    "caminho": "C_Loader 2.0.lua",
-   "hash": "ec35b02bdbe03f1368b384b3495200b80f06f81d1a62e709ae41fa7040cb290b",
+   "hash": "5b41bde0f8e3501a62495ef4c1dbe856a6dff52a5e0868fdab295ee89f5a4956",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
@@ -38,7 +38,8 @@
     "5dfb0a799b515e5c13e643c40325211444756b43483d3e68bd1c9af6d1c21708",
     "2d0874ebefb51d9de3831fd37dc31a0235a0cb89118bcd40bbb4c274f7c942ee",
     "da9a4edddda452b16d60c043f1e1a8f513715f7dcd1b2da86f003c1fab34261d",
-    "90a93c03e47dc57fdc984aef92a7c928a8dfd2fdad0b4ecdd41dc1fb56597830"
+    "90a93c03e47dc57fdc984aef92a7c928a8dfd2fdad0b4ecdd41dc1fb56597830",
+    "ec35b02bdbe03f1368b384b3495200b80f06f81d1a62e709ae41fa7040cb290b"
    ]
   },
   {
@@ -1688,11 +1689,13 @@
   },
   {
    "caminho": "paineis/zz_Keys.lua",
-   "hash": "0ce009ea1cae534a57d972449cc0db9859af2374aaf4577b17d3ddb5c54f6fcb",
+   "hash": "770de9ef92298c0933c77fde4dac94d1829e23b3abbca89c114f04145af7a13c",
    "desde": "1.11.0",
    "tipo": "essencial",
    "descricao": "painel de Manual Keys",
-   "anteriores": []
+   "anteriores": [
+    "0ce009ea1cae534a57d972449cc0db9859af2374aaf4577b17d3ddb5c54f6fcb"
+   ]
   },
   {
    "caminho": "paineis/zz_MainHover.lua",

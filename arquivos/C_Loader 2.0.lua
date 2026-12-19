@@ -40,7 +40,29 @@ local function unavailableKeyboard()
     return false
 end
 
+-- Botoes do mouse nas Manual Keys: a tecla vira "Mouse<n>" (ex.: Mouse7, Ctrl+Mouse4). Devolve nil se nao for tecla de mouse.
+function ManualMouseHeld(keys)
+    if type(keys) ~= 'string' or not keys:find('Mouse%d') then return nil end
+    for raw in keys:gmatch('[^+]+') do
+        local part = raw:match('^%s*(.-)%s*$')
+        local n = part:match('^Mouse(%d+)$')
+        local ok, held
+        if n then
+            ok, held = pcall(function() return g_mouse and g_mouse.isPressed(tonumber(n)) end)
+        else
+            ok, held = pcall(function()
+                if type(isKeyPressed) == 'function' then return isKeyPressed(part) end
+                return g_keyboard and g_keyboard.isKeyPressed(part)
+            end)
+        end
+        if not (ok and held) then return false end
+    end
+    return true
+end
+
 local function keyDown(key)
+    local mouse = ManualMouseHeld(key)
+    if mouse ~= nil then return mouse end
     if type(isKeyPressed) == 'function' then
         return not not isKeyPressed(key)
     end
@@ -61,6 +83,8 @@ local function ctrlDown()
 end
 
 local function keysDown(keys)
+    local mouse = ManualMouseHeld(keys)
+    if mouse ~= nil then return mouse end
     if type(areKeysPressed) == 'function' then
         return not not areKeysPressed(keys)
     end

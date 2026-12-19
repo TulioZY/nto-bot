@@ -289,7 +289,7 @@ F.help:setText("Segure a tecla para repetir o jutsu." .. NL
   .. "Precisa do botao MANUAL KEYS ligado." .. NL
   .. "So com alvo: so age enquanto ataca um alvo." .. NL
   .. "Jutsu vazio: so pausa o combo (tecla segurada)." .. NL
-  .. "Capturar: clique e aperte a tecla. Esc cancela.")
+  .. "Capturar: clique e aperte a tecla ou um botao do mouse (meio/lateral). Esc cancela.")
 
 local ROW = [[
 UIWidget
@@ -405,6 +405,10 @@ local function trim(text) return (tostring(text or ""):gsub("^%s+", ""):gsub("%s
 local function pressed(keys)
   keys = tostring(keys or "")
   if keys == "" then return false end
+  if ManualMouseHeld then
+    local mouse = ManualMouseHeld(keys)
+    if mouse ~= nil then return mouse end
+  end
   local ok, result = pcall(function()
     if type(areKeysPressed) == "function" then return areKeysPressed(keys) end
     if type(isKeyPressed) == "function" then return isKeyPressed(keys) end
@@ -504,6 +508,26 @@ onKeyPress(function(keys)
   note("Tecla capturada: " .. name, GREEN)
 end)
 
+-- captura de botao do mouse (3 em diante; esquerdo/direito ficam livres para clicar na interface)
+macro(20, function()
+  if not capturing then return end
+  for n = 3, 12 do
+    local ok, held = pcall(function() return g_mouse and g_mouse.isPressed(n) end)
+    if ok and held then
+      local prefix = ""
+      for _, mod in ipairs({ "Ctrl", "Shift", "Alt" }) do
+        local okm, down = pcall(function() return isKeyPressed and isKeyPressed(mod) end)
+        if okm and down then prefix = prefix .. mod .. "+" end
+      end
+      local name = prefix .. "Mouse" .. n
+      setKey(name)
+      setCapturing(false)
+      note("Botao do mouse capturado: " .. name, GREEN)
+      return
+    end
+  end
+end)
+
 F.capture.onClick = function()
   setCapturing(not capturing)
   if capturing then note("Aperte a tecla (ou combinacao) que quer usar.", CYAN) else note("") end
@@ -513,7 +537,7 @@ F.onlyTarget.onClick = function()
   F.onlyTarget:setOn(F.onlyTarget.flag)
 end
 F.onlyTarget:setTooltip("So age enquanto voce estiver atacando um alvo (sem alvo, a tecla nao faz nada nem pausa o combo).")
-F.capture:setTooltip("Clique e aperte a tecla ou combinacao (ex.: Ctrl+Q). Esc cancela.")
+F.capture:setTooltip("Clique e aperte a tecla, combinacao (ex.: Ctrl+Q) ou botao do mouse (meio/lateral; aparece como Mouse<n>). Esc cancela.")
 
 local function conflictWith(key, ignore)
   for _, entry in ipairs(list()) do
