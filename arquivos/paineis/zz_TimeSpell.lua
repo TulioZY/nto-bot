@@ -194,12 +194,64 @@ UIWindow
       width: 110
 
     Label
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 204
+      font: verdana-11px-rounded
+      color: #9A9A9A
+      text: Tecla manual (opcional)
+    TextEdit
+      id: keyText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 220
+      width: 96
+      editable: false
+    Button
+      id: capture
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 220
+      margin-left: 104
+      width: 84
+      height: 20
+      font: verdana-11px-rounded
+      text: Capturar
+      color: #FFCA70
+    Button
+      id: keyClear
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 220
+      margin-left: 194
+      width: 56
+      height: 20
+      font: verdana-11px-rounded
+      text: Limpar
+      color: #FF8A8A
+    BotSwitch
+      id: onlyTarget
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 246
+      width: 150
+      height: 20
+      text: So com alvo
+      font: verdana-11px-rounded
+      image-source:
+      background-color: #FFFFFF14
+      $on:
+        color: #F072DC
+      $!on:
+        color: #FFFFFF
+
+    Label
       id: help
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 208
-      height: 100
+      margin-top: 274
+      height: 66
       font: verdana-11px-rounded
       color: #9A9A9A
       text-wrap: true
@@ -210,7 +262,7 @@ UIWindow
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 314
+      margin-top: 342
       height: 16
       font: verdana-11px-rounded
       color: #FF6B6B
@@ -219,7 +271,7 @@ UIWindow
       id: save
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 338
+      margin-top: 366
       width: 130
       height: 22
       font: verdana-11px-rounded
@@ -229,7 +281,7 @@ UIWindow
       id: cancel
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 338
+      margin-top: 366
       margin-left: 138
       width: 100
       height: 22
@@ -303,14 +355,15 @@ local function child(id) return window:recursiveGetChildById(id) end
 local rowsPanel = child("rows")
 local hint = child("hint")
 local F = {}
-for _, id in ipairs({ "formTitle", "spell", "onScreen", "total", "active", "posX", "posY", "help", "status", "save", "cancel" }) do
+for _, id in ipairs({ "formTitle", "spell", "onScreen", "total", "active", "posX", "posY", "help", "status", "save", "cancel", "keyText", "capture", "keyClear", "onlyTarget" }) do
   F[id] = child(id)
 end
 F.help:setText("Recarga: tempo ate usar de novo, em segundos (ex.: 30)." .. NL
   .. "Dura: quanto tempo o efeito dura (0 = sem efeito)." .. NL
   .. "Jutsu: o texto que aparece no chat ao usar." .. NL
   .. "Posicao X/Y: vazio = canto da tela." .. NL
-  .. "Para mover o contador no jogo, segure Ctrl e arraste.")
+  .. "Tecla manual: opcional. Vale tambem no painel Manual Keys (la voce liga/desliga)." .. NL
+  .. "Mover o contador no jogo: segure Ctrl e arraste.")
 
 local ROW = [[
 UIWidget
@@ -410,6 +463,18 @@ local selected = nil
 local rows = {}
 local build
 
+-- ---------------------------------------------------------------- tecla manual (opcional, ligada ao painel Manual Keys pelo nome do jutsu)
+local function keyList() return (storageProfiles and storageProfiles.keySpells) or {} end
+local function keySave() pcall(function() scriptFuncs.saveProfile(STORAGE_DIRECTORY, storageProfiles) end) end
+local function keyFor(spell)
+  spell = trim(spell):lower()
+  if spell == "" then return nil end
+  for _, entry in ipairs(keyList()) do
+    if trim(entry.spellCast):lower() == spell then return entry end
+  end
+  return nil
+end
+
 local function stateOf(entry)
   if not entry.enabled then return "DESLIGADO", GRAY end
   if entry.activeCd and entry.activeCd >= now and (entry.totalCd or 0) >= now then
@@ -422,7 +487,9 @@ end
 local function paintRow(row)
   local entry = row.entry
   row.name:setText(tostring(entry.onScreen ~= nil and entry.onScreen ~= "" and entry.onScreen or entry.spell))
-  row.info:setText("recarga " .. seconds(entry.totalTime) .. "s  |  dura " .. seconds(entry.activeTime) .. "s")
+  local mk = keyFor(entry.spell)
+  row.info:setText("recarga " .. seconds(entry.totalTime) .. "s  |  dura " .. seconds(entry.activeTime) .. "s"
+    .. (mk and ("  |  tecla " .. tostring(mk.keyPress) .. (mk.enabled and "" or " (off)")) or ""))
   row.en:setText(entry.enabled and "ON" or "OFF")
   row.en:setColor(entry.enabled and GREEN or GRAY)
   row.widget:setBackgroundColor(entry == selected and "#FFFFFF38" or "#FFFFFF12")
@@ -449,8 +516,26 @@ local function note(text, color)
   F.status:setColor(color or RED)
 end
 
+local capturing = false
+local capturedKey = ""
+
+local function setCapturing(on)
+  capturing = on
+  F.capture:setText(on and "Aperte..." or "Capturar")
+  F.capture:setColor(on and accent or "#FFCA70")
+end
+
+local function setKey(text)
+  capturedKey = text or ""
+  F.keyText:setText(capturedKey)
+end
+
 local function clearForm()
   selected = nil
+  setCapturing(false)
+  setKey("")
+  F.onlyTarget.flag = false
+  F.onlyTarget:setOn(false)
   F.formTitle:setText("NOVO CONTADOR")
   F.save:setText("Adicionar contador")
   F.cancel:setVisible(false)
@@ -463,6 +548,11 @@ local function clearForm()
 end
 
 local function loadForm(entry)
+  setCapturing(false)
+  local mk = keyFor(entry.spell)
+  setKey(mk and tostring(mk.keyPress or "") or "")
+  F.onlyTarget.flag = mk ~= nil and mk.onlyWithTarget == true
+  F.onlyTarget:setOn(F.onlyTarget.flag)
   F.formTitle:setText("EDITANDO CONTADOR")
   F.save:setText("Salvar alteracoes")
   F.cancel:setVisible(true)
@@ -505,9 +595,37 @@ local function dropWidget(key)
   end
 end
 
+-- cria/atualiza/remove a tecla manual ligada a este jutsu (so mexe no Manual Keys se algo mudou)
+local function applyManualKey(oldSpell, spell)
+  local mk = keyFor(oldSpell)
+  local flag = F.onlyTarget.flag == true and true or nil
+  if capturedKey == "" then
+    if not mk then return end
+    for position, entry in ipairs(keyList()) do
+      if entry == mk then table.remove(keyList(), position) break end
+    end
+    for position, entry in ipairs(keyList()) do entry.index = position end
+  elseif mk then
+    mk.keyPress, mk.spellCast, mk.onlyWithTarget = capturedKey, spell, flag
+  else
+    local keys = keyList()
+    keys[#keys + 1] = { index = #keys + 1, spellCast = spell, keyPress = capturedKey, enabled = true, onlyWithTarget = flag }
+  end
+  keySave()
+end
+
 F.save.onClick = function()
   local data, problem = readForm()
   if not data then return note(problem) end
+  if capturedKey ~= "" then
+    local linked = keyFor(selected and selected.spell or data.spell)
+    for _, entry in ipairs(keyList()) do
+      if entry ~= linked and entry.keyPress == capturedKey then
+        local other = trim(entry.spellCast)
+        return note("A tecla " .. capturedKey .. " ja esta em uso" .. (other ~= "" and (" por " .. other) or "") .. " (Manual Keys).")
+      end
+    end
+  end
   local all = spells()
   if selected then
     local oldKey = selected.spell
@@ -525,6 +643,7 @@ F.save.onClick = function()
       if widget then pcall(function() widget:setPosition({ x = data.x, y = data.y }) end) end
     end
     timeSpellConfigSave()
+    applyManualKey(oldKey, data.spell)
     for _, row in ipairs(rows) do paintRow(row) end
     return note("Alteracoes salvas.", GREEN)
   end
@@ -534,6 +653,7 @@ F.save.onClick = function()
     totalTime = data.total, totalCd = 0, x = data.x, y = data.y, enabled = true,
   }
   timeSpellConfigSave()
+  applyManualKey(data.spell, data.spell)
   build()
   clearForm()
   note("Contador adicionado.", GREEN)
@@ -544,6 +664,57 @@ F.cancel.onClick = function()
   for _, row in ipairs(rows) do paintRow(row) end
   note("")
 end
+
+-- captura: um unico onKeyPress para sempre (so age enquanto "capturing")
+onKeyPress(function(keys)
+  if not capturing then return end
+  local name = tostring(keys or "")
+  if name == "Escape" then
+    setCapturing(false)
+    return note("Captura cancelada.")
+  end
+  if name == "" or name == "Ctrl" or name == "Shift" or name == "Alt" then return end
+  setKey(name)
+  setCapturing(false)
+  note("Tecla capturada: " .. name, GREEN)
+end)
+
+-- botoes do mouse (3 em diante; esquerdo/direito ficam livres para clicar na interface)
+macro(20, function()
+  if not capturing then return end
+  for n = 3, 12 do
+    local ok, held = pcall(function() return g_mouse and g_mouse.isPressed(n) end)
+    if ok and held then
+      local prefix = ""
+      for _, mod in ipairs({ "Ctrl", "Shift", "Alt" }) do
+        local okm, down = pcall(function() return isKeyPressed and isKeyPressed(mod) end)
+        if okm and down then prefix = prefix .. mod .. "+" end
+      end
+      local name = prefix .. "Mouse" .. n
+      setKey(name)
+      setCapturing(false)
+      note("Botao do mouse capturado: " .. name, GREEN)
+      return
+    end
+  end
+end)
+
+F.capture.onClick = function()
+  setCapturing(not capturing)
+  if capturing then note("Aperte a tecla, combinacao ou botao do mouse (meio/lateral).", CYAN) else note("") end
+end
+F.keyClear.onClick = function()
+  setCapturing(false)
+  setKey("")
+  note("Sem tecla manual (salve para aplicar).", GRAY)
+end
+F.onlyTarget.onClick = function()
+  F.onlyTarget.flag = not F.onlyTarget.flag
+  F.onlyTarget:setOn(F.onlyTarget.flag)
+end
+F.capture:setTooltip("Clique e aperte a tecla, combinacao (ex.: Ctrl+Q) ou botao do mouse. Esc cancela.")
+F.keyClear:setTooltip("Tira a tecla manual deste jutsu (o contador continua).")
+F.onlyTarget:setTooltip("So age enquanto voce estiver atacando um alvo.")
 
 F.total:setTooltip("Tempo ate poder usar o jutsu de novo, em segundos.")
 F.active:setTooltip("Quanto tempo o efeito dura depois de usado, em segundos (0 = sem efeito).")
@@ -639,6 +810,7 @@ local function updateHint()
 end
 
 local function close()
+  setCapturing(false)
   rememberHeight()
   window:hide()
   timeSpellConfigSave()

@@ -1,7 +1,7 @@
 {
- "versao": "1.25.4",
+ "versao": "1.25.5",
  "notas": [
-  "Manual Keys captura botoes do mouse (meio/laterais), ex.: Mouse7 ou Ctrl+Mouse4"
+  "Time Spell com tecla manual opcional (vinculada ao Manual Keys); Face Target: anda para o SQM ao lado quando esta no mesmo SQM do alvo"
  ],
  "arquivos": [
   {
@@ -74,11 +74,13 @@
   },
   {
    "caminho": "Face Target.lua",
-   "hash": "29c35de884d7a7530410017f327b5f609ad3dc5ec9794463c8331ca470570b07",
+   "hash": "73aa15f45a50d8ad0cc9d20049c2d767986d434bf01a76dd8ce21d370e1aaaa7",
    "desde": "0.9.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "29c35de884d7a7530410017f327b5f609ad3dc5ec9794463c8331ca470570b07"
+   ]
   },
   {
    "caminho": "Follow Target.lua",
@@ -1733,11 +1735,13 @@
   },
   {
    "caminho": "paineis/zz_TimeSpell.lua",
-   "hash": "1a27fd073aa8e6fd18f6bbb9072e385644c889c9ce3e0bab27fdf4acd3a7d40a",
+   "hash": "efe8798829dc055c4cbccb520321984b99e2c3aea8b9d7108c6012d1f8ba17ed",
    "desde": "1.11.0",
    "tipo": "essencial",
    "descricao": "painel de Time Spell",
-   "anteriores": []
+   "anteriores": [
+    "1a27fd073aa8e6fd18f6bbb9072e385644c889c9ce3e0bab27fdf4acd3a7d40a"
+   ]
   },
   {
    "caminho": "picker/gray.png",
