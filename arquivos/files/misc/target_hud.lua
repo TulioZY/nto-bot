@@ -5,11 +5,12 @@ Panel
   image-border: 3
   anchors.horizontalCenter: parent.horizontalCenter
   anchors.top: parent.top
-  height: 50
-  width: 100
+  height: 70
+  width: 200
   visible: true
   margin-top: 300
-  margin-left: 230
+  margin-left: 280
+  draggable: true
 
 
   Panel
@@ -130,4 +131,80 @@ macro(50, function()
             ui.bossPanel_Name.skullUI:setIcon(skullIcon)
         end
     end
+end)
+
+-- Mover a barra: segure Ctrl e arraste (a posicao fica salva em storage.targetHudPos).
+-- O painel de fora tem o tamanho real do desenho (200x70): o cliente so entrega o clique e so mostra o que esta
+-- DENTRO do pai; antes o painel tinha 100x50 e a barra verde ficava fora dele (area de clique pequena e barra cortada).
+-- O painel de fora e menor que o desenho; por isso o arraste vale em CADA parte visivel (foto, nome, barra de vida)
+-- e todas movem o painel inteiro.
+local saved = storage.targetHudPos
+if type(saved) == "table" and saved.x and saved.y then
+    pcall(function()
+        ui:breakAnchors()
+        ui:setPosition({ x = saved.x, y = saved.y })
+    end)
+end
+
+local dragOffset = nil
+
+-- A barra verde e o nome passam da borda do painel de fora; se essa parte sair da area do jogo o cliente corta o desenho
+-- (a barra some e nao da mais para agarrar). Por isso o limite considera TUDO que e desenhado, nao so o painel.
+local function clampHud()
+    local parent = ui:getParent()
+    if not parent then return end
+    local rect = parent:getRect()
+    local minX, minY = ui:getX(), ui:getY()
+    local maxX, maxY = minX + ui:getWidth(), minY + ui:getHeight()
+    local function walk(widget)
+        for _, child in ipairs(widget:getChildren() or {}) do
+            local r = child:getRect()
+            minX, minY = math.min(minX, r.x), math.min(minY, r.y)
+            maxX, maxY = math.max(maxX, r.x + r.width), math.max(maxY, r.y + r.height)
+            walk(child)
+        end
+    end
+    walk(ui)
+    local dx, dy = 0, 0
+    if minX < rect.x then dx = rect.x - minX elseif maxX > rect.x + rect.width then dx = rect.x + rect.width - maxX end
+    if minY < rect.y then dy = rect.y - minY elseif maxY > rect.y + rect.height then dy = rect.y + rect.height - maxY end
+    if dx ~= 0 or dy ~= 0 then ui:move(ui:getX() + dx, ui:getY() + dy) end
+end
+
+local function onEnter(widget, mousePos)
+    if not Spells.ctrlDown() then return false end
+    ui:breakAnchors()
+    dragOffset = { x = mousePos.x - ui:getX(), y = mousePos.y - ui:getY() }
+    return true
+end
+
+local function onMove(widget, mousePos, moved)
+    if not dragOffset then return false end
+    ui:move(mousePos.x - dragOffset.x, mousePos.y - dragOffset.y)
+    clampHud()
+    return true
+end
+
+local function onLeave(widget, pos)
+    clampHud()
+    storage.targetHudPos = { x = ui:getX(), y = ui:getY() }
+    dragOffset = nil
+    return true
+end
+
+local function makeDraggable(widget)
+    pcall(function()
+        widget:setDraggable(true)
+        widget.onDragEnter, widget.onDragMove, widget.onDragLeave = onEnter, onMove, onLeave
+    end)
+    for _, child in ipairs(widget:getChildren() or {}) do makeDraggable(child) end
+end
+makeDraggable(ui)
+
+-- posicao salva fora da area (janela do jogo mudou de tamanho, ou salva antes desta correcao): volta para dentro
+macro(250, function()
+    if dragOffset or type(storage.targetHudPos) ~= "table" or not ui:isVisible() then return end
+    local x, y = ui:getX(), ui:getY()
+    clampHud()
+    if ui:getX() ~= x or ui:getY() ~= y then storage.targetHudPos = { x = ui:getX(), y = ui:getY() } end
 end)

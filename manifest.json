@@ -1,7 +1,7 @@
 {
- "versao": "2.0.1",
+ "versao": "2.0.2",
  "notas": [
-  "Rotas de task (TASK*.cfg) agora vem com as checagens do Battle Pass ja inseridas (viagem, hospital, Kamui e fim da task): Doragon, Akatsuki, Black Death, Dog Fear e as demais."
+  "Barra do alvo (Target: nome e vida) pode ser movida: segure Ctrl e arraste; a posicao fica salva."
  ],
  "arquivos": [
   {
@@ -1764,11 +1764,13 @@
   },
   {
    "caminho": "files/misc/target_hud.lua",
-   "hash": "752f63c0fa8de29b0b57eaafc303a4e09287ba53bbac7cedf8daa79772164cbf",
+   "hash": "336f0fdd9b284fe9daa05fbd2efe0f02eb2e3e01dc37ff8ac0f76b11ea847836",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "752f63c0fa8de29b0b57eaafc303a4e09287ba53bbac7cedf8daa79772164cbf"
+   ]
   },
   {
    "caminho": "files/misc/time_enemy_sync.lua",
