@@ -103,6 +103,27 @@ function Update-Atualizador($manifesto) {
   } catch { return $false }
 }
 
+# o arquivo $caminho substitui um que a pessoa tinha em outro lugar (manifesto.renomeados)?
+function Test-Herdado($manifesto, $caminho) {
+  foreach ($r in @($manifesto.renomeados)) {
+    if ($r.para -eq $caminho -and [IO.File]::Exists((Get-Destino $r.de))) { return $true }
+  }
+  return $false
+}
+
+# .lua antigos da raiz que o cliente carregaria junto com o loader novo: saem mesmo se foram alterados (o backup guarda)
+function Get-Legados($manifesto, $itens) {
+  $extra = @()
+  foreach ($caminho in @($manifesto.legados)) {
+    if (-not $caminho) { continue }
+    if (@($itens | Where-Object { $_.caminho -eq $caminho }).Count) { continue }
+    if ([IO.File]::Exists((Get-Destino $caminho))) {
+      $extra += [pscustomobject]@{ acao = 'remover'; caminho = $caminho; hash = ''; opcional = $false; marcado = $true; texto = '' }
+    }
+  }
+  return $extra
+}
+
 # o que muda para ESTA pasta
 function Get-Plano($manifesto) {
   $itens = @()
@@ -120,10 +141,12 @@ function Get-Plano($manifesto) {
     } else {
       if ((Get-Numero $a.desde) -le (Get-Numero $script:Estado.versao)) { continue }   # a pessoa apagou
       if (@($script:Estado.recusados) -contains $a.caminho) { continue }
-      $pergunta = $a.tipo -ne 'essencial'
+      # arquivo que so mudou de lugar: quem ja tinha o antigo (raiz) recebe o novo sem perguntar
+      $herdado = Test-Herdado $manifesto $a.caminho
+      $pergunta = ($a.tipo -ne 'essencial') -and -not $herdado
       $descricao = if ($a.descricao) { $a.descricao } else { 'arquivo novo' }
       $itens += [pscustomobject]@{ acao = 'instalar'; caminho = $a.caminho; hash = $a.hash; opcional = $pergunta
-        marcado = ($a.tipo -ne 'personagem'); texto = "Novo - $($a.caminho): $descricao" }
+        marcado = (($a.tipo -ne 'personagem') -or $herdado); texto = "Novo - $($a.caminho): $descricao" }
     }
   }
   foreach ($r in $manifesto.removidos) {
@@ -132,6 +155,7 @@ function Get-Plano($manifesto) {
       $itens += [pscustomobject]@{ acao = 'remover'; caminho = $r.caminho; hash = ''; opcional = $false; marcado = $true; texto = '' }
     }
   }
+  $itens += Get-Legados $manifesto $itens
   return $itens
 }
 
@@ -159,6 +183,7 @@ function Get-PlanoReparo($manifesto) {
       $itens += [pscustomobject]@{ acao = 'remover'; caminho = $r.caminho; hash = ''; opcional = $false; marcado = $true; texto = '' }
     }
   }
+  $itens += Get-Legados $manifesto $itens
   return $itens
 }
 
