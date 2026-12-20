@@ -1,10 +1,7 @@
 {
- "versao": "2.0.0",
+ "versao": "2.0.1",
  "notas": [
-  "Versao 2.0: nova organizacao de pastas (loader.lua + files), storage por personagem e motores novos de combo, fugas, Manual Keys e buffs.",
-  "Visual das abas sem rotulos e linhas pretas, com espacos entre grupos de macros.",
-  "Painel Extra Macros ajusta a altura ao conteudo e pode ser redimensionado pela borda de baixo (altura lembrada).",
-  "Stack Shift com mini painel, Time Spell Enemy sincronizado, Combo Lab em arquivo unico, Modo PVP/Farm com pausa das macros de farm, cave Bandit Sword."
+  "Rotas de task (TASK*.cfg) agora vem com as checagens do Battle Pass ja inseridas (viagem, hospital, Kamui e fim da task): Doragon, Akatsuki, Black Death, Dog Fear e as demais."
  ],
  "arquivos": [
   {
@@ -479,11 +476,13 @@
   },
   {
    "caminho": "cavebot_configs/TASKAkatsuki.cfg",
-   "hash": "c5f84b6dc0696db7e62012a848d74fe17ed9cc99d14e00099f18514f50654ab3",
+   "hash": "4855420dad0b7b24014f99263f9e2558b45c6a78bef0a016bdb69b1e433ae14b",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Akatsuki",
-   "anteriores": []
+   "anteriores": [
+    "c5f84b6dc0696db7e62012a848d74fe17ed9cc99d14e00099f18514f50654ab3"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKAnbu.cfg",
@@ -495,11 +494,13 @@
   },
   {
    "caminho": "cavebot_configs/TASKBandit.cfg",
-   "hash": "e10565e9e651dbf632522899d125b67a238533f3581b496f8b26cc00c1523507",
+   "hash": "f56f2687a80ceed86b8f0e4e0b2abd46a6c02319132234978da893d2e8545f13",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Bandit",
-   "anteriores": []
+   "anteriores": [
+    "e10565e9e651dbf632522899d125b67a238533f3581b496f8b26cc00c1523507"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKBanditSword.cfg",
@@ -511,69 +512,84 @@
   },
   {
    "caminho": "cavebot_configs/TASKBlackDeath.cfg",
-   "hash": "656c67d6ec613c935f99344369108545ae85a5213f0271d1d8f9b368db2eef57",
+   "hash": "cbd9b78b2fac6f4ce3b81cbf011f76f5c83af44ed5ad5bb1212b5157bca76684",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: BlackDeath",
    "anteriores": [
-    "045fb0f8239e779fbb03a6b8b69ffeeef73bb6a3a06ce632d7f8045f5f958b66"
+    "045fb0f8239e779fbb03a6b8b69ffeeef73bb6a3a06ce632d7f8045f5f958b66",
+    "656c67d6ec613c935f99344369108545ae85a5213f0271d1d8f9b368db2eef57"
    ]
   },
   {
    "caminho": "cavebot_configs/TASKDogFear.cfg",
-   "hash": "f3e141e1cf6dd121bc0c4628095b193ea44040cdfa58a8ac340c1b880f055895",
+   "hash": "c63c5bea28736c91361d9c995ef7703ec2c41522b15c9a2a230c34239f0f79ee",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: DogFear",
-   "anteriores": []
+   "anteriores": [
+    "f3e141e1cf6dd121bc0c4628095b193ea44040cdfa58a8ac340c1b880f055895"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKDoragon.cfg",
-   "hash": "b3f6ab8c6ed801342c5aa41fb99388ad85af854b9de89d8a97ad81ecbc498a4e",
+   "hash": "da0cbbf9afe00c2603214e4e6834853c884ae8d569b9ac02faabb4729cbc1425",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Doragon",
-   "anteriores": []
+   "anteriores": [
+    "b3f6ab8c6ed801342c5aa41fb99388ad85af854b9de89d8a97ad81ecbc498a4e"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKGamaguren.cfg",
-   "hash": "1f4e1063ae80a65acdfd383686b3269bda7a0c2ccf8512ee4ea03f021812f3ff",
+   "hash": "780c712f5827bba058a80f4da1dbf0a211cbda8cbb80f9e527aae57657b4c9f8",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Gamaguren",
-   "anteriores": []
+   "anteriores": [
+    "1f4e1063ae80a65acdfd383686b3269bda7a0c2ccf8512ee4ea03f021812f3ff"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKGedouSkeleton.cfg",
-   "hash": "0e339798e35ac322b3effdcfe81974b5cdf7e702d17d0ad8aa1bf284f4b2cf14",
+   "hash": "0c6e634de129c4eac7136201027ac41bc1b7aa08f6da602d5153caf9dd4dd5dd",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: GedouSkeleton",
-   "anteriores": []
+   "anteriores": [
+    "0e339798e35ac322b3effdcfe81974b5cdf7e702d17d0ad8aa1bf284f4b2cf14"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKHeishi.cfg",
-   "hash": "2ce124ee4a835b4a222e0b4827eb6dafe8f3f5f0d9ebaad9929443cdbd646528",
+   "hash": "89d79a7db5a87cc54f8929349969c5c5c6c3bd57ca1825979ed24789b85352a7",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Heishi",
-   "anteriores": []
+   "anteriores": [
+    "2ce124ee4a835b4a222e0b4827eb6dafe8f3f5f0d9ebaad9929443cdbd646528"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKIbuki.cfg",
-   "hash": "2d8eb71e613661c2ef547dba5a3afc4ebf04ef6dc862130b783f5f281a247b05",
+   "hash": "750f5840810db5832f306bf48e46305fd51e3b41b30bcfd4b84710fc3c952d44",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Ibuki",
-   "anteriores": []
+   "anteriores": [
+    "2d8eb71e613661c2ef547dba5a3afc4ebf04ef6dc862130b783f5f281a247b05"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKIranki.cfg",
-   "hash": "2d8eb71e613661c2ef547dba5a3afc4ebf04ef6dc862130b783f5f281a247b05",
+   "hash": "d4544443d1c7ba068d475912f942ef961fe05797d8f4b8b6711ca0e56e6809aa",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Iranki",
-   "anteriores": []
+   "anteriores": [
+    "2d8eb71e613661c2ef547dba5a3afc4ebf04ef6dc862130b783f5f281a247b05"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKJaakunaTako.cfg",
@@ -585,11 +601,13 @@
   },
   {
    "caminho": "cavebot_configs/TASKKamon.cfg",
-   "hash": "84df6b80c80ed5589e86c559a0e34ea9720e657cc04db38b39b268f638b0763e",
+   "hash": "6f663b4d9c587e6de9dc2207510b24d8c648bb60fcc199a0d807b211664f9548",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Kamon",
-   "anteriores": []
+   "anteriores": [
+    "84df6b80c80ed5589e86c559a0e34ea9720e657cc04db38b39b268f638b0763e"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKKeshin.cfg",
@@ -601,27 +619,33 @@
   },
   {
    "caminho": "cavebot_configs/TASKKimimaro.cfg",
-   "hash": "c7b7db68658702e8038310593c2fc029c0a7faae10fcdfc0336c3dafd62979d9",
+   "hash": "bb5a63068bb0e547f2bf4e7eff0ba1c5142feb8697eabaead2cc9f20f9cb77ad",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Kimimaro",
-   "anteriores": []
+   "anteriores": [
+    "c7b7db68658702e8038310593c2fc029c0a7faae10fcdfc0336c3dafd62979d9"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKMiratsu.cfg",
-   "hash": "56e2d5bc032c54c82516667849a70083ffec13ae7a5bf78da65e78d82d886831",
+   "hash": "b00f0ce40ecb20aaaaf91312e7969b3608d6de8623026688b5b663a4fe94d63e",
    "desde": "1.7.0",
    "tipo": "essencial",
    "descricao": "rota de task: Miratsu",
-   "anteriores": []
+   "anteriores": [
+    "56e2d5bc032c54c82516667849a70083ffec13ae7a5bf78da65e78d82d886831"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKMummy.cfg",
-   "hash": "5fe6045ed1fbfe07bfec0f8e3b4cd4f620a102530cf9c9cfbd120c9a14e070db",
+   "hash": "4a52b18064835aff35eea57ce3244ef6c279754ff8d21373868b68b3550c2b20",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Mummy",
-   "anteriores": []
+   "anteriores": [
+    "5fe6045ed1fbfe07bfec0f8e3b4cd4f620a102530cf9c9cfbd120c9a14e070db"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKNukenin.cfg",
@@ -633,51 +657,63 @@
   },
   {
    "caminho": "cavebot_configs/TASKScorpion.cfg",
-   "hash": "2a54f266f35d5a4c66bfca6c44bdcd425e5fb2f6c71aa642ce0b570c8233ef79",
+   "hash": "4e12e35e6574ad37db04eea799da000117b2fdc88a8c0ed204d60502826ccb70",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Scorpion",
-   "anteriores": []
+   "anteriores": [
+    "2a54f266f35d5a4c66bfca6c44bdcd425e5fb2f6c71aa642ce0b570c8233ef79"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKSenchou.cfg",
-   "hash": "c387867254ab820aac1a24428d68fd15ca3dc735143cb5865553f1766d1c5e5d",
+   "hash": "75094e9a26cd7a01e09ad66605a59abb1e316b0d016fb5906a60ae5e2dcf4fa4",
    "desde": "1.21.1",
    "tipo": "essencial",
    "descricao": "rota de task do Senchou (Battle Pass)",
-   "anteriores": []
+   "anteriores": [
+    "c387867254ab820aac1a24428d68fd15ca3dc735143cb5865553f1766d1c5e5d"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKShinobiSkys.cfg",
-   "hash": "624743a58899dc63039a4b7fa42358a1fbe639aedb9b611488e5f810228a0fb2",
+   "hash": "6b91c827ce04b4020ba618bdbe3976c75f75b9b02da0e706330fdea6310e184c",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: ShinobiSkys",
-   "anteriores": []
+   "anteriores": [
+    "624743a58899dc63039a4b7fa42358a1fbe639aedb9b611488e5f810228a0fb2"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKSkeleton.cfg",
-   "hash": "35a3132a61af9c3cec4b1f86e0a472245eb7c2c0036d84308aeb7d956e259c93",
+   "hash": "a60908eb6266c90e277626a5388459d62e96f4a115aff275d47f0de687163321",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Skeleton",
-   "anteriores": []
+   "anteriores": [
+    "35a3132a61af9c3cec4b1f86e0a472245eb7c2c0036d84308aeb7d956e259c93"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKSoundShinobi.cfg",
-   "hash": "3074b066ab92b745aa6b2c3fa86260e9817975553cf0f28cec12ac9b55b59877",
+   "hash": "890374b9f2f7895bafc66d1caf488d2d948b3be4dae6567b3cd376c16a8a027d",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: SoundShinobi",
-   "anteriores": []
+   "anteriores": [
+    "3074b066ab92b745aa6b2c3fa86260e9817975553cf0f28cec12ac9b55b59877"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKSpectro.cfg",
-   "hash": "b748624b5f308483fffe36c7610a946bfc25b1e99fd41a14adc75c6e6eec8e95",
+   "hash": "2180b4a4cb6e5f0d322828f4e4e88cbb2184d6db02d204697bdb4fc55ad91b24",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Spectro",
-   "anteriores": []
+   "anteriores": [
+    "b748624b5f308483fffe36c7610a946bfc25b1e99fd41a14adc75c6e6eec8e95"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKSupremeSand.cfg",
@@ -689,61 +725,74 @@
   },
   {
    "caminho": "cavebot_configs/TASKTsuyoiKyojin.cfg",
-   "hash": "f6d8ca9a878fd117ba5e179a5ef3c84e074c4ffbcfc30e0700ae87507e5a1466",
+   "hash": "92727d29ceed7c8d8f5dbe0f435541df857e91e70558e8a6c3ec9531c53814c1",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: TsuyoiKyojin",
    "anteriores": [
-    "c7bc2febbbdae0565edaf0d5f95f60fac05807ca5f56bc4522eda394754e2f7d"
+    "c7bc2febbbdae0565edaf0d5f95f60fac05807ca5f56bc4522eda394754e2f7d",
+    "f6d8ca9a878fd117ba5e179a5ef3c84e074c4ffbcfc30e0700ae87507e5a1466"
    ]
   },
   {
    "caminho": "cavebot_configs/TASKUltimateSkeleton.cfg",
-   "hash": "ea44dd20cd5b95f355be68f9c257943f494a1934074567839044c06778255e1b",
+   "hash": "8087567439fb852476a2aa486287b5e8b514dc5eaccc18f1a8ad646013603e77",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: UltimateSkeleton",
-   "anteriores": []
+   "anteriores": [
+    "ea44dd20cd5b95f355be68f9c257943f494a1934074567839044c06778255e1b"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKVampire.cfg",
-   "hash": "906f18af70b396d992d430f4554de36ac9f4cdf2347ab5febc46c77578399d0d",
+   "hash": "858063255db01901cd93546715faf8fb31d73f7115c464f0e3fe3e1946e7fafc",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Vampire",
-   "anteriores": []
+   "anteriores": [
+    "906f18af70b396d992d430f4554de36ac9f4cdf2347ab5febc46c77578399d0d"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKVenomSnake.cfg",
-   "hash": "7d1c6485292b83179665281a958c4a13f461fad320b839cdf9a643c0d9151d24",
+   "hash": "6480db017566d52221371eda6d9ffb7516c2b70f5b56fcf0d9dc4052977589e8",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: VenomSnake",
-   "anteriores": []
+   "anteriores": [
+    "7d1c6485292b83179665281a958c4a13f461fad320b839cdf9a643c0d9151d24"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKVermon.cfg",
-   "hash": "aacd7ee14b3f62a8ecf2d63a446b13901b1c06700f2d567693b0ce97b65ba48d",
+   "hash": "c429b8fbd7f7c6b3b29a4c98f2e89070ac37e9c4bfb3160c01e3bda4c7d9c93b",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Vermon",
-   "anteriores": []
+   "anteriores": [
+    "aacd7ee14b3f62a8ecf2d63a446b13901b1c06700f2d567693b0ce97b65ba48d"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKWamu.cfg",
-   "hash": "e5527ef18e0f4ea16a5eb4e38cd0160297fb170460db82dd7059e68da67659bc",
+   "hash": "9a877504b791196bb12cb6d82dca6dda5b78805e792b15d8dff08e1b9e66b49f",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Wamu",
-   "anteriores": []
+   "anteriores": [
+    "e5527ef18e0f4ea16a5eb4e38cd0160297fb170460db82dd7059e68da67659bc"
+   ]
   },
   {
    "caminho": "cavebot_configs/TASKWerekan.cfg",
-   "hash": "3dcf77be938be1d28fae424767690d3b03fc55be01acc148853e59f7285d7419",
+   "hash": "e1467450de1d7f7fe659a1b3862f7fdd0a19bc0799d8f04b1453f64ac7b76320",
    "desde": "1.3.0",
    "tipo": "essencial",
    "descricao": "rota de task: Werekan",
-   "anteriores": []
+   "anteriores": [
+    "3dcf77be938be1d28fae424767690d3b03fc55be01acc148853e59f7285d7419"
+   ]
   },
   {
    "caminho": "extras.otui",
