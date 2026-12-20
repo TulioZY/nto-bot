@@ -516,7 +516,7 @@ try {
     if ($script:Estado.naoPerguntar) { exit 0 }
     if ($script:Estado.lembrarApos -and [datetime]$script:Estado.lembrarApos -gt (Get-Date)) { exit 0 }
   }
-  if (-not [IO.File]::Exists((Join-Path $PastaBot '_Loader-Estrutura.lua'))) { throw "esta nao parece uma pasta do bot: $PastaBot" }
+  if (-not ([IO.File]::Exists((Join-Path $PastaBot 'loader.lua')) -or [IO.File]::Exists((Join-Path $PastaBot '_Loader-Estrutura.lua')))) { throw "esta nao parece uma pasta do bot: $PastaBot" }
   if (-not $Origem) { throw 'origem das atualizacoes nao configurada (atualizador\config.json)' }
 
   $manifesto = [Text.Encoding]::UTF8.GetString((Get-Remoto 'manifest.json')).TrimStart([char]0xFEFF) | ConvertFrom-Json
