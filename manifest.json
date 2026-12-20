@@ -1,8 +1,10 @@
 {
- "versao": "1.26.2",
+ "versao": "2.0.0",
  "notas": [
-  "Visual das abas: somem os textos ~~ X ~~ e as linhas pretas entre macros; no lugar fica um espaco leve entre grupos (inclusive no painel Extra Macros).",
-  "PAINEL DE SENSE fica colado no Auto Sense Target."
+  "Versao 2.0: nova organizacao de pastas (loader.lua + files), storage por personagem e motores novos de combo, fugas, Manual Keys e buffs.",
+  "Visual das abas sem rotulos e linhas pretas, com espacos entre grupos de macros.",
+  "Painel Extra Macros ajusta a altura ao conteudo e pode ser redimensionado pela borda de baixo (altura lembrada).",
+  "Stack Shift com mini painel, Time Spell Enemy sincronizado, Combo Lab em arquivo unico, Modo PVP/Farm com pausa das macros de farm, cave Bandit Sword."
  ],
  "arquivos": [
   {
@@ -900,12 +902,13 @@
   },
   {
    "caminho": "files/main/design.lua",
-   "hash": "4b0fd201e57bbaef00f50bc2f869778632cb22375a932e719a6a91379939050c",
+   "hash": "38d3fef46d160a1c272fae3664cc2ce9e7e66f8895da4ca2c8c12c40ee170ec1",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "46ef9498ca985bdd42e5ad110847c75802cbc4d832b511fce9856ff90e0f5b0a"
+    "46ef9498ca985bdd42e5ad110847c75802cbc4d832b511fce9856ff90e0f5b0a",
+    "4b0fd201e57bbaef00f50bc2f869778632cb22375a932e719a6a91379939050c"
    ]
   },
   {

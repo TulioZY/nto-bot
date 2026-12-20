@@ -566,10 +566,14 @@ local function addShadow(label, text)
     found = found + 1
 end
 
+-- rotulos que ficam (o nome da macro nao aparece em outro lugar): Nuibari e so uma hotkey "."
+local KEEP_LABELS = { ["~~ nuibari ~~"] = true }
+
 local function isSeparatorText(widget)
     local ok, text = pcall(function() return widget:getText() end)
     if not (ok and type(text) == "string") then return false end
     local clean = trim(text):lower()
+    if KEEP_LABELS[clean] then return false end
     return clean:match("^~~.*~~$") ~= nil or clean == "utility:"
 end
 
@@ -631,7 +635,7 @@ local function shade(widget, depth)
         if clean:match("^~~.*~~$") or clean == "utility:" then
             visited = visited + 1
             local okClass, class = pcall(function() return widget:getClassName() end)
-            if not (HIDE_SEPARATORS and okClass and class == "UILabel") then   -- rotulos viram espaco; botoes e chaves com texto parecido continuam
+            if not (HIDE_SEPARATORS and okClass and class == "UILabel" and not KEEP_LABELS[clean]) then   -- rotulos viram espaco; botoes e chaves com texto parecido continuam
                 addShadow(widget, text)
             end
         end
@@ -658,6 +662,80 @@ local function spacePass(widget, depth)
     for _, child in ipairs(widget:getChildren() or {}) do list[#list + 1] = child end
     arrangeSpacers(list)
     for _, child in ipairs(list) do spacePass(child, depth + 1) end
+end
+
+-- Painel EXTRA MACROS: ajusta a altura da janela ao conteudo (sem sobra embaixo). Mede a sobra fixa
+-- (titulo + botao Fechar) na primeira vez que a janela abre, com o tamanho original.
+local EXTRAS_MIN, EXTRAS_MAX = 120, 800
+local autoHeight = nil
+local extrasOverhead = nil
+local function fitExtras()
+    local window = extrasWindow
+    local left = window and window.content and window.content.left
+    if not left then return end
+    local ok, leftHeight, windowHeight, contentHeight = pcall(function()
+        return left:getHeight(), window:getHeight(), window.content:getHeight()
+    end)
+    if not ok or type(leftHeight) ~= "number" or leftHeight < 20 then return end
+    if not extrasOverhead then
+        extrasOverhead = windowHeight - contentHeight + 5
+        if extrasOverhead < 60 or extrasOverhead > 160 then extrasOverhead = 100 end
+    end
+    if type(storage.extrasHeight) == "number" then return end   -- altura escolhida pelo usuario (arraste a borda de baixo)
+    autoHeight = math.max(EXTRAS_MIN, math.min(385, leftHeight + extrasOverhead + 30))
+    pcall(function() window:setHeight(autoHeight) end)
+end
+
+-- Altura ajustavel como no painel de Time Spell: ResizeBorder nativo na borda de baixo + barrinha branca como dica.
+-- A altura escolhida fica em storage.extrasHeight; sem escolha, a janela se ajusta ao conteudo ao abrir.
+local function addExtrasGrip(window)
+    setupUI([[
+UIWidget
+  id: designGrip
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-bottom: 2
+  size: 60 3
+  background-color: #FFFFFF88
+  phantom: true
+]], window)
+    setupUI([[
+ResizeBorder
+  id: designResizeBorder
+  anchors.bottom: parent.bottom
+  anchors.left: parent.left
+  anchors.right: parent.right
+  height: 8
+  minimum: 120
+  maximum: 800
+]], window)
+    -- sem ancora de centro (como o painel de Time Spell): a borda de baixo muda a altura sem a janela se mexer
+    local height = math.max(EXTRAS_MIN, math.min(EXTRAS_MAX, tonumber(storage.extrasHeight) or 385))
+    window:breakAnchors()
+    window:setHeight(height)
+    local ok, rootWidth, rootHeight = pcall(function()
+        local root = g_ui.getRootWidget()
+        return root:getWidth(), root:getHeight()
+    end)
+    if ok and type(rootWidth) == "number" and type(rootHeight) == "number" then
+        window:setPosition({ x = math.max(0, math.floor((rootWidth - 300) / 2)), y = math.max(0, math.floor((rootHeight - height) / 2)) })
+    else
+        window:setPosition({ x = 200, y = 100 })
+    end
+end
+
+if HIDE_SEPARATORS and extrasWindow then
+    pcall(addExtrasGrip, extrasWindow)
+    local previous = extrasWindow.onVisibilityChange
+    extrasWindow.onVisibilityChange = function(self, visible)
+        if previous then previous(self, visible) end
+        if visible then
+            schedule(120, fitExtras)
+        else   -- fechou: se a altura nao e a automatica, o usuario escolheu uma
+            local height = self:getHeight()
+            if autoHeight and height ~= autoHeight and type(height) == "number" then storage.extrasHeight = height end
+        end
+    end
 end
 
 function DesignRelayout()
