@@ -539,6 +539,8 @@ end)
 local SHADOW = "#000000A0"   -- sombra principal (dois ultimos digitos = opacidade)
 local SOFT = "#00000050"     -- cada copia do desfoque
 local BLUR = { {1, 0}, {0, 1}, {1, 1}, {-1, 1}, {1, -1} }   -- posicoes em px; {} desliga o desfoque
+local HIDE_SEPARATORS = true   -- teste: some com os textos "~~ X ~~" e com as linhas pretas entre macros (false = volta como era)
+local SPACE = 6                -- espaco (px) entre grupos de macros no lugar deles
 local found, visited = 0, 0
 
 -- copia do texto sobre o separador, deslocada dx/dy px (margem de 2 px move o centro em 1)
@@ -564,17 +566,74 @@ local function addShadow(label, text)
     found = found + 1
 end
 
+local function isSeparatorText(widget)
+    local ok, text = pcall(function() return widget:getText() end)
+    if not (ok and type(text) == "string") then return false end
+    local clean = trim(text):lower()
+    return clean:match("^~~.*~~$") ~= nil or clean == "utility:"
+end
+
+local function isSpacer(widget)
+    if widget.designSpacer then return true end   -- ja convertido (a passada roda mais de uma vez)
+    local okStyle, style = pcall(function() return widget:getStyleName() end)
+    if okStyle and type(style) == "string" and style:find("Separator", 1, true) then return true end   -- BotSeparator (UI.Separator/addSeparator) e HorizontalSeparator
+    local okClass, class = pcall(function() return widget:getClassName() end)
+    return okClass and class == "UILabel" and isSeparatorText(widget)
+end
+
+local function toSpacer(widget)
+    widget.designSpacer = true
+    -- cada ajuste separado: se um falhar neste widget, os outros ainda valem
+    pcall(function() widget:setText("") end)
+    pcall(function() widget:setImageSource("") end)
+    pcall(function() widget:setBackgroundColor("#00000000") end)
+    pcall(function() widget:setBorderWidth(0) end)
+    pcall(function() widget:setOpacity(0) end)   -- a linha some mas o espaco continua
+    pcall(function() widget:setHeight(SPACE) end)
+end
+
+-- Troca rotulos "~~ X ~~" e linhas pretas por um pequeno espaco entre grupos de macros.
+-- No inicio da lista e logo depois de outro espaco o separador some (sem espaco duplo);
+-- macros seguidas, sem separador entre elas, continuam coladas.
+local function arrangeSpacers(children)
+    local previousIsSpacer = true   -- o inicio da lista conta como espaco
+    for _, child in ipairs(children) do
+        -- visibilidade do proprio widget: isVisible() pode devolver falso so porque a janela/aba esta fechada
+        local okVisible, visible = pcall(function() return child:isExplicitlyVisible() end)
+        if not okVisible then
+            okVisible, visible = true, not child.designHidden
+        end
+        if visible then
+            if isSpacer(child) then
+                if previousIsSpacer then
+                    child.designHidden = true
+                    child:hide()
+                else
+                    toSpacer(child)
+                end
+                previousIsSpacer = true
+            else
+                previousIsSpacer = false
+            end
+        end
+    end
+end
+
 local function shade(widget, depth)
     if not widget or depth > 8 or tostring(widget:getId()):match("^design") then return end
     local children = widget:getChildren() or {}
     local list = {}
     for _, child in ipairs(children) do list[#list + 1] = child end   -- antes de criar a copia
+    if HIDE_SEPARATORS then arrangeSpacers(list) end
     local ok, text = pcall(function() return widget:getText() end)
     if ok and type(text) == "string" then
         local clean = trim(text):lower()
         if clean:match("^~~.*~~$") or clean == "utility:" then
             visited = visited + 1
-            addShadow(widget, text)
+            local okClass, class = pcall(function() return widget:getClassName() end)
+            if not (HIDE_SEPARATORS and okClass and class == "UILabel") then   -- rotulos viram espaco; botoes e chaves com texto parecido continuam
+                addShadow(widget, text)
+            end
         end
     end
     for _, child in ipairs(list) do shade(child, depth + 1) end
@@ -586,9 +645,27 @@ for _, tab in pairs(contents.botTabs and contents.botTabs.tabs or {}) do
     shade(tab.tabPanel, 0)                       -- demais abas
 end
 -- janela Extra Macros (criada no Macros.lua): mesmo tratamento das abas
-local extras = extrasWindow
+-- so o conteudo (content): o titulo e a linha de baixo da janela ficam como estao
+local extras = extrasWindow and extrasWindow.content
 if extras then shade(extras, 0) end
 if visited == 0 then warn("[Design] nenhum texto separador encontrado para sombrear.") end
+
+-- Segunda passada so dos espacos: macros de farm e outras carregam DEPOIS do design e trazem as proprias linhas.
+-- O loader chama no fim da carga e de novo logo depois.
+local function spacePass(widget, depth)
+    if not widget or depth > 8 or tostring(widget:getId()):match("^design") then return end
+    local list = {}
+    for _, child in ipairs(widget:getChildren() or {}) do list[#list + 1] = child end
+    arrangeSpacers(list)
+    for _, child in ipairs(list) do spacePass(child, depth + 1) end
+end
+
+function DesignRelayout()
+    if not HIDE_SEPARATORS then return end
+    spacePass(contents.botPanel, 0)
+    for _, tab in pairs(contents.botTabs and contents.botTabs.tabs or {}) do spacePass(tab.tabPanel, 0) end
+    if extrasWindow and extrasWindow.content then spacePass(extrasWindow.content, 0) end
+end
 
 -- fonte e cores do bot em todos os textos das abas. Rotulos e botoes em corText; chaves em
 -- corText (ligada) ou branco (desligada); valores, listas e o On/Off de perfil ficam como estao.

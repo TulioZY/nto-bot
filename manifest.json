@@ -1,7 +1,8 @@
 {
- "versao": "1.26.1",
+ "versao": "1.26.2",
  "notas": [
-  "Correcao do loader: os arquivos pessoais (extras) nao mudam mais a aba padrao quando o personagem nao tem nenhum."
+  "Visual das abas: somem os textos ~~ X ~~ e as linhas pretas entre macros; no lugar fica um espaco leve entre grupos (inclusive no painel Extra Macros).",
+  "PAINEL DE SENSE fica colado no Auto Sense Target."
  ],
  "arquivos": [
   {
@@ -899,11 +900,13 @@
   },
   {
    "caminho": "files/main/design.lua",
-   "hash": "46ef9498ca985bdd42e5ad110847c75802cbc4d832b511fce9856ff90e0f5b0a",
+   "hash": "4b0fd201e57bbaef00f50bc2f869778632cb22375a932e719a6a91379939050c",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "46ef9498ca985bdd42e5ad110847c75802cbc4d832b511fce9856ff90e0f5b0a"
+   ]
   },
   {
    "caminho": "files/main/estrutura.lua",
@@ -1683,11 +1686,13 @@
   },
   {
    "caminho": "files/misc/sense.lua",
-   "hash": "d2436588d6241d08709a3dc8195b347c79c874fc00efc74a06855cbb301d6555",
+   "hash": "b802951f20f3911a67cb3a5fb6f64641aa037341959dc091d53764338eb201a4",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "d2436588d6241d08709a3dc8195b347c79c874fc00efc74a06855cbb301d6555"
+   ]
   },
   {
    "caminho": "files/misc/stack_shift.lua",
@@ -1827,12 +1832,13 @@
   },
   {
    "caminho": "loader.lua",
-   "hash": "ac63c20e4582225705d52a42d940e1583c4ae0e9bd248228830b28c88949dddd",
+   "hash": "6724ebb9009a05d4b1af7f47912112573ba1caaa6eb47df3895637a51242b348",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "loader unico: carrega todos os arquivos na ordem certa",
    "anteriores": [
-    "3f8fe1c82b4144455bb824a8a70f21da41f7405a2f1473c1c89397db6e1439af"
+    "3f8fe1c82b4144455bb824a8a70f21da41f7405a2f1473c1c89397db6e1439af",
+    "ac63c20e4582225705d52a42d940e1583c4ae0e9bd248228830b28c88949dddd"
    ]
   },
   {

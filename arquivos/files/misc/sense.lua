@@ -303,9 +303,7 @@ Panel
     end)
 
     addIcon("xsense", {item = 3343, text = "Sense"}, xsense)
-
-    addSeparator()
-end)()
+end)()   -- sem separador aqui: PAINEL DE SENSE fica colado no Auto Sense Target
 
 -- ======================== SensePainel.lua ========================
 ;(function()

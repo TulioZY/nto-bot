@@ -137,3 +137,10 @@ local function mortesLast()
 end
 pcall(mortesLast)
 schedule(3000, function() pcall(mortesLast) end)
+
+-- espacos entre grupos de macros no lugar das linhas pretas (os arquivos de farm carregam depois do design)
+local function relayout()
+    if DesignRelayout then pcall(DesignRelayout) end
+end
+relayout()
+schedule(3000, relayout)
