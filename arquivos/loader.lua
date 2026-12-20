@@ -75,7 +75,8 @@ end
 -- arquivos pessoais de cada personagem (files/misc/extras/<nome>.lua): so carregam se existirem.
 -- Cada grupo fica na mesma posicao em que o arquivo carregava antes da reorganizacao (ordem alfabetica da raiz).
 local function extras(names)
-    group("misc/extras", existing("misc/extras", names), nil, "Main")
+    local present = existing("misc/extras", names)
+    if #present > 0 then group("misc/extras", present) end   -- a aba padrao fica como o ultimo arquivo deixou, como antes
 end
 
 -- a ordem abaixo e a mesma que o bot tinha antes da reorganizacao (ordem alfabetica dos arquivos da raiz)

@@ -1,17 +1,7 @@
 {
- "versao": "1.26.0",
+ "versao": "1.26.1",
  "notas": [
-  "Nova organizacao de pastas: um loader.lua na raiz e o resto em files\\ (main, misc, cavebot, targetbot). O atualizador remove os arquivos antigos da raiz.",
-  "Storage por personagem (storage\\<personagem>.json): cada personagem guarda a propria configuracao; o primeiro login migra o que ja existia.",
-  "Aba User: IMPORTAR CONFIG copia combo, fugas, keys, time spell e posicao dos icones de outro personagem.",
-  "Combo, fugas, Manual Keys e buffs reescritos (motores novos), sem os botoes NOVO/ANTIGO; Manual Key tem prioridade sobre os outros jutsus.",
-  "Combo Lab: distancia padrao 7 sqm, laranja detectada sozinha, tudo num unico arquivo storage\\combo_lab.json.",
-  "Modo PVP/Farm: as macros de farm pausam de verdade e voltam sozinhas; MODO FARM volta corretamente.",
-  "Stack Shift com mini painel (lista de jutsus, recarga de cada um) e padrao Kosoku ido; Kekkei Genkai padrao nos buffs.",
-  "Time Spell Enemy: sincroniza sozinho com fugas e time spell; botao para trocar jutsus novos entre os bots.",
-  "Menos arquivos soltos em storage; saltos em storage\\jumps.json; REGISTRO DE MORTE sempre por ultimo na aba Macros.",
-  "Sense (Auto Sense Target), Fila Diaria, Looting em fila e CaveBot sem os botoes de Tibia.",
-  "Nova cave: Bandit Sword (task e farm)."
+  "Correcao do loader: os arquivos pessoais (extras) nao mudam mais a aba padrao quando o personagem nao tem nenhum."
  ],
  "arquivos": [
   {
@@ -1837,11 +1827,13 @@
   },
   {
    "caminho": "loader.lua",
-   "hash": "3f8fe1c82b4144455bb824a8a70f21da41f7405a2f1473c1c89397db6e1439af",
+   "hash": "ac63c20e4582225705d52a42d940e1583c4ae0e9bd248228830b28c88949dddd",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "loader unico: carrega todos os arquivos na ordem certa",
-   "anteriores": []
+   "anteriores": [
+    "3f8fe1c82b4144455bb824a8a70f21da41f7405a2f1473c1c89397db6e1439af"
+   ]
   },
   {
    "caminho": "picker/gray.png",
