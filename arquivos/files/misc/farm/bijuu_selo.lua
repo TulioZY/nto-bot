@@ -496,7 +496,7 @@ function B.showPanel(on)
     if on then paint() window:show() window:raise() else window:hide() end
 end
 
-local openButton = UI.Button("Auto Selar Bijuu", function()
+local openButton = UI.Button("AUTO SELAR BIJUU", function()
     if window:isVisible() then window:hide() return end
     paint()
     window:show()

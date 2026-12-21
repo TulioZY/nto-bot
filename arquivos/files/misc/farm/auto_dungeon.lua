@@ -552,7 +552,7 @@ window.startButton.onClick = function() AutoDungeon.start_button() update() end
 window.stopButton.onClick = function() AutoDungeon.stop() update() end
 window.closeButton.onClick = function() window:hide() end
 
-UI.Button("Auto Dungeons", function()
+UI.Button("AUTO DUNGEONS", function()
     update()
     window:show()
     window:raise()

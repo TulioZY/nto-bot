@@ -459,7 +459,7 @@ end
 child("closeButton").onClick = close
 child("closeX").onClick = close
 
-UI.Button("STACK SHIFT (lista)", function()
+local stackListButton = UI.Button("STACK SHIFT (LISTA)", function()
     build()
     F.save:setText("Adicionar jutsu")
     F.spell:setText("")
@@ -469,6 +469,7 @@ UI.Button("STACK SHIFT (lista)", function()
     window:raise()
     window:focus()
 end)
+if ConfigsParts then ConfigsParts.add("jutsus", 40, stackListButton) end   -- painel CONFIGS > Jutsus
 
 ensureData()
 

@@ -59,14 +59,16 @@ addScrollBar("macroDelay", "", 10, 1000, 200);
 ----------------------------- INGAME SCRIPTS ------------------
 
 -- allows to test/edit bot lua scripts ingame, you can have multiple scripts like this, just change storage.ingame_lua
-UI.Button("Hotkeys", function(newText)
+local hotkeysButton = UI.Button("HOTKEYS", function(newText)
     UI.MultilineEditorWindow(storage.ingame_hotkeys or "", {title="Hotkeys editor", description="Adicione suas scripts aqui!"}, function(text)
         storage.ingame_hotkeys = text
         reload()
     end)
 end)
+if ConfigsParts then ConfigsParts.add("jutsus", 41, hotkeysButton) end   -- painel CONFIGS > Jutsus
 -- lugar do botao Design do Bot (criado no zz_Design.lua)
 designSlot = setupUI("Panel\n  height: 28\n")
+if ConfigsParts then ConfigsParts.add("visual", 10, designSlot) end   -- painel CONFIGS > Visual (o botao DESIGN DO BOT fica dentro)
 
 
 

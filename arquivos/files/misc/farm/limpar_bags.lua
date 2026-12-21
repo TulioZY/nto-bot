@@ -29,8 +29,8 @@ rebuildKeep()
 UI.Separator(host)
 local title = UI.Label("~~ Limpar bags de dungeon ~~", host)
 title:setColor(accent)
-UI.Label("ID da bag de destino:", host)
-UI.TextEdit(tostring(cfg.destino or ""), function(widget, text)
+local destinoLabel = UI.Label("ID da bag de destino:", host)
+local destinoEdit = UI.TextEdit(tostring(cfg.destino or ""), function(widget, text)
     cfg.destino = text
 end, host)
 
@@ -49,9 +49,25 @@ BotSwitch
   $!on:
     color: #FFFFFF
 ]], host)
-local editButton = UI.Button("Itens guardados", nil, host)
+local editButton = UI.Button("ITENS GUARDADOS", nil, host)
+if ConfigsParts then   -- painel CONFIGS > Itens (a chave LIMPAR BAGS continua no Extra Macros)
+    ConfigsParts.add("itens", 40, destinoLabel)
+    ConfigsParts.add("itens", 41, destinoEdit)
+    ConfigsParts.add("itens", 42, editButton)
+end
 local status = UI.Label("Parado", host)
 status:setColor("#FFFFFF")
+
+-- garante a chave LIMPAR BAGS visivel no Extra Macros (o painel CONFIGS leva so o campo da bag e os itens guardados)
+local function keepSwitchVisible()
+    pcall(function()
+        if host and button:getParent() ~= host then button:setParent(host) end
+        button:setVisible(true)
+        if button:getHeight() < 20 then button:setHeight(20) end
+    end)
+end
+schedule(1500, keepSwitchVisible)
+schedule(5000, keepSwitchVisible)
 
 local running, waitTill, openTries = false, 0, 0
 local emptySince, openedAt = nil, 0   -- bag so e dada como vazia depois de ficar vazia por um tempo (evita ler a janela antes de carregar)

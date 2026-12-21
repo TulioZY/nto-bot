@@ -388,6 +388,7 @@ timeEnemy.buttons.title.onClick = function(widget)
     timeEnemy.widget:setVisible(enemy_data.enabled);
     timeEnemy.save();
 end
+if ConfigsParts then ConfigsParts.add("jutsus", 15, timeEnemy.buttons) end   -- a chave sai da aba Main e vai para CONFIGS > Jutsus
 
 timeEnemy.clear = function()
     timeEnemy.interface.spellName:setTooltip("Mensagem laranja que sobe ao usar a spell.");

@@ -20,6 +20,11 @@ Panel
 
 ui:setId(scriptsPanelName)
 
+-- o rotulo POTIONS acompanha a cor do bot (mesmo se o design trocar a cor depois)
+macro(200, function()
+    pcall(function() ui.editScript:setColor(corText) end)
+end)
+
 if not storage[scriptsPanelName] then
     storage[scriptsPanelName] = {}
 end

@@ -517,6 +517,7 @@ Panel
     font: verdana-11px-rounded
 ]])
 
+if ConfigsParts then ConfigsParts.add("loco", 40, saveJumpButton) end   -- a chave SAVE JUMP sai da aba Main e vai para CONFIGS > Locomocao
 storage.ativarSalto = storage.ativarSalto == true
 saveJumpButton.title:setOn(storage.ativarSalto)
 Jump.saveMark.setOn(storage.ativarSalto)

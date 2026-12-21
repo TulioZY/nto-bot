@@ -7,7 +7,8 @@ local BACK_SLOT = 3
 
 if storage.utilBag == nil then storage.utilBag = true end
 
-UI.Separator(host)
+-- no painel CONFIGS (aba Itens) a chave aparece sem titulo proprio
+local separator = UI.Separator(host)
 local title = UI.Label("~~ Utilidades ~~", host)
 title:setColor(accent)
 
@@ -26,6 +27,12 @@ BotSwitch
   $!on:
     color: #FFFFFF
 ]], host)
+
+if ConfigsParts then
+    pcall(function() separator:destroy() end)
+    pcall(function() title:destroy() end)
+    ConfigsParts.add("itens", 30, button)
+end
 
 local tries, nextTry = 0, now + 2000   -- espera o inventario e as janelas do login
 

@@ -11,6 +11,17 @@ local function unit(path)
     if not ok then pcall(error, "Erro ao carregar " .. path .. ": " .. tostring(err)) end
 end
 
+-- partes que o painel CONFIGS (misc/configs.lua) reune: ConfigsParts.add(aba, ordem, widget)
+ConfigsParts = { items = {} }
+function ConfigsParts.add(tab, order, widget)
+    table.insert(ConfigsParts.items, { tab = tab, order = order, widget = widget, seq = #ConfigsParts.items })
+end
+
+-- botao de atalho dentro do painel CONFIGS: abre um painel que ja existe (fn = a funcao que abre)
+function ConfigsParts.launcher(tab, order, text, fn, tip)
+    table.insert(ConfigsParts.items, { tab = tab, order = order, launcher = true, text = text, fn = fn, tip = tip, seq = #ConfigsParts.items })
+end
+
 -- grupos: os arquivos de um grupo compartilham a aba padrao
 local function group(dir, names, tabAtStart, tabAtEnd)
     panel = mainTab
@@ -40,7 +51,7 @@ local function farmA()
     end
     group("misc/farm", { "combo_lab_boot" })   -- o Combo Lab continua ativo mesmo com o PVP esperando para reiniciar
     farmLoad(function() group("misc/farm", {
-        "loot", "auto_cavebot", "auto_hagoromo", "auto_sagas", "auto_dungeon", "battlepass_blocos",
+        "automacoes", "loot", "loot_categorias", "auto_cavebot", "auto_hagoromo", "auto_sagas", "auto_dungeon", "battlepass_blocos",
         "battlepass_task", "cave_hagoromo", "cave_zoltan", "fila_diaria", "multi_cliente", "multi_controle", "mortes",
     }, nil, "Macros") end)
 end
@@ -125,6 +136,7 @@ unit("main/design")
 paineis()
 farmB()
 unit("misc/reset_sense")
+unit("misc/configs")   -- painel CONFIGS: Locomocao e Itens
 
 -- O REGISTRO DE MORTE fica sempre por ultimo na aba Macros, mesmo que outros arquivos adicionem macros depois dele.
 -- Roda ao fim da carga e de novo logo depois, para pegar o que for criado com atraso.

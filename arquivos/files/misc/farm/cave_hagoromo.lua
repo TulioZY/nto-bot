@@ -1105,7 +1105,7 @@ UIWindow
 
     -- aba Macros, logo abaixo do "Battle Pass Tasks" (o nome deste arquivo carrega em seguida ao dele)
     setDefaultTab("Macros")
-    UI.Button("Auto Hagoromo", function()
+    UI.Button("AUTO HAGOROMO", function()
         storage.hagoromoAberto = true
         update()
         window:show()

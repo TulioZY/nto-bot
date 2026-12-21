@@ -743,7 +743,7 @@ end
 
 -- aba Macros, junto das outras tasks automaticas (o nome deste arquivo carrega logo depois do Auto Hagoromo e antes do tema)
 setDefaultTab("Macros")
-UI.Button("Auto Task Zoltan", function()
+UI.Button("AUTO TASK ZOLTAN", function()
     if window:isVisible() then window:hide() return end
     paint()
     window:show()

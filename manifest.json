@@ -1,8 +1,10 @@
 {
- "versao": "2.0.3",
+ "versao": "2.1.0",
  "notas": [
-  "Combo Lab: relatorio dos jutsus que ficaram fora do combo, Teste automatico mais completo e caixa Obrig. (jutsu obrigatorio)",
-  "Pastas Images e files/misc/extras agora existem em todos os bots (arquivo vazio dentro)"
+  "Painel CONFIGS (abas Movimento, Itens, Jutsus e Visual) com botao fixo na aba Main; botoes IMPORTAR CONFIG e DESIGN DO BOT fixos na borda de baixo das abas User e Macros",
+  "Categorias de loot (Task, Guild, Elementos, Gold, Diversos) com bag por categoria; na task do Battle Pass o bot pega so o item pedido; paineis antigos de loot do TargetBot escondidos",
+  "Painel AUTO HUB reune Auto Hagoromo, Dungeons, Battle Pass, Zoltan e Selar Bijuu",
+  "Botoes que abrem paineis em letras maiusculas; Auto Escadas com captura de tecla; correcoes visuais (EXTRA MACROS, rotulo POTIONS)"
  ],
  "arquivos": [
   {
@@ -960,13 +962,14 @@
   },
   {
    "caminho": "files/main/design.lua",
-   "hash": "38d3fef46d160a1c272fae3664cc2ce9e7e66f8895da4ca2c8c12c40ee170ec1",
+   "hash": "44fc2b9107c48b57bf62ab744f38ec8e079312feb994a56591d13cdf177dd736",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "46ef9498ca985bdd42e5ad110847c75802cbc4d832b511fce9856ff90e0f5b0a",
-    "4b0fd201e57bbaef00f50bc2f869778632cb22375a932e719a6a91379939050c"
+    "4b0fd201e57bbaef00f50bc2f869778632cb22375a932e719a6a91379939050c",
+    "38d3fef46d160a1c272fae3664cc2ce9e7e66f8895da4ca2c8c12c40ee170ec1"
    ]
   },
   {
@@ -1027,11 +1030,13 @@
   },
   {
    "caminho": "files/main/playerlist.lua",
-   "hash": "07ee5d73ae3794caca42140bfb238dc101a422dec0abab0e686d8c13bfdbb2a1",
+   "hash": "6cd4e1b9769cf5a15f8ad5a7e509429a65c82331dd747e589b2e779c282f41bf",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "07ee5d73ae3794caca42140bfb238dc101a422dec0abab0e686d8c13bfdbb2a1"
+   ]
   },
   {
    "caminho": "files/main/playerlist.otui",
@@ -1083,27 +1088,33 @@
   },
   {
    "caminho": "files/misc/auto_escadas.lua",
-   "hash": "9518e907fdd8b44882e62d85884272fe4a56c42a6bdb66506de1bddd17971f2e",
+   "hash": "c420bb825c06da20df54635da889d23211062efaa0ecf715fb1ac7a83406e492",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "9518e907fdd8b44882e62d85884272fe4a56c42a6bdb66506de1bddd17971f2e"
+   ]
   },
   {
    "caminho": "files/misc/auto_jump.lua",
-   "hash": "070d1c452f11ed8a74ca613d00d5ad6f7d6c0c60b4cc33144ff834130fea8248",
+   "hash": "ef09182cdf85b85d5ad3d91ca8168e6135cdf13c07e10e529bd41974433f6b25",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "070d1c452f11ed8a74ca613d00d5ad6f7d6c0c60b4cc33144ff834130fea8248"
+   ]
   },
   {
    "caminho": "files/misc/bolsa.lua",
-   "hash": "43519e3aec76d59710d8b6140564c7399d5970e6cf1133df6898cf7d52c8a9ca",
+   "hash": "2c0b3927f632881d25162dfb71fc730360c7804ccf18de28690bdfc517401b26",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "43519e3aec76d59710d8b6140564c7399d5970e6cf1133df6898cf7d52c8a9ca"
+   ]
   },
   {
    "caminho": "files/misc/buffs_janela.lua",
@@ -1346,6 +1357,14 @@
    "anteriores": []
   },
   {
+   "caminho": "files/misc/configs.lua",
+   "hash": "572ac4c39f8e9baed766e2a89fcfb0fcb4e25ae6eb8a495dd98af3229c92607d",
+   "desde": "2.1.0",
+   "tipo": "essencial",
+   "descricao": "painel CONFIGS (movimento, itens, jutsus, visual)",
+   "anteriores": []
+  },
+  {
    "caminho": "files/misc/extras/anti_trap_summon.lua",
    "hash": "97c714ab465f47a05b45c001d49a449bc11c0bfa17c0869bc85316bb5e390c76",
    "desde": "1.26.0",
@@ -1459,11 +1478,13 @@
   },
   {
    "caminho": "files/misc/farm/auto_dungeon.lua",
-   "hash": "67d3721354740d17dc07b97b96da8d93b9b1c43d5d88a4f1132160744f84ff08",
+   "hash": "5e1dd141e603a20b569a6ec78ee74606713d84c92f11bd5024e882f6f8423b7d",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "67d3721354740d17dc07b97b96da8d93b9b1c43d5d88a4f1132160744f84ff08"
+   ]
   },
   {
    "caminho": "files/misc/farm/auto_hagoromo.lua",
@@ -1482,6 +1503,14 @@
    "anteriores": []
   },
   {
+   "caminho": "files/misc/farm/automacoes.lua",
+   "hash": "1a3531befb20e8e4e44e0794e4a79e9fcab05293709aa42f537dad6f440a37d3",
+   "desde": "2.1.0",
+   "tipo": "essencial",
+   "descricao": "painel AUTO HUB (paineis de automacao)",
+   "anteriores": []
+  },
+  {
    "caminho": "files/misc/farm/battlepass_blocos.lua",
    "hash": "6b536335af620134f61850a5569ec6f0fd16419e3676322147129d0e9551cf89",
    "desde": "1.26.0",
@@ -1491,35 +1520,43 @@
   },
   {
    "caminho": "files/misc/farm/battlepass_task.lua",
-   "hash": "eb76f02b8f6c1c8c770f697f390fce7dc95712d47cd72538dae87a86f89f25ef",
+   "hash": "489763f11ea128b18f177609ba70f2d8bcf0e0f862e3ff5c58f099ac0b2e062a",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "eb76f02b8f6c1c8c770f697f390fce7dc95712d47cd72538dae87a86f89f25ef"
+   ]
   },
   {
    "caminho": "files/misc/farm/bijuu_selo.lua",
-   "hash": "814a435633483f7537790d76a6962063c2a32ade314622f11be1c80a4271eb68",
+   "hash": "9c6e05842df7e44835a4ee390ad7ca8385b63fab7074b9085846442922adf793",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "814a435633483f7537790d76a6962063c2a32ade314622f11be1c80a4271eb68"
+   ]
   },
   {
    "caminho": "files/misc/farm/cave_hagoromo.lua",
-   "hash": "e87cf6e583845792a344dc23b4a0740cca5eb695e9cbea9789c12f65ab599dc5",
+   "hash": "3a046c4a4a5d62b57152734e6f29224527ecca8cb982834451c01c28d576c149",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "e87cf6e583845792a344dc23b4a0740cca5eb695e9cbea9789c12f65ab599dc5"
+   ]
   },
   {
    "caminho": "files/misc/farm/cave_zoltan.lua",
-   "hash": "df1690c5e77c213da7e661a5ab92b4db2106c1c0fa29a5c0757d21fe2038c7f2",
+   "hash": "2766849b4ace3468664960e90d68a7744e176f45d31ac8c81fdac9e7142fe633",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "df1690c5e77c213da7e661a5ab92b4db2106c1c0fa29a5c0757d21fe2038c7f2"
+   ]
   },
   {
    "caminho": "files/misc/farm/combo_lab_boot.lua",
@@ -1531,11 +1568,13 @@
   },
   {
    "caminho": "files/misc/farm/fila_diaria.lua",
-   "hash": "e79f3f79c72ebea1563a28d1d07bd78f379edb41e84f27ba9b25f42be0870867",
+   "hash": "95c1aaa5652102a2f5104f92e39e529afa2aa42b13442e3d2884e09aed0d65bf",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "e79f3f79c72ebea1563a28d1d07bd78f379edb41e84f27ba9b25f42be0870867"
+   ]
   },
   {
    "caminho": "files/misc/farm/hunt_resumo.lua",
@@ -1547,18 +1586,30 @@
   },
   {
    "caminho": "files/misc/farm/limpar_bags.lua",
-   "hash": "5e35d93816aa38ea9a66646f6e71135e19851e92bf5424b3851f19d38c83e9f6",
+   "hash": "9b0334280e7c2f832aceb78c721af96a656e2fb97524f2ab06ce38c9eec3c564",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "5e35d93816aa38ea9a66646f6e71135e19851e92bf5424b3851f19d38c83e9f6"
+   ]
   },
   {
    "caminho": "files/misc/farm/loot.lua",
-   "hash": "c00282654d3aaab7c15780741748da18e0041fffe65e04157c7fa93ea516255e",
+   "hash": "e221e711045f06e089b99c6ffe6de5964abfe16e8c709105b727a5ef8d8fb71e",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
+   "anteriores": [
+    "c00282654d3aaab7c15780741748da18e0041fffe65e04157c7fa93ea516255e"
+   ]
+  },
+  {
+   "caminho": "files/misc/farm/loot_categorias.lua",
+   "hash": "dc9824fb54c644fd33e514ca124503f049830d4bd306c1bddec621155578fef2",
+   "desde": "2.1.0",
+   "tipo": "essencial",
+   "descricao": "categorias de loot",
    "anteriores": []
   },
   {
@@ -1571,11 +1622,13 @@
   },
   {
    "caminho": "files/misc/farm/multi_cliente.lua",
-   "hash": "53717780935f51673370097adb56dac747480753438b0a4b1a6ba50e1097d2fd",
+   "hash": "2057dc63dcd71bfe0a5843209d654c01c9442d242f19075d8c5eb8414e5809c3",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "53717780935f51673370097adb56dac747480753438b0a4b1a6ba50e1097d2fd"
+   ]
   },
   {
    "caminho": "files/misc/farm/multi_controle.lua",
@@ -1619,11 +1672,13 @@
   },
   {
    "caminho": "files/misc/hp.lua",
-   "hash": "ee8971bb3bed557fbfd813fa8dc01ed91030f2229c764522f296aa9ce89ec437",
+   "hash": "04f6add6a629c3c5072afc6b34790e9eefd9be55aa948125475758d1963fb8d8",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "ee8971bb3bed557fbfd813fa8dc01ed91030f2229c764522f296aa9ce89ec437"
+   ]
   },
   {
    "caminho": "files/misc/keys_janela.lua",
@@ -1643,11 +1698,13 @@
   },
   {
    "caminho": "files/misc/macros.lua",
-   "hash": "4996647db4e67dce7e49d11a84b4edd17aa644ff323ff4e2d27165c5fa823852",
+   "hash": "f378aed3fb3f564fd55a20ce607b7851fddb780ce54f970774f2fc0fb23dff1a",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "4996647db4e67dce7e49d11a84b4edd17aa644ff323ff4e2d27165c5fa823852"
+   ]
   },
   {
    "caminho": "files/misc/paineis/buffs.lua",
@@ -1675,11 +1732,13 @@
   },
   {
    "caminho": "files/misc/paineis/importar.lua",
-   "hash": "b6e004030a13005e63abc206aef9247537ee0a5d7971d1d77118c29c2a1661e3",
+   "hash": "858132a3dcfd82a30dbeb8a03227c132dda7f3089dce3ba36a522a062005920f",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "b6e004030a13005e63abc206aef9247537ee0a5d7971d1d77118c29c2a1661e3"
+   ]
   },
   {
    "caminho": "files/misc/paineis/keys.lua",
@@ -1723,11 +1782,13 @@
   },
   {
    "caminho": "files/misc/paineis/time_enemy.lua",
-   "hash": "d1156665807e0f20377aa5581fde268079b0f135536f383088550ca8ebf4317a",
+   "hash": "a4e83ccb7319a095b256e4d6a05c3efb486918f1356dca5e706c1cf9eb72b8ee",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "d1156665807e0f20377aa5581fde268079b0f135536f383088550ca8ebf4317a"
+   ]
   },
   {
    "caminho": "files/misc/paineis/time_spell.lua",
@@ -1773,11 +1834,13 @@
   },
   {
    "caminho": "files/misc/stack_shift.lua",
-   "hash": "640a88f8b132b3a09a163cad269939c18a495ceae4d2852ffd9cd58793000d7a",
+   "hash": "fea6d97c50f5b3aca3cffc98e783332b83e1d4698db8fa53d6426e36011c4ecf",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "Stack Shift com mini painel (lista de jutsus, recarga de cada um); comeca com Kosoku ido se nunca foi configurado",
-   "anteriores": []
+   "anteriores": [
+    "640a88f8b132b3a09a163cad269939c18a495ceae4d2852ffd9cd58793000d7a"
+   ]
   },
   {
    "caminho": "files/misc/summons.lua",
@@ -1815,19 +1878,23 @@
   },
   {
    "caminho": "files/misc/time_spell_enemys.lua",
-   "hash": "004f1fdbb226363654823b6f06d2bd7ec757ffd08dbfacae83c9b35018751248",
+   "hash": "cf763ddb82cfcad482a559e620c84336e7c1d9280458c19c19aa2051c6e42d7f",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "004f1fdbb226363654823b6f06d2bd7ec757ffd08dbfacae83c9b35018751248"
+   ]
   },
   {
    "caminho": "files/misc/user_macros.lua",
-   "hash": "ce827bd8c384cf2951683f37d771bcae563a696721fa10ed28fd922f4e51f6fb",
+   "hash": "a02d8c1acda5d7e2b99f5443098ed8c760e623eeb1047993313915fbd831744c",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "ce827bd8c384cf2951683f37d771bcae563a696721fa10ed28fd922f4e51f6fb"
+   ]
   },
   {
    "caminho": "files/targetbot/creature.lua",
@@ -1871,11 +1938,13 @@
   },
   {
    "caminho": "files/targetbot/looting.lua",
-   "hash": "8d3acc413d23d8053acfedca459c37d1451ebe31d7e5958c3c2885f0338bc470",
+   "hash": "78b51a48868649106339a6f70e62a97c6ae2aa73bea46daf6ae107fda80f2f52",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "8d3acc413d23d8053acfedca459c37d1451ebe31d7e5958c3c2885f0338bc470"
+   ]
   },
   {
    "caminho": "files/targetbot/looting.otui",
@@ -1911,13 +1980,14 @@
   },
   {
    "caminho": "loader.lua",
-   "hash": "6724ebb9009a05d4b1af7f47912112573ba1caaa6eb47df3895637a51242b348",
+   "hash": "c582fb94afbb7c5132b1114b46efc247fba13d76e6030e8348f8309d89f86ef0",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "loader unico: carrega todos os arquivos na ordem certa",
    "anteriores": [
     "3f8fe1c82b4144455bb824a8a70f21da41f7405a2f1473c1c89397db6e1439af",
-    "ac63c20e4582225705d52a42d940e1583c4ae0e9bd248228830b28c88949dddd"
+    "ac63c20e4582225705d52a42d940e1583c4ae0e9bd248228830b28c88949dddd",
+    "6724ebb9009a05d4b1af7f47912112573ba1caaa6eb47df3895637a51242b348"
    ]
   },
   {

@@ -591,7 +591,7 @@ local function updateHint()
     local count = 0
     local t = nowSeconds()
     for _, item in ipairs(storage._enemy or {}) do if (item.totalCooldown or 0) > t then count = count + 1 end end
-    hint:setText((on and "TIME SPELL ENEMY ligado." or "TIME SPELL ENEMY DESLIGADO (ligue no botao da aba).") .. NL
+    hint:setText((on and "TIME SPELL ENEMY ligado." or "TIME SPELL ENEMY DESLIGADO (ligue em CONFIGS > Jutsus).") .. NL
         .. count .. " contador(es) de inimigos agora" .. NL .. "ON/OFF liga | X remove | arraste ordena")
     hint:setColor(on and GREEN or RED)
 end
@@ -630,6 +630,7 @@ timeEnemy.buttons.onMouseRelease = function(widget, mousePos, mouseButton)
     window:hide()
     if previousRelease then return previousRelease(widget, mousePos, mouseButton) end
 end
+if ConfigsParts then ConfigsParts.launcher("jutsus", 16, "TIME SPELL ENEMY (LISTA)", open, "Abre a lista de jutsus do TIME SPELL ENEMY (tambem com o botao direito na chave TIME SPELL ENEMY).") end
 
 -- situacao em tempo real
 macro(500, function()

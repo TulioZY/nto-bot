@@ -192,8 +192,6 @@ local ui = setupUI([[
 Panel
   id: extrasPanel
   height: 25
-  background-color: #000000
-  opacity: 1.0
 
   Button
     id: editMusica

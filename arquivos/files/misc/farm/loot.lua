@@ -23,7 +23,13 @@ BotSwitch
   text-align: center
   font: verdana-11px-rounded
 ]], panel)
-panel:moveChildToIndex(button, 6)   -- logo abaixo de Danger, acima da lista
+-- ordem do painel: ... Danger, tabela de mobs, Show target editor (e o editor), Looting e os botoes de loot
+pcall(function()
+    panel:moveChildToIndex(panel.listPanel, 6)
+    panel:moveChildToIndex(panel.configButton, 7)
+    panel:moveChildToIndex(panel.editor, 8)
+end)
+panel:moveChildToIndex(button, 9)   -- logo abaixo do editor de alvos
 
 local function show()
     button:setOn(not storage.lootOff)
@@ -212,7 +218,7 @@ BotSwitch
   text-align: center
   font: verdana-11px-rounded
 ]], panel)
-panel:moveChildToIndex(espButton, 7)   -- logo abaixo do botao Looting
+panel:moveChildToIndex(espButton, panel:getChildIndex(button) + 1)   -- logo abaixo do botao Looting
 
 local function digits(widget)
     local text = tostring(widget:getText()):gsub("%s", "")
@@ -261,7 +267,9 @@ BotSwitch
   text-align: center
   font: verdana-11px-rounded
 ]], panel)
-panel:moveChildToIndex(elemButton, 8)   -- logo abaixo do Loot especifico
+panel:moveChildToIndex(elemButton, panel:getChildIndex(espButton) + 1)   -- logo abaixo do Loot especifico
+elemButton:setVisible(false)   -- substituido pelas Categorias de loot (loot_categorias.lua)
+storage.lootElementos = false
 
 local function refreshOnly()
     if espIds then
@@ -269,7 +277,7 @@ local function refreshOnly()
     elseif storage.lootElementos then
         looting.onlyIds = elemIds
     else
-        looting.onlyIds = nil
+        looting.onlyIds = LootCat and LootCat.onlyIds() or nil   -- categorias de loot / filtro da task (loot_categorias.lua)
     end
     elemButton:setOn(storage.lootElementos and true or false)
     elemButton:setText(storage.lootElementos and "Loot: SO ELEMENTOS" or "Loot: TUDO")
@@ -338,9 +346,16 @@ local openTries, retryAt, warnedAt = {}, {}, {}
 local function rebuildRules()
     local rules = {}
     for _, rule in ipairs(storage.lootBags) do rules[tonumber(rule.item)] = tonumber(rule.bag) end
+    -- bag por categoria (loot_categorias.lua): so onde nao ha regra propria do item
+    if LootCat then
+        for id, bag in pairs(LootCat.bagRules()) do
+            if not rules[id] then rules[id] = bag end
+        end
+    end
     looting.bagRules = rules
 end
 rebuildRules()
+LootOnly = { refresh = refreshOnly, rebuild = rebuildRules }   -- usado por loot_categorias.lua
 
 local function fits(container, item)
     if container:getItemsCount() < container:getCapacity() or container:hasPages() then return true end
@@ -637,7 +652,7 @@ BotSwitch
   margin-bottom: 2
   text-align: center
   font: verdana-11px-rounded
-  text: Bags por item
+  text: BAGS POR ITEM
   $on:
     color: ]] .. accent .. [[
 
@@ -645,7 +660,9 @@ BotSwitch
     color: #FFFFFF
 ]], panel)
 paintButton()
-panel:moveChildToIndex(bagButton, 9)   -- logo abaixo do Loot: TUDO / SO ELEMENTOS
+panel:moveChildToIndex(bagButton, panel:getChildIndex(elemButton) + 1)
+LootOnly.last = bagButton   -- ultimo botao de loot (loot_categorias.lua coloca o seu depois dele)
+bagButton:setVisible(false)   -- bag por categoria (loot_categorias.lua); regras antigas ja salvas continuam valendo
 bagButton.onClick = function()
     if bagWindow:isVisible() then return bagWindow:hide() end
     refreshRules()

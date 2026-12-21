@@ -1700,7 +1700,7 @@ macro(1000, function()
     if window:isVisible() then update() end
 end)
 
-UI.Button("Fila diaria", function()
+UI.Button("FILA DIARIA", function()
     trace("abrindo painel")
     rebuild()
     window:show()

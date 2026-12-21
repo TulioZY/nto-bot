@@ -333,9 +333,83 @@ Panel
     end)
 
 
-    UI.TextEdit(storage.turn or " ", function(widget, text)
+    -- Tecla do Auto Escadas: mesmo estilo do "Capturar tecla" das Manual Keys. Clique em "Capturar tecla" e aperte a tecla
+    -- (ou combinacao, ex.: Shift+W). Esc cancela; Delete/Backspace apagam a tecla. Fica em storage.turn.
+    local turnPanel = setupUI([[
+Panel
+  height: 54
+  margin-top: 4
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-align: center
+    font: verdana-11px-rounded
+    color: #9A9A9A
+    text: Tecla de subir/descer (segure)
+
+  Panel
+    id: row
+    anchors.top: title.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 6
+    width: 274
+    height: 20
+
+    TextEdit
+      id: keyText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      width: 110
+      editable: false
+      text-align: center
+
+    Button
+      id: capture
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 4
+      width: 160
+      height: 20
+      font: verdana-11px-rounded
+      text: Capturar tecla
+      color: #FFCA70
+]], key)
+
+    local capturingTurn = false
+    local function showTurn()
+        local text = type(storage.turn) == "string" and storage.turn:gsub("%s", "") or ""
+        turnPanel.row.keyText:setText(text)
+        turnPanel.row.capture:setText(capturingTurn and "Aperte a tecla... (Esc cancela)" or "Capturar tecla")
+        turnPanel.row.capture:setColor(capturingTurn and corText or "#FFCA70")
+    end
+    local function setTurn(text)
         storage.turn = text
-    end, key)
+        capturingTurn = false
+        showTurn()
+    end
+
+    -- um unico onKeyPress; so age enquanto estiver capturando
+    onKeyPress(function(keys)
+        if not capturingTurn then return end
+        local name = tostring(keys or "")
+        if name == "Escape" then
+            capturingTurn = false
+            return showTurn()
+        end
+        if name == "Delete" or name == "Backspace" then return setTurn("") end
+        if name == "" or name == "Ctrl" or name == "Shift" or name == "Alt" then return end   -- espera a tecla de verdade
+        setTurn(name)
+    end)
+    turnPanel.row.capture.onClick = function()
+        capturingTurn = not capturingTurn
+        showTurn()
+    end
+    turnPanel.row.capture:setTooltip("Clique e aperte a tecla (ou combinacao, ex.: Shift+W) que sobe/desce escada enquanto estiver segurada. Esc cancela; Delete apaga a tecla.")
+    showTurn()
+    if ConfigsParts then ConfigsParts.add("loco", 10, turnPanel) end   -- painel CONFIGS > Movimento
     -- stairoff e compartilhado pelas macros declaradas acima (inicializado antes).
     excludeIds = excludeIds or {
         12099,
@@ -391,7 +465,8 @@ Panel
     end
 
     if (not stairsIdContainer) then
-        UI.Label('Escadas & Portas')
+        local stairsLabel = UI.Label('Escadas & Portas')
+        if ConfigsParts then ConfigsParts.add("loco", 20, stairsLabel) end
 
         local stairsCallback = function(widget, items)
             storage.stairsIds = items;
@@ -404,11 +479,16 @@ Panel
         storage.stairsIds = storage.stairsIds or stairsIds;
         stairsIdContainer:setItems(storage.stairsIds);
         stairsIdContainer:setHeight(35);
+        -- centralizado no painel CONFIGS: 10 casas de 34 px (350) dentro da largura util de 392
+        stairsIdContainer:setMarginLeft(21)
+        stairsIdContainer:setMarginRight(21)
+        if ConfigsParts then ConfigsParts.add("loco", 21, stairsIdContainer) end
 
     end
 
     if (not excludeIdsContainer) then
-        UI.Label('Ids excluidos');
+        local excludeLabel = UI.Label('Ids excluidos');
+        if ConfigsParts then ConfigsParts.add("loco", 30, excludeLabel) end
 
         local excludeCallback = function(widget, items)
             storage.excludeIds = items;
@@ -421,6 +501,10 @@ Panel
         storage.excludeIds = storage.excludeIds or excludeIds;
         excludeIdsContainer:setItems(storage.excludeIds);
         excludeIdsContainer:setHeight(35);
+        -- centralizado no painel CONFIGS: 10 casas de 34 px (350) dentro da largura util de 392
+        excludeIdsContainer:setMarginLeft(21)
+        excludeIdsContainer:setMarginRight(21)
+        if ConfigsParts then ConfigsParts.add("loco", 31, excludeIdsContainer) end
 
     end
 

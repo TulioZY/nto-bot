@@ -526,11 +526,16 @@ end
 window.senseButton.onClick = function()
     if SenseFx then SenseFx.open() else window.status:setText("Efeito Sense indisponivel.") end
 end
+if ConfigsParts then
+    ConfigsParts.launcher("visual", 20, "EFEITO SENSE", function() if SenseFx then SenseFx.open() end end, "Abre o painel de efeito do Sense (tambem no DESIGN DO BOT).")
+end
 
+local designCopy = nil   -- copia do botao na aba Macros (criada mais abaixo): acompanha as cores
 macro(100, function()
     local color = rainbow((now % CYCLE) / CYCLE)
     open:setColor(color)
     window.senseButton:setColor(color)
+    if designCopy then designCopy:setColor(color) end
 end)
 
 -- sombra suave nas letras dos textos que separam as macros (~~ Clones ~~ etc.).
@@ -845,6 +850,43 @@ end
 if extras then darken(extras, 0, "extras") end
 applyDark()
 macro(500, applyDark)
+
+-- botoes criados depois do design (ex.: IMPORTAR CONFIG) pedem o mesmo fundo dos outros botoes das abas
+function DesignDarken(widget)
+    darken(widget, 0, "extras")
+    applyDark()
+end
+
+-- copia do botao DESIGN DO BOT na aba Macros: fixo na borda de baixo, mesmo esquema do IMPORTAR CONFIG
+-- (dentro do painel da propria aba, nunca no botPanel: ver configs.lua)
+do
+    local macrosPanel
+    for _, tab in pairs(contents.botTabs and contents.botTabs.tabs or {}) do
+        if trim(tab:getText()):lower() == "macros" then macrosPanel = tab.tabPanel end
+    end
+    local macrosContent = macrosPanel and macrosPanel:getChildById("content")
+    if macrosPanel and macrosContent then
+        local copy = setupUI([[
+BotButton
+  id: designCopyButton
+  anchors.bottom: parent.bottom
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin-left: 3
+  margin-right: 11
+  margin-bottom: 3
+  height: 20
+  text: DESIGN DO BOT
+  font: verdana-11px-rounded
+  color: ]] .. corText .. [[
+
+]], macrosPanel)
+        copy.onClick = open.onClick
+        designCopy = copy
+        DesignDarken(copy)
+        macrosContent:setMarginBottom(5 + 28)   -- a lista da aba reserva o espaco do botao embaixo
+    end
+end
 
 -- abas (Main, Cave, ...) dividem a largura do bot: so a caixa de cada aba cresce, a fonte nao muda.
 -- Em bot estreito demais elas ficam no tamanho normal.

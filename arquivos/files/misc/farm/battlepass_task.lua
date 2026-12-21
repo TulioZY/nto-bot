@@ -4,7 +4,7 @@
 -- o restante (bless, kamui, conferencia de viagem, fim da task) e acrescentado ao iniciar.
 -- Entrega: farma na rota do mob que dropa o item (tabela DELIVER) ate entregue + mochila atingir a quantia
 -- e volta; se ja tiver tudo nao vai a cave. Clicar em Entregar no passe e manual.
--- Os itens precisam estar em "Items to loot" no TargetBot.
+-- Na task o loot e filtrado pelas Categorias de loot (so o item da entrega + categorias SEMPRE).
 -- Dungeons, guild e gold nunca sao automatizadas.
 setDefaultTab("Macros")
 
@@ -604,6 +604,23 @@ function BPTask.isRunning()
     return db.running == true
 end
 
+-- item da entrega em andamento -> ID (usado pelas categorias de loot: na task so o item pedido e pego)
+local TASK_ITEM_ID = {
+    ["elite anbu mask"] = 3339, ["asa de morcego"] = 5894, ["nukenin talisma"] = 9365, ["nukenin talisman"] = 9365,
+    ["anbu armor"] = 3281, ["kamon eye"] = 5898, ["dual slayer"] = 792, ["dual slayer eletric"] = 793,
+    ["kimimaro tunic"] = 8021, ["dark leg"] = 7386,
+}
+
+-- nome do item da task em andamento (nil se for task de abate) e o ID dele (nil se ainda nao esta na tabela)
+function BPTask.currentItem()
+    if not db.running or not db.current then return nil end
+    for _, entry in ipairs(active) do
+        if entry.key == db.current.key then
+            return entry.item, entry.item and TASK_ITEM_ID[itemKey(entry.item)] or nil
+        end
+    end
+end
+
 -- entre uma task e a proxima o BP desliga o CaveBot por uns segundos (ao terminar na cidade) e depois inicia a seguinte
 -- ou conclui: a Fila diaria nao pode ler isso como parada manual
 function BPTask.betweenTasks()
@@ -1124,7 +1141,7 @@ macro(500, function()
     if window and window:isVisible() then db.windowPos = { x = window:getX(), y = window:getY() } end
 end)
 
-UI.Button("Battle Pass Tasks", function()
+UI.Button("BATTLE PASS TASKS", function()
     db.windowOpen = true
     refresh()
     window:show()

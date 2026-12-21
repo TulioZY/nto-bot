@@ -59,7 +59,7 @@ TargetBot.Looting.update = function(data)
     --vBot
     vBot.lootConainers = {}
     vBot.lootItems = {}
-    for i, item in ipairs(ui.containers:getItems()) do
+    for i, item in ipairs(containers) do   -- ja considera as bags das Categorias de loot (bagOverride)
         table.insert(vBot.lootConainers, item['id'])
     end
     for i, item in ipairs(ui.items:getItems()) do
@@ -86,6 +86,28 @@ TargetBot.Looting.updateItemsAndContainers = function()
     for i, container in ipairs(containers) do
         containersById[container.id] = 1
     end
+    -- Categorias de loot (loot_categorias.lua): as bags de loot vem de la; o painel antigo so serve de reserva
+    local own = TargetBot.Looting.bagOverride and TargetBot.Looting.bagOverride()
+    if own and own[1] then
+        containers, containersById = {}, {}
+        for _, id in ipairs(own) do
+            containers[#containers + 1] = { id = id, count = 1 }
+            containersById[id] = 1
+        end
+    end
+    vBot.lootConainers = {}
+    for _, container in ipairs(containers) do table.insert(vBot.lootConainers, container.id) end
+end
+
+-- "lootear tudo": definido pelas Categorias de loot (modo TUDO); sem elas vale o botao antigo "Loot every item"
+local function lootAll()
+    if TargetBot.Looting.lootAll ~= nil then return TargetBot.Looting.lootAll == true end
+    return ui.everyItem:isOn()
+end
+
+-- painel e dados antigos (para o loot_categorias.lua migrar uma vez e esconder os campos)
+TargetBot.Looting.legacy = function()
+    return ui, ui.items:getItems(), ui.containers:getItems(), ui.everyItem:isOn()
 end
 
 local waitTill = 0
@@ -206,7 +228,7 @@ TargetBot.Looting.wait = function(ms)
 end
 
 TargetBot.Looting.process = function(targets, dangerLevel)
-    if (not items[1] and not ui.everyItem:isOn() and not TargetBot.Looting.onlyIds
+    if (not items[1] and not lootAll() and not TargetBot.Looting.onlyIds
         and not (TargetBot.Looting.bagRules and next(TargetBot.Looting.bagRules))) or not containers[1] then
         status = ""
         return false
@@ -377,7 +399,7 @@ TargetBot.Looting.lootContainer = function(lootContainers, container)
         else wanted = itemsById[item:getId()] or (TargetBot.Looting.bagRules and TargetBot.Looting.bagRules[item:getId()]) end
         if item:isContainer() and not wanted then
             nextContainer = item
-        elseif wanted or (not only and ui.everyItem:isOn() and not item:isContainer()) then
+        elseif wanted or (not only and lootAll() and not item:isContainer()) then
             item.lootTries = (item.lootTries or 0) + 1
             if item.lootTries <= 10 then -- 10 tentativas de 0.3s (servidor com lag); depois pula
                 return TargetBot.Looting.lootItem(lootContainers, item)

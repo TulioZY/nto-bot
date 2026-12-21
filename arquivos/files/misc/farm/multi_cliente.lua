@@ -726,7 +726,7 @@ local function show()
     window:focus()
 end
 
-button = UI.Button("Multi-cliente", show)
+button = UI.Button("MULTI-CLIENTE", show)
 
 -- lembra a altura escolhida
 macro(1000, function()
@@ -737,7 +737,7 @@ end)
 
 -- vigia (mesmo com o painel fechado): atualiza o botao e abre o painel quando OUTRO cliente passa a precisar de ajuda
 local seenAlerts = {}
-local lastLabel, lastAlarmed, normalColor = "Multi-cliente", false, nil
+local lastLabel, lastAlarmed, normalColor = "MULTI-CLIENTE", false, nil
 local vigiaTicks = 0
 local nextRead = 0
 local READ_HIDDEN_MS = 3000
@@ -751,7 +751,7 @@ macro(1000, function()
     local helpers, others = counts(list)
     -- so mexe no botao quando algo muda (mexer a cada ciclo fazia o botao piscar junto com o design do bot)
     pcall(function()
-        local label = helpers > 0 and ("Multi-cliente  (!" .. helpers .. ")") or "Multi-cliente"
+        local label = helpers > 0 and ("MULTI-CLIENTE  (!" .. helpers .. ")") or "MULTI-CLIENTE"
         if label ~= lastLabel then
             lastLabel = label
             button:setText(label)

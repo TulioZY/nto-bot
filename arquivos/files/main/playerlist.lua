@@ -26,7 +26,7 @@ if rootWidget then
     ListWindow:hide()
 
     -- botao no painel EXTRAS (se nao existir, fica na aba Macros)
-    UI.Button("Player List", function()
+    UI.Button("PLAYER LIST", function()
         ListWindow:show()
         ListWindow:raise()
         ListWindow:focus()

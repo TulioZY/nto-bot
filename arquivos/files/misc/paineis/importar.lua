@@ -202,4 +202,24 @@ end
 window.closeButton.onClick = close
 window.closeX.onClick = close
 
-UI.Button("IMPORTAR CONFIG", open)
+-- botao fixo na borda de baixo da aba User (fora da lista de botoes). Fica dentro do painel da propria aba
+-- (pai do conteudo): aparece e some junto com ela. Nao pode ser filho do botPanel (ver configs.lua).
+local userContent = panel
+local importButton = setupUI([[
+BotButton
+  id: designImportButton
+  anchors.bottom: parent.bottom
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin-left: 3
+  margin-right: 11
+  margin-bottom: 3
+  height: 20
+  text: IMPORTAR CONFIG
+  font: verdana-11px-rounded
+  color: ]] .. (corText or "#F072DC") .. [[
+
+]], userContent:getParent())
+importButton.onClick = open
+if DesignDarken then DesignDarken(importButton) end   -- mesmo fundo (preto translucido) dos outros botoes
+userContent:setMarginBottom(5 + 28)   -- a lista de botoes da aba reserva o espaco do botao embaixo
