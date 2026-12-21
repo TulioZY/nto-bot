@@ -1,7 +1,7 @@
 {
- "versao": "2.1.3",
+ "versao": "2.1.4",
  "notas": [
-  "Looting: dois corpos no mesmo tile nao causam mais o ciclo de abrir e fechar; sem SQM livre ou apos 3 tentativas/12 s o bot desiste do corpo de baixo e segue"
+  "Looting: corpos empilhados no mesmo tile nao ficam mais abrindo e fechando (espera a janela abrir antes de pedir de novo, com tolerancia ao lag do servidor); arrasto do corpo de cima com espera de 4,5 s por tentativa; desiste do corpo que nao abre e segue"
  ],
  "arquivos": [
   {
@@ -1939,13 +1939,14 @@
   },
   {
    "caminho": "files/targetbot/looting.lua",
-   "hash": "848af8ad6eeaf0bed3bdfe13d6d9a5623dc163c886a340d0620728c81744f7f6",
+   "hash": "adf9e6a3792b666280e1207221233d24d30681d6cee31c4d4b77f0bd83081c25",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "8d3acc413d23d8053acfedca459c37d1451ebe31d7e5958c3c2885f0338bc470",
-    "78b51a48868649106339a6f70e62a97c6ae2aa73bea46daf6ae107fda80f2f52"
+    "78b51a48868649106339a6f70e62a97c6ae2aa73bea46daf6ae107fda80f2f52",
+    "848af8ad6eeaf0bed3bdfe13d6d9a5623dc163c886a340d0620728c81744f7f6"
    ]
   },
   {
