@@ -15,13 +15,14 @@ if cfg.taskAuto == nil then cfg.taskAuto = true end
 cfg.cats = cfg.cats or {}
 
 local ORDER = { "task", "guild", "elementos", "gold", "diversos" }
+local DEFAULT_BAG = "15309"   -- bag de loot sugerida (usada se o personagem nao tinha nenhuma configurada)
 local ALL = { "task", "guild", "elementos", "gold", "diversos", "bags" }   -- bags: onde o bot guarda o loot (antigo "Containers for loot")
 local DEFAULT = {
-    task = { label = "TASK", ids = "3281, 8021, 5894, 5898, 793, 3339, 7386, 792, 9365" },
-    guild = { label = "GUILD", ids = "11774, 11787, 11781, 11775, 11779, 11795" },
-    elementos = { label = "ELEMENTOS", ids = "15163-15182" },
-    gold = { label = "GOLD E VALIOSOS", ids = "3043", always = true },
-    diversos = { label = "DIVERSOS", ids = "4839, 3731, 5897, 6499, 9635, 11793, 11791" },
+    task = { label = "TASK", ids = "3281, 8021, 5894, 5898, 793, 3339, 7386, 792, 9635", bag = "2870" },
+    guild = { label = "GUILD", ids = "11774, 11787, 11781, 11775, 11779, 11795", bag = "2870" },
+    elementos = { label = "ELEMENTOS", ids = "15163-15182", bag = "15309" },
+    gold = { label = "GOLD E VALIOSOS", ids = "3043", always = true, bag = "2865" },
+    diversos = { label = "DIVERSOS", ids = "4839, 3731, 5897, 6499, 9635, 11793, 11791", bag = "2869" },
     bags = { label = "BAGS DE LOOT", ids = "" },
 }
 for _, key in ipairs(ALL) do
@@ -30,7 +31,14 @@ for _, key in ipairs(ALL) do
     if cat.ids == nil then cat.ids = DEFAULT[key].ids end
     if cat.on == nil then cat.on = true end
     if cat.always == nil then cat.always = DEFAULT[key].always == true end
-    cat.bag = cat.bag or ""
+    if cat.bag == nil then cat.bag = DEFAULT[key].bag or "" end   -- bag padrao da categoria (ID); o usuario troca na janela
+end
+
+-- o ID do Nukenin Talisma na categoria Task estava errado nas primeiras versoes (9365): troca uma unica vez
+if not cfg.taskIdFixed then
+    cfg.taskIdFixed = true
+    local fixed = tostring(cfg.cats.task.ids):gsub("%f[%d]9365%f[%D]", "9635")
+    cfg.cats.task.ids = fixed
 end
 
 local rev = 0   -- sobe a cada mudanca de configuracao (a macro so recalcula quando algo muda)
@@ -136,13 +144,26 @@ UIWidget
     color: ]] .. accent .. [[
 
 
+  Button
+    id: undo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 112
+    width: 56
+    height: 20
+    text: Desfazer
+    font: verdana-11px-rounded
+    color: #FFCA70
+    visible: false
+
   BotSwitch
     id: always
     anchors.top: parent.top
     anchors.right: parent.right
     margin-top: 8
     margin-right: 4
-    width: 70
+    width: 60
     height: 20
     text: SEMPRE
     text-align: center
@@ -161,7 +182,7 @@ UIWidget
     anchors.right: prev.left
     margin-top: 8
     margin-right: 4
-    width: 70
+    width: 60
     height: 20
     text: LIGADA
     text-align: center
@@ -379,6 +400,18 @@ local function formatIds(list)
 end
 
 local layoutAll
+local removedStack = { task = {}, guild = {}, elementos = {}, gold = {}, diversos = {}, bags = {} }   -- itens tirados (para Desfazer)
+
+local function updateUndo(key)
+    local row, stack = rowWidgets[key], removedStack[key]
+    if not row then return end
+    local last = stack[#stack]
+    row.undo:setVisible(last ~= nil)
+    if last then
+        tip(row.undo, "Desfazer: devolve o ultimo item tirado desta categoria (ID " .. last .. ")."
+            .. (#stack > 1 and (" Ainda ha mais " .. (#stack - 1) .. " na fila.") or ""))
+    end
+end
 
 local function fillGrid(key)
     local cat, row = cfg.cats[key], rowWidgets[key]
@@ -393,6 +426,8 @@ local function fillGrid(key)
             local keep = {}
             for _, other in ipairs(list) do if other ~= id then keep[#keep + 1] = other end end
             cat.ids = formatIds(keep)
+            local stack = removedStack[key]
+            stack[#stack + 1] = id
             rev = rev + 1
             schedule(10, function() fillGrid(key) end)   -- refaz a grade fora do clique (o icone clicado e destruido)
             return true
@@ -414,6 +449,7 @@ local function fillGrid(key)
         end
         schedule(10, function() fillGrid(key) end)
     end
+    updateUndo(key)
     local lines = math.ceil((#list + 1) / COLUMNS)
     row:setHeight(40 + lines * 36 + 4)
     row.grid:setHeight(lines * 36)
@@ -456,6 +492,21 @@ for _, key in ipairs(ALL) do
     tip(row.on, "LIGADA: no modo CATEGORIAS o bot pega os itens desta categoria.")
     tip(row.always, "SEMPRE: o bot pega estes itens mesmo durante uma task (quando so o item da task seria pego). Bom para Gold.")
     row.bagClear.onClick = function() row.bag:setItemId(0) end
+    row.undo.onClick = function()
+        local stack = removedStack[key]
+        local id = table.remove(stack)
+        if not id then return end
+        local list = sortedIds(cat)
+        local present = false
+        for _, other in ipairs(list) do if other == id then present = true end end
+        if not present then
+            list[#list + 1] = id
+            table.sort(list)
+            cat.ids = formatIds(list)
+            rev = rev + 1
+        end
+        fillGrid(key)
+    end
     fillGrid(key)
 end
 layoutAll()
@@ -570,6 +621,7 @@ local function migrate()
         table.sort(list)
         cfg.cats.bags.ids = formatIds(list)
     end
+    if cfg.cats.bags.ids == "" then cfg.cats.bags.ids = DEFAULT_BAG end   -- sem bag antiga: usa a sugestao
     cfg.mode = every and "tudo" or "categorias"
     rev = rev + 1
     fillGrid("diversos")

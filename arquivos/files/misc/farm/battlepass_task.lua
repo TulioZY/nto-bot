@@ -606,7 +606,7 @@ end
 
 -- item da entrega em andamento -> ID (usado pelas categorias de loot: na task so o item pedido e pego)
 local TASK_ITEM_ID = {
-    ["elite anbu mask"] = 3339, ["asa de morcego"] = 5894, ["nukenin talisma"] = 9365, ["nukenin talisman"] = 9365,
+    ["elite anbu mask"] = 3339, ["asa de morcego"] = 5894, ["nukenin talisma"] = 9635, ["nukenin talisman"] = 9635,
     ["anbu armor"] = 3281, ["kamon eye"] = 5898, ["dual slayer"] = 792, ["dual slayer eletric"] = 793,
     ["kimimaro tunic"] = 8021, ["dark leg"] = 7386,
 }

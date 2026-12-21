@@ -1,10 +1,7 @@
 {
- "versao": "2.1.0",
+ "versao": "2.1.1",
  "notas": [
-  "Painel CONFIGS (abas Movimento, Itens, Jutsus e Visual) com botao fixo na aba Main; botoes IMPORTAR CONFIG e DESIGN DO BOT fixos na borda de baixo das abas User e Macros",
-  "Categorias de loot (Task, Guild, Elementos, Gold, Diversos) com bag por categoria; na task do Battle Pass o bot pega so o item pedido; paineis antigos de loot do TargetBot escondidos",
-  "Painel AUTO HUB reune Auto Hagoromo, Dungeons, Battle Pass, Zoltan e Selar Bijuu",
-  "Botoes que abrem paineis em letras maiusculas; Auto Escadas com captura de tecla; correcoes visuais (EXTRA MACROS, rotulo POTIONS)"
+  "Categorias de loot: corrigido o ID do Nukenin Talisma na categoria Task (9635); bags sugeridas por categoria como padrao; botao Desfazer ao tirar um item da lista"
  ],
  "arquivos": [
   {
@@ -1520,12 +1517,13 @@
   },
   {
    "caminho": "files/misc/farm/battlepass_task.lua",
-   "hash": "489763f11ea128b18f177609ba70f2d8bcf0e0f862e3ff5c58f099ac0b2e062a",
+   "hash": "7fa0c8550f700266afde225f3e39127f01efef07db3ab42f2623a10dd052bcd1",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "eb76f02b8f6c1c8c770f697f390fce7dc95712d47cd72538dae87a86f89f25ef"
+    "eb76f02b8f6c1c8c770f697f390fce7dc95712d47cd72538dae87a86f89f25ef",
+    "489763f11ea128b18f177609ba70f2d8bcf0e0f862e3ff5c58f099ac0b2e062a"
    ]
   },
   {
@@ -1606,11 +1604,13 @@
   },
   {
    "caminho": "files/misc/farm/loot_categorias.lua",
-   "hash": "dc9824fb54c644fd33e514ca124503f049830d4bd306c1bddec621155578fef2",
+   "hash": "fa20113d5c597d2327fb995a940de21dee25fefd459d34cd19e61b5c4a0ef61d",
    "desde": "2.1.0",
    "tipo": "essencial",
    "descricao": "categorias de loot",
-   "anteriores": []
+   "anteriores": [
+    "dc9824fb54c644fd33e514ca124503f049830d4bd306c1bddec621155578fef2"
+   ]
   },
   {
    "caminho": "files/misc/farm/mortes.lua",
