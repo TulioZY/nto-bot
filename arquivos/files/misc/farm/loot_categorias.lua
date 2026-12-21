@@ -41,6 +41,18 @@ if not cfg.taskIdFixed then
     cfg.cats.task.ids = fixed
 end
 
+-- bags padrao: quem abriu o painel numa versao anterior ficou com as bags vazias; preenche uma unica vez
+-- (depois disso o que o usuario deixar vazio fica vazio). BAGS DE LOOT sem bag so recebe a sugestao se a migracao
+-- do painel antigo ja rodou (senao a migracao decide, usando as bags antigas se houver).
+if not cfg.bagDefaultsApplied then
+    cfg.bagDefaultsApplied = true
+    for _, key in ipairs(ORDER) do
+        local cat = cfg.cats[key]
+        if (cat.bag == nil or cat.bag == "") and DEFAULT[key].bag then cat.bag = DEFAULT[key].bag end
+    end
+    if cfg.migrated and cfg.cats.bags.ids == "" then cfg.cats.bags.ids = DEFAULT_BAG end
+end
+
 local rev = 0   -- sobe a cada mudanca de configuracao (a macro so recalcula quando algo muda)
 
 -- "3281, 8021, 15163-15182" -> { [3281] = true, ... }

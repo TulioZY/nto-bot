@@ -1,7 +1,7 @@
 {
- "versao": "2.1.1",
+ "versao": "2.1.2",
  "notas": [
-  "Categorias de loot: corrigido o ID do Nukenin Talisma na categoria Task (9635); bags sugeridas por categoria como padrao; botao Desfazer ao tirar um item da lista"
+  "Categorias de loot: bags padrao tambem para quem ja tinha aberto o painel (aplicado uma unica vez)"
  ],
  "arquivos": [
   {
@@ -1604,12 +1604,13 @@
   },
   {
    "caminho": "files/misc/farm/loot_categorias.lua",
-   "hash": "fa20113d5c597d2327fb995a940de21dee25fefd459d34cd19e61b5c4a0ef61d",
+   "hash": "bb3693e4839eafadacaf8ee8bc65eb22b2d6658e278d7eadfa8aa7787cce0fd0",
    "desde": "2.1.0",
    "tipo": "essencial",
    "descricao": "categorias de loot",
    "anteriores": [
-    "dc9824fb54c644fd33e514ca124503f049830d4bd306c1bddec621155578fef2"
+    "dc9824fb54c644fd33e514ca124503f049830d4bd306c1bddec621155578fef2",
+    "fa20113d5c597d2327fb995a940de21dee25fefd459d34cd19e61b5c4a0ef61d"
    ]
   },
   {
