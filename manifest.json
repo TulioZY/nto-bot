@@ -1,9 +1,18 @@
 {
- "versao": "2.0.2",
+ "versao": "2.0.3",
  "notas": [
-  "Barra do alvo (Target: nome e vida) pode ser movida: segure Ctrl e arraste; a posicao fica salva."
+  "Combo Lab: relatorio dos jutsus que ficaram fora do combo, Teste automatico mais completo e caixa Obrig. (jutsu obrigatorio)",
+  "Pastas Images e files/misc/extras agora existem em todos os bots (arquivo vazio dentro)"
  ],
  "arquivos": [
+  {
+   "caminho": "Images/coloque_imagens_aqui.txt",
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "desde": "2.0.3",
+   "tipo": "essencial",
+   "descricao": "arquivo vazio so para a pasta existir (coloque aqui suas imagens .png de fundo)",
+   "anteriores": []
+  },
   {
    "caminho": "cavebot_configs/Dungeons_auto.cfg",
    "hash": "bcd15e4cc298c22b54fef352065e9c2285544d2ceb1b4622a8119003aa8589f0",
@@ -1154,11 +1163,13 @@
   },
   {
    "caminho": "files/misc/combo_lab/automatic.lua",
-   "hash": "abeba0937d20316f190443e7a2d06df8114cd63444e811eccc9a2ade206a9080",
+   "hash": "d6607bb7541a04d7c9510220dd4d33fa86d38dc7e0f9e94d49c2798336fc3441",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "abeba0937d20316f190443e7a2d06df8114cd63444e811eccc9a2ade206a9080"
+   ]
   },
   {
    "caminho": "files/misc/combo_lab/calibration.lua",
@@ -1194,11 +1205,13 @@
   },
   {
    "caminho": "files/misc/combo_lab/core.lua",
-   "hash": "ee96329f571dbe3f04a7f41939c18267de96815552c88dc6a19c54a8dd103a17",
+   "hash": "0482ebf78a01558c91863e1c1ca011fe2b313873bf822406cacd88c74c295e17",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "ee96329f571dbe3f04a7f41939c18267de96815552c88dc6a19c54a8dd103a17"
+   ]
   },
   {
    "caminho": "files/misc/combo_lab/equipment.lua",
@@ -1274,11 +1287,13 @@
   },
   {
    "caminho": "files/misc/combo_lab/runtime.lua",
-   "hash": "53ac4a1e0111e5d8a77a3222aef85768ae97db53e1162241b4cb15815022c464",
+   "hash": "a800a860134dd7e486af68c47e5564e72eeddd9220d12dda4b8336fcbef77b80",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "53ac4a1e0111e5d8a77a3222aef85768ae97db53e1162241b4cb15815022c464"
+   ]
   },
   {
    "caminho": "files/misc/combo_lab/session.lua",
@@ -1298,11 +1313,13 @@
   },
   {
    "caminho": "files/misc/combo_lab/ui.lua",
-   "hash": "5bad06042f4b488ebeb3c7779bd03cd33e26392c877844e0342d0805da83e9b2",
+   "hash": "9b355629a9b2aa8f71bdb7590a173d54510b2ba3209c0dc350bd20d6bf0703c0",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "5bad06042f4b488ebeb3c7779bd03cd33e26392c877844e0342d0805da83e9b2"
+   ]
   },
   {
    "caminho": "files/misc/combo_lab/workflow.lua",
@@ -1342,6 +1359,14 @@
    "desde": "1.26.0",
    "tipo": "opcional",
    "descricao": "Bunshin com campo para escolher o jutsu",
+   "anteriores": []
+  },
+  {
+   "caminho": "files/misc/extras/coloque_arquivos_pessoais_aqui.txt",
+   "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "desde": "2.0.3",
+   "tipo": "essencial",
+   "descricao": "arquivo vazio so para a pasta existir (arquivos pessoais do personagem)",
    "anteriores": []
   },
   {

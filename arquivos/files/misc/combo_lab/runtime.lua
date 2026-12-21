@@ -600,7 +600,7 @@ function R.new(a)
                     payload={schema='combo-lab-result-summary-v1',captureId=record.captureId,
                         state=record.state,reason=record.reason,mode=record.mode,
                         scope=record.scope,winner=record.winner,ranking=record.ranking,
-                        testPlan=record.testPlan,measured=record.measured,
+                        testPlan=record.testPlan,measured=record.measured,excluded=record.excluded,required=record.required,
                         estimatedDamage30=record.estimatedDamage30,
                         model={spells=record.model and record.model.spells},
                         uncertainty=record.uncertainty}
@@ -614,7 +614,7 @@ function R.new(a)
                 if record.winner and (type(decoded.winner)~='table' or decoded.winner.candidate~=record.winner.candidate or type(decoded.winner.order)~='table' or #decoded.winner.order~=#record.winner.order) then return nil,'readback_winner' end
                 if record.testPlan and (type(decoded.testPlan)~='table' or decoded.testPlan.completed~=record.testPlan.completed) then return nil,'readback_testplan' end
                 return {verified=true,id=recordId,file=file,summary=not fullError,diagnostic=fullError}
-            end},{scope=scope,context=experimentContext,captureId=recordId,topN=5,associationPolicy='controlled_attempt_window_candidate',continuousCalibration=true,attemptIntervalMs=20,pairRepetitions=2,aliasPolicy='catalog_only_v1',tickMs=20})
+            end},{scope=scope,context=experimentContext,captureId=recordId,topN=5,requiredNames=ComboLabPersistence.copyData(self.requiredNames or {}),associationPolicy='controlled_attempt_window_candidate',continuousCalibration=true,attemptIntervalMs=20,pairRepetitions=2,aliasPolicy='catalog_only_v1',tickMs=20})
         if not runner then return nil,err end
         -- Buffs were paused and their timers verified by the pre-start stage.
         -- Never snapshot or suspend them twice; the original OFF states are retained.
@@ -795,7 +795,16 @@ function R.new(a)
             for _,e in ipairs(doc.entries) do if e.character==a.scope.character and e.fp==f then return e end end
         end
         local seen={}
+        -- jutsus OBRIGATORIOS do ensaio (marcados na lista): combo sem eles nao entra no teste
+        local requiredIds={}
+        for _,name in ipairs(result.required or {}) do if idOf[tostring(name)] then requiredIds[#requiredIds+1]=idOf[tostring(name)] end end
+        local function hasRequired(order)
+            local have={};for _,id in ipairs(order) do have[id]=true end
+            for _,id in ipairs(requiredIds) do if not have[id] then return false end end
+            return true
+        end
         local function add(order,tag,predGap)
+            if not hasRequired(order) then return false end
             local k=table.concat(order,'|');if seen[k] then return false end;seen[k]=true
             local q={order=copyData(order),tag=tag,predGap=predGap,fp=fpOf(order)}
             local e=known(order)
@@ -844,20 +853,39 @@ function R.new(a)
                 if not sets[sk] and count<2 then sets[sk]=true;count=count+1;add(entry.order,'simulado',entry.predictedGapMs) end
             end
         end
-        -- 3) vencedor simulado + 1 jutsu extra no fim (ate 3): a simulacao subestima o ganho de extras, so o jogo mostra
+        -- 3) vencedor simulado + 1 jutsu extra (ate 3): a simulacao subestima o ganho de extras (efeitos que o dano medido sozinho
+        --    nao mostra), so o jogo mostra. Os extras vem da analise "fora do combo" do ensaio (ordenados pelo ganho simulado, ja na
+        --    MELHOR posicao); a versao com o extra no fim tambem entra para o melhor deles. Sem a analise (resultado antigo): extras
+        --    por dano/recarga, no fim, como antes.
         do
             local base=result.ranking[1].order
             local inOrder={};for _,id in ipairs(base) do inOrder[id]=true end
-            local extras={};for _,s in ipairs(spells) do if not inOrder[s.id] then extras[#extras+1]=s end end
-            table.sort(extras,function(x,y)
-                local dx=(x.damageMean or 0)/math.max(1,x.cooldownMs or 1);local dy=(y.damageMean or 0)/math.max(1,y.cooldownMs or 1)
-                if dx~=dy then return dx>dy end return tostring(x.spellCast)<tostring(y.spellCast) end)
-            for i=1,math.min(3,#extras) do
-                local o=copyData(base);o[#o+1]=extras[i].id;add(o,'com extra: '..tostring(extras[i].spellCast),result.ranking[1].predictedGapMs)
+            local analysis=type(result.excluded)=='table' and result.excluded or {}
+            if #analysis>0 then
+                local added=0
+                for _,e in ipairs(analysis) do
+                    if added>=3 then break end
+                    if type(e.order)=='table' and #e.order>0 then
+                        local ok=true;for _,id in ipairs(e.order) do if not byId[id] then ok=false end end
+                        if ok and add(copyData(e.order),'com extra (melhor posicao): '..tostring(e.name),result.ranking[1].predictedGapMs) then added=added+1 end
+                    end
+                end
+                local first=analysis[1]
+                if first and first.id and byId[first.id] and not inOrder[first.id] then
+                    local o=copyData(base);o[#o+1]=first.id;add(o,'com extra no fim: '..tostring(first.name),result.ranking[1].predictedGapMs)
+                end
+            else
+                local extras={};for _,s in ipairs(spells) do if not inOrder[s.id] then extras[#extras+1]=s end end
+                table.sort(extras,function(x,y)
+                    local dx=(x.damageMean or 0)/math.max(1,x.cooldownMs or 1);local dy=(y.damageMean or 0)/math.max(1,y.cooldownMs or 1)
+                    if dx~=dy then return dx>dy end return tostring(x.spellCast)<tostring(y.spellCast) end)
+                for i=1,math.min(3,#extras) do
+                    local o=copyData(base);o[#o+1]=extras[i].id;add(o,'com extra: '..tostring(extras[i].spellCast),result.ranking[1].predictedGapMs)
+                end
             end
         end
         -- limite de rodadas novas (cada uma dura ~15 s no Burst10)
-        local maxRuns=result.mode=='DPS60' and 4 or 8
+        local maxRuns=result.mode=='DPS60' and 5 or 10
         local runs,remembered=0,0
         for _,q in ipairs(v.queue) do
             if q.real then remembered=remembered+1

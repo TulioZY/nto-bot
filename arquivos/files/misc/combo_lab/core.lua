@@ -353,18 +353,27 @@ function C.optimize(spells,mode,options)
         if sa~=sb then return sa<sb end
         return a.candidateIndex<b.candidateIndex
     end
+    -- Jutsus OBRIGATORIOS (options.requiredIds, marcados pelo usuario): toda ordem candidata precisa te-los.
+    local required,requiredCount={},0
+    for _,id in ipairs(options.requiredIds or {}) do
+        if map[id] and not required[id] then required[id]=true;requiredCount=requiredCount+1 end
+    end
     local function evaluate(order,r)
         job.evaluated=job.evaluated+1
         if not r.ok then discard(order,r.errors);return end
+        if requiredCount>0 then
+            local have={};for _,id in ipairs(order) do have[id]=true end
+            for id in pairs(required) do if not have[id] then discard(order,{{code='required_missing',spell=id}},nil);return end end
+        end
         r.candidateIndex=job.evaluated
         r.order=copy(order)
         -- Jutsu que nunca sai nos primeiros 15 s (o cooldown dos de cima volta antes) so atrapalha: descarta e testa a lista sem ele.
         do
             local used,unused={},{}
             for _,c in ipairs(r.casts or {}) do if c.atMs<15000 then used[c.id]=true end end
-            for _,id in ipairs(order) do if not used[id] then unused[#unused+1]=id end end
+            for _,id in ipairs(order) do if not used[id] and not required[id] then unused[#unused+1]=id end end
             if #unused>0 and #unused<#order then
-                local pruned={};for _,id in ipairs(order) do if used[id] then pruned[#pruned+1]=id end end
+                local pruned={};for _,id in ipairs(order) do if used[id] or required[id] then pruned[#pruned+1]=id end end
                 job.prunedCount=(job.prunedCount or 0)+1
                 if job.queuePruned then job.queuePruned(pruned) end
                 discard(order,{{code='unused_spells',spells=unused}},nil)

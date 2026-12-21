@@ -287,6 +287,7 @@ function U.new(a)
     end
     s.jutsuNames={}
     s.multiHitNames={} -- normalized-name -> explicit user opt-in; default OFF
+    s.requiredNames={} -- normalized-name -> jutsu OBRIGATORIO: o Combo Lab nunca monta combo sem ele
     s.orangeOverrides={} -- explicit orange messages for spells not in native Combo
     -- Lista pessoal, independente do cache de medidas e do ultimo resultado.
     -- Somente Adicionar, X e mudar o modo alteram este arquivo fixo.
@@ -301,7 +302,7 @@ function U.new(a)
     function s:saveSelectedJutsus()
         if not a.files or type(a.files.write)~='function' then return false end
         local doc={schema='combo-lab-selected-jutsus-v1',scope=a.scope,
-            names=self.jutsuNames,mode=self.data.mode,multiHitNames=self.multiHitNames,orangeOverrides=self.orangeOverrides}
+            names=self.jutsuNames,mode=self.data.mode,multiHitNames=self.multiHitNames,requiredNames=self.requiredNames,orangeOverrides=self.orangeOverrides}
         local ok,raw=pcall(a.files.encode,doc)
         if not ok or type(raw)~='string' then return false end
         local wrote,worked=pcall(a.files.write,selectionFile,raw)
@@ -332,7 +333,7 @@ function U.new(a)
                 end
             end
             if #ordered==0 then return false end
-            self.jutsuNames=ordered;self.multiHitNames={};self.orangeOverrides={}
+            self.jutsuNames=ordered;self.multiHitNames={};self.requiredNames={};self.orangeOverrides={}
             if last.mode=='Burst10' or last.mode=='DPS60' then self.data.mode=last.mode end
             return self:saveSelectedJutsus()
         end
@@ -351,7 +352,13 @@ function U.new(a)
             end
         end
         self.jutsuNames=names
-        self.multiHitNames={};self.orangeOverrides={}
+        self.multiHitNames={};self.requiredNames={};self.orangeOverrides={}
+        if type(doc.requiredNames)=='table' then
+            for _,name in ipairs(names) do
+                local key=normalize(name):gsub('%s+',' ')
+                if doc.requiredNames[key]==true then self.requiredNames[key]=true end
+            end
+        end
         if type(doc.orangeOverrides)=='table' then
             for _,name in ipairs(names) do
                 local key=normalize(name):gsub('%s+',' ')
@@ -401,7 +408,7 @@ function U.new(a)
     function s:removeJutsu(name)
         if self:isEditingLocked() then return false end
         for i,v in ipairs(self.jutsuNames) do if v==name then
-            table.remove(self.jutsuNames,i);self.multiHitNames[normalize(name):gsub('%s+',' ')]=nil
+            table.remove(self.jutsuNames,i);self.multiHitNames[normalize(name):gsub('%s+',' ')]=nil;self.requiredNames[normalize(name):gsub('%s+',' ')]=nil
             self.orangeOverrides[normalize(name):gsub('%s+',' ')]=nil
             self.jutsuText=nil;self.applyProposal=nil
             if not self:saveSelectedJutsus() then self:notice('Jutsu removido, mas falhou o salvamento da lista.') end
@@ -422,6 +429,19 @@ function U.new(a)
         if not self:saveSelectedJutsus() then self:notice('Marcacao alterada, mas nao foi possivel salvar a lista.') end
         self:render();return true
     end
+    function s:setRequired(name,checked)
+        if self:isEditingLocked() then self:renderJutsus();return false end
+        local key=normalize(name):gsub('%s+',' ')
+        local found=false
+        for _,entry in ipairs(self.jutsuNames) do
+            if normalize(entry):gsub('%s+',' ')==key then found=true;break end
+        end
+        if not found then return false end
+        self.requiredNames[key]=checked==true or nil
+        self.applyProposal=nil;self.displayResult=nil;self.lastAutomaticState=nil
+        if not self:saveSelectedJutsus() then self:notice('Marcacao alterada, mas nao foi possivel salvar a lista.') end
+        self:render();return true
+    end
     function s:setMode(mode)
         if self:isEditingLocked() or (mode~='Burst10' and mode~='DPS60') then return false end
         self.data.mode=mode;self.applyProposal=nil;self.buffsManualConfirmed=false
@@ -438,13 +458,28 @@ function U.new(a)
   Label
     id: name
     anchors.left: parent.left
-    anchors.right: multiCheck.left
+    anchors.right: reqCheck.left
     anchors.verticalCenter: parent.verticalCenter
     text-align: left
     margin-left: 8
     margin-right: 6
     font: verdana-11px-rounded
     color: #FFFFFF
+  CheckBox
+    id: reqCheck
+    anchors.right: reqLabel.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 15 15
+    margin-right: 3
+  Label
+    id: reqLabel
+    text: Obrig.
+    anchors.right: multiCheck.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    width: 38
+    text-align: center
+    font: verdana-11px-rounded
   CheckBox
     id: multiCheck
     anchors.right: multiLabel.left
@@ -488,6 +523,14 @@ function U.new(a)
             row.multiCheck:setTooltip(tooltip);row.multiLabel:setTooltip(tooltip)
             row.multiCheck:setChecked(flagged)
             row.multiCheck.onCheckChange=function(_,checked) self:setMultiHit(name,checked) end
+            do
+                local required=self.requiredNames[normalize(name):gsub('%s+',' ')]==true
+                local reqTip='OBRIGATORIO: o Combo Lab so monta combos que usam este jutsu (ele nunca e removido automaticamente).'
+                row.reqLabel:setColor(required and '#FFCA70' or '#bbbbbb')
+                row.reqCheck:setTooltip(reqTip);row.reqLabel:setTooltip(reqTip)
+                row.reqCheck:setChecked(required)
+                row.reqCheck.onCheckChange=function(_,checked) self:setRequired(name,checked) end
+            end
             row.remove.onClick=function() self:removeJutsu(name) end
             self.jutsuRows[#self.jutsuRows+1]=row
         end
@@ -514,6 +557,7 @@ function U.new(a)
         self.buffsManualConfirmed=false
         self.applyProposal=nil;self.lastAutomaticState=nil;self.cacheResetPending=false
         if type(a.runtime.clearStopped)=='function' then pcall(a.runtime.clearStopped,a.runtime) end
+        a.runtime.requiredNames=self.requiredNames   -- jutsus obrigatorios (usados quando o ensaio monta o combo e no Teste automatico)
         local ok,why=a.runtime:startAutomatic(names,self.data.mode,true,self:rawDocument(),false,self.multiHitNames,self.orangeOverrides)
         local after=a.runtime:automaticStatus()
         local fixNote=a.runtime.orangeFixNote;a.runtime.orangeFixNote=nil
@@ -678,6 +722,16 @@ function U.new(a)
                 segments[#segments+1]=detail;segments[#segments+1]='#9A9A9A'
                 report[#report+1]=string.format('%d. %s%s | CD %s | dano %s | exhaust %s',index,row.name,row.inCombo and '' or ' (fora do combo)',
                     row.cd and string.format('%.1fs',row.cd/1000) or '?',row.dmg and abbreviate(row.dmg) or '?',row.lo and (string.format('%.0f-%.0f',row.lo,row.hi)..' ms') or 'n/d')
+                if not row.inCombo and type(result.excluded)=='table' then
+                    for _,e in ipairs(result.excluded) do
+                        if tostring(e.name)==row.name then
+                            local line=string.format('  fora do combo: %s (na melhor posicao: %d)\n',tostring(e.reason),tonumber(e.position) or 0)
+                            segments[#segments+1]=line;segments[#segments+1]=(tonumber(e.gainPct) or 0)>=0.5 and '#FFCA70' or '#9A9A9A'
+                            report[#report+1]='   -> '..line:gsub('^%s+',''):gsub('\n$','')
+                            break
+                        end
+                    end
+                end
             end
             w.exhaust:setColoredText(segments)
             if average then report[#report+1]=string.format('Exhaust medio: ~%.0f ms',average) end

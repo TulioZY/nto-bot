@@ -255,6 +255,15 @@ function A.new(a,o)
         end
         model.options.confirmationLatencyMs=stats(latencies).mean or (continuous and cfg.tickMs or 0);out.model=copy(model)
         local opts=copy(model.options)
+        -- jutsus que o usuario marcou como OBRIGATORIOS: nenhuma ordem sem eles entra na busca
+        do
+            local want=type(o.requiredNames)=='table' and o.requiredNames or {}
+            local ids,names={},{}
+            for _,s in ipairs(model.spells) do
+                if want[norm(tostring(s.spellCast))]==true then ids[#ids+1]=s.id;names[#names+1]=tostring(s.spellCast) end
+            end
+            opts.requiredIds=ids;out.required=names
+        end
         opts.topK=math.max(400,cfg.topN*20) -- pool for genuinely different opening patterns
         local plan=type(a.core.searchPlan)=='function' and a.core.searchPlan(#model.spells)
         if plan then
@@ -411,20 +420,92 @@ function A.new(a,o)
         local opening=burst and 0.04*(res.first3sDamage or 0) or 0
         return damage-penalty+opening-damage*0.0015*count,damage,longest
     end
+    -- nota robusta de UMA ordem (3 cenarios de exhaust/latencia); devolve nil se a simulacao falhar
+    local function evalRobust(order)
+        local horizon=out.mode=='Burst10' and 15000 or 60000
+        local total,damage0,gap0,worst,casts0=0,0,0,0,0
+        for k,sc in ipairs(SCEN) do
+            local opts=copy(model.options);opts.lockScale=sc.scale;opts.confirmationLatencyMs=(opts.confirmationLatencyMs or 0)+sc.lat
+            local res=a.core.simulate(model.spells,order,horizon,opts)
+            if not res or not res.ok then return nil end
+            local s,d,g=robustScore(res,#order)
+            total=total+sc.w*s;worst=math.max(worst,g)
+            if k==1 then damage0=d;gap0=g;casts0=#res.casts end
+        end
+        return {order=copy(order),score=total,damage=damage0,gap=gap0,worstGap=worst,casts=casts0}
+    end
+    -- Analise dos jutsus que ficaram FORA do vencedor: para cada um, a melhor posicao possivel dentro do combo e quanto
+    -- de dano/nota ele daria. Mostra por que foi deixado de fora e alimenta o Teste automatico (que mede no jogo).
+    local marginal=nil
+    local function startMarginal(ranked)
+        local winner=ranked[1]
+        local inWinner={};for _,id in ipairs(winner.order) do inWinner[id]=true end
+        local list={}
+        for _,s in ipairs(model.spells) do
+            if not inWinner[s.id] then
+                for pos=1,#winner.order+1 do
+                    local order=copy(winner.order);table.insert(order,pos,s.id)
+                    list[#list+1]={spell=s,order=order,pos=pos}
+                end
+            end
+        end
+        if #list==0 then out.excluded={};return conclude(ranked) end
+        marginal={ranked=ranked,list=list,i=1,best={}}
+    end
+    local function stepMarginal()
+        local item=marginal.list[marginal.i]
+        if item then
+            local ev=evalRobust(item.order)
+            if not ev then marginal=nil;out.excluded={};return finish('blocked','simulation_failed') end
+            local cur=marginal.best[item.spell.id]
+            if not cur or ev.score>cur.score then ev.pos=item.pos;marginal.best[item.spell.id]=ev end
+            marginal.i=marginal.i+1
+            return
+        end
+        local ranked=marginal.ranked;local winner=ranked[1]
+        local baseScore,baseDamage,baseGap=winner.balancedScore or 0,(winner.measured and winner.measured.mean) or 0,winner.predictedGapMs or 0
+        local excluded,bestOverall={},nil
+        for _,s in ipairs(model.spells) do
+            local ev=marginal.best[s.id]
+            if ev then
+                local gain=baseDamage>0 and (ev.damage-baseDamage)/baseDamage*100 or 0
+                local scoreDelta=baseScore~=0 and (ev.score-baseScore)/math.abs(baseScore)*100 or 0
+                local reason
+                if gain<0.5 then
+                    reason='nao acrescenta dano na simulacao: o exhaust e a recarga dele tomam o lugar de outro jutsu'
+                elseif ev.score<=baseScore then
+                    if ev.gap>CONTINUITY_BUDGET_MS and ev.gap>baseGap then
+                        reason=string.format('o dano sobe %.1f%%, mas a maior pausa entre jutsus passa de %d para %d ms e a nota cai',gain,math.floor(baseGap),math.floor(ev.gap))
+                    else
+                        reason=string.format('o dano sobe %.1f%%, mas a nota cai (custo por jutsu na lista)',gain)
+                    end
+                else
+                    reason=string.format('o dano sobe %.1f%% e a nota tambem: esta ordem passa a ser a melhor',gain)
+                end
+                excluded[#excluded+1]={name=tostring(s.spellCast),id=s.id,gainPct=gain,scoreDeltaPct=scoreDelta,gapBeforeMs=baseGap,gapAfterMs=ev.gap,position=ev.pos,order=copy(ev.order),reason=reason}
+                if ev.score>baseScore and (not bestOverall or ev.score>bestOverall.score) then bestOverall=ev end
+            end
+        end
+        table.sort(excluded,function(x,y) if x.gainPct~=y.gainPct then return x.gainPct>y.gainPct end return x.name<y.name end)
+        out.excluded=excluded
+        for _,e in ipairs(excluded) do LOG('fora do combo:',e.name,'| ganho de dano %',string.format('%.1f',e.gainPct),'| melhor posicao',e.position,'|',e.reason) end
+        -- uma ordem com o jutsu "de fora" que a busca nao tinha no pool e melhor que o vencedor: ela vira o vencedor
+        if bestOverall then
+            table.insert(ranked,1,{candidate=0,order=copy(bestOverall.order),measured={mean=bestOverall.damage,count=1,unit='damage',simulated=true},balancedScore=bestOverall.score,
+                continuity={maxGapMs=bestOverall.gap,meanMaxGapMs=bestOverall.gap,longGapMs=0,confirmedCasts=bestOverall.casts,thresholdMs=CONTINUITY_BUDGET_MS,worstScenarioGapMs=bestOverall.worstGap,source='simulation_first_ready_policy'},
+                finalist=true,horizonMs=out.mode=='Burst10' and 10000 or 60000,predictedGapMs=bestOverall.gap})
+            for i,rk in ipairs(ranked) do rk.candidate=i end
+            LOG('vencedor trocado: uma ordem com jutsu antes de fora tem nota maior',ORD(bestOverall.order))
+        end
+        marginal=nil
+        return conclude(ranked)
+    end
     local function stepRobust()
         local item=robust.list[robust.i]
         if item then
-            local horizon=out.mode=='Burst10' and 15000 or 60000
-            local total,damage0,gap0,worst,casts0=0,0,0,0,0
-            for k,sc in ipairs(SCEN) do
-                local opts=copy(model.options);opts.lockScale=sc.scale;opts.confirmationLatencyMs=(opts.confirmationLatencyMs or 0)+sc.lat
-                local res=a.core.simulate(model.spells,item.order,horizon,opts)
-                if not res or not res.ok then return finish('blocked','simulation_failed') end
-                local s,d,g=robustScore(res,#item.order)
-                total=total+sc.w*s;worst=math.max(worst,g)
-                if k==1 then damage0=d;gap0=g;casts0=#res.casts end
-            end
-            robust.items[#robust.items+1]={order=copy(item.order),score=total,damage=damage0,gap=gap0,worstGap=worst,casts=casts0}
+            local ev=evalRobust(item.order)
+            if not ev then return finish('blocked','simulation_failed') end
+            robust.items[#robust.items+1]=ev
             robust.i=robust.i+1
             return
         end
@@ -446,7 +527,7 @@ function A.new(a,o)
         robust=nil
         if #ranked==0 then return finish('blocked','no_candidates') end
         for i,rk in ipairs(ranked) do if i<=5 then LOG('simulado',i,ORD(rk.order),'| nota robusta',math.floor(rk.balancedScore),'| dano',math.floor(rk.measured.mean),'| maior pausa prevista ms',rk.predictedGapMs) end end
-        return conclude(ranked)
+        return startMarginal(ranked)
     end
     local function tick()
         if restoring then if type(a.restoreTick)~='function' then restored(false) else restored(call('restoreTick')) end;return end
@@ -548,6 +629,7 @@ function A.new(a,o)
             local ok=call('cast',s.spellCast,target,p.sequence);p.dispatchAccepted=ok==true;if ok~=true then return finish('blocked','cast_failed') end
         elseif r.state=='optimizing' then
             if robust then return stepRobust() end
+            if marginal then return stepMarginal() end
             local sliceClock=type(a.budgetClock)=='function' and 'budgetClock' or 'clock'
             local sliceStart=call(sliceClock)
             if not num(sliceStart) then return finish('blocked','budget_clock') end
