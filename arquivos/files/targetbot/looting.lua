@@ -123,6 +123,9 @@ local lastFoodConsumption = 0
 -- * a fila NUNCA descarta corpo ainda nao lootado: so sai quando foi lootado, quando o corpo sumiu do tile (conferido na tela),
 --   depois de 10 min (o corpo decai sozinho) ou apos 6 rodadas de 30 tentativas sem conseguir chegar
 local ENTRY_MAX_AGE = 600000
+-- corpo coberto por outro corpo: limites para nao ficar abrindo e fechando o mesmo corpo se o de cima nao sair do lugar
+local COVER_MOVE_MAX = 3        -- tentativas de arrastar o corpo de cima
+local COVER_STUCK_MS = 12000    -- ou tempo total preso neste tile; passado isso desiste do corpo de baixo e segue
 local capNoted = false
 local lastOrder, lastClean = 0, 0
 local currentEntry = nil
@@ -309,7 +312,16 @@ TargetBot.Looting.process = function(targets, dangerLevel)
         loot.openAt = nil
     end
 
-    -- corpo coberto por outro corpo ja lootado: tenta abrir direto; se falhar 2 vezes, afasta o de cima
+    -- marcas de corpos lootados que nao estao mais no tile (foram arrastados ou decairam) saem da lista
+    for stack in pairs(loot.done) do
+        local present = false
+        for _, corpse in ipairs(corpses) do if corpse.stack == stack then present = true break end end
+        if not present then loot.done[stack] = nil end
+    end
+
+    -- corpo coberto por outro corpo ja lootado: tenta abrir direto; se falhar 2 vezes, afasta o de cima.
+    -- Se nao ha SQM livre ao lado, ou o corpo de cima nao saiu depois de COVER_MOVE_MAX tentativas / COVER_STUCK_MS,
+    -- desiste do corpo de baixo (marca como feito) e o looting continua.
     local cover = corpses[1]
     if cover and cover.stack ~= target.stack and (loot.openFails or 0) >= 2 then
         if dist > 1 then
@@ -317,13 +329,24 @@ TargetBot.Looting.process = function(targets, dangerLevel)
             TargetBot.walkTo(loot.pos, 20, { ignoreNonPathable = true, precision = 1 })
             return true
         end
+        loot.coverSince = loot.coverSince or now
         local dest = freeNeighbor(loot.pos)
-        if dest then
-            pcall(function() g_game.move(cover.item, dest, 1) end)
-            loot.done[cover.stack] = nil
+        if not dest or (loot.moveTries or 0) >= COVER_MOVE_MAX or now - loot.coverSince > COVER_STUCK_MS then
+            loot.done[target.stack] = true   -- desiste deste corpo
+            loot.openFails, loot.openAt, loot.moveTries, loot.coverSince = 0, nil, 0, nil
+            return true
         end
+        loot.moveTries = (loot.moveTries or 0) + 1
+        pcall(function() g_game.move(cover.item, dest, 1) end)
         loot.openFails, loot.openAt = 0, nil
         waitTill = now + 500
+        return true
+    end
+
+    -- seguranca: o container nao abre de jeito nenhum (6 falhas seguidas): desiste deste corpo e segue
+    if (loot.openFails or 0) >= 6 then
+        loot.done[target.stack] = true
+        loot.openFails, loot.openAt = 0, nil
         return true
     end
 
