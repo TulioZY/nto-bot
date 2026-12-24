@@ -1,7 +1,7 @@
 {
- "versao": "2.1.5",
+ "versao": "2.1.6",
  "notas": [
-  "Looting: removida a tentativa de arrastar o corpo de cima (voltou ao comportamento da 2.1.2); o personagem nao fica mais parado clicando no mesmo corpo"
+  "Looting: corpos empilhados nao ficam mais abrindo e fechando (espera a janela abrir); se o corpo de baixo nao abre em 2 tentativas, desiste dele e segue, sem arrastar o corpo de cima"
  ],
  "arquivos": [
   {
@@ -1939,12 +1939,13 @@
   },
   {
    "caminho": "files/targetbot/looting.lua",
-   "hash": "78b51a48868649106339a6f70e62a97c6ae2aa73bea46daf6ae107fda80f2f52",
+   "hash": "010d37c3d95373044e7c9655f6858a02671924b6920f3bc1f3c834b8905fbdac",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "8d3acc413d23d8053acfedca459c37d1451ebe31d7e5958c3c2885f0338bc470",
+    "78b51a48868649106339a6f70e62a97c6ae2aa73bea46daf6ae107fda80f2f52",
     "848af8ad6eeaf0bed3bdfe13d6d9a5623dc163c886a340d0620728c81744f7f6",
     "adf9e6a3792b666280e1207221233d24d30681d6cee31c4d4b77f0bd83081c25"
    ]
