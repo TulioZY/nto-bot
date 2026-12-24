@@ -123,31 +123,6 @@ local lastFoodConsumption = 0
 -- * a fila NUNCA descarta corpo ainda nao lootado: so sai quando foi lootado, quando o corpo sumiu do tile (conferido na tela),
 --   depois de 10 min (o corpo decai sozinho) ou apos 6 rodadas de 30 tentativas sem conseguir chegar
 local ENTRY_MAX_AGE = 600000
--- corpo coberto por outro corpo: limites para nao ficar abrindo e fechando o mesmo corpo se o de cima nao sair do lugar
-local COVER_MOVE_MAX = 3        -- tentativas de arrastar o corpo de cima
-local COVER_MOVE_WAIT_MS = 4500 -- o servidor demora (3 s ou mais) para mover: espera isso antes de contar a tentativa como falha
-local COVER_STUCK_MS = 25000    -- tempo total preso neste tile; passado isso desiste do corpo de baixo e segue
-local OPEN_WAIT_MS = 1200       -- tempo esperando a janela do corpo abrir antes de contar falha / pedir de novo (lag do servidor)
-local COVER_MEMORY_MS = 120000  -- tile onde o corpo de baixo ja foi dado como perdido: nao tenta de novo por um tempo
-local badCover = {}              -- ["x,y,z"] = quando desistiu
-local lastCoverMove = 0
-local lastOpenCall = 0
-local dumpedTile = {}
-local function tileKey(p) return p.x .. "," .. p.y .. "," .. p.z end
--- diagnostico: so na maquina de desenvolvimento (dev.txt na pasta do bot). Grava as ultimas linhas em storage/looting_log.txt
-local logLines, logPending = {}, false
-local function devlog(text)
-    if not (Bot and Bot.dev) then return end
-    logLines[#logLines + 1] = os.date("%H:%M:%S") .. " " .. text
-    if #logLines > 300 then table.remove(logLines, 1) end
-    if not logPending then
-        logPending = true
-        schedule(1500, function()
-            logPending = false
-            pcall(g_resources.writeFileContents, configDir .. "/storage/looting_log.txt", table.concat(logLines, "\r\n"))
-        end)
-    end
-end
 local capNoted = false
 local lastOrder, lastClean = 0, 0
 local currentEntry = nil
@@ -225,23 +200,22 @@ local function nextEntry()
     return best
 end
 
--- vizinhos livres (sem criatura; sem outro corpo primeiro) para afastar um corpo ja lootado, em ordem de preferencia.
--- Cada nova tentativa usa o proximo da lista (o servidor pode recusar um SQM e aceitar outro).
-local function freeNeighbors(center)
-    local list = {}
+-- vizinho livre (sem criatura, de preferencia sem outro corpo) para afastar um corpo ja lootado
+local function freeNeighbor(center)
+    local best
     for dx = -1, 1 do
         for dy = -1, 1 do
             if dx ~= 0 or dy ~= 0 then
                 local where = { x = center.x + dx, y = center.y + dy, z = center.z }
                 local tile = g_map.getTile(where)
                 if tile and tile:isWalkable() and #tile:getCreatures() == 0 then
-                    list[#list + 1] = { pos = where, score = #corpsesOn(tile) == 0 and 0 or 1 }
+                    local score = #corpsesOn(tile) == 0 and 0 or 1
+                    if not best or score < best.score then best = { pos = where, score = score } end
                 end
             end
         end
     end
-    table.sort(list, function(a, b) return a.score < b.score end)
-    return list
+    return best and best.pos or nil
 end
 
 TargetBot.Looting.getStatus = function()
@@ -320,11 +294,6 @@ TargetBot.Looting.process = function(targets, dangerLevel)
 
     local corpses = corpsesOn(tile)
     loot.done = loot.done or {}
-    -- tile onde ja se desistiu do corpo de baixo: so o corpo de cima (o mais novo) e tentado
-    local remembered = badCover[tileKey(loot.pos)]
-    if remembered and now - remembered < COVER_MEMORY_MS then
-        for index = 2, #corpses do loot.done[corpses[index].stack] = true end
-    end
     local target
     for _, corpse in ipairs(corpses) do
         if not loot.done[corpse.stack] then target = corpse break end
@@ -335,91 +304,32 @@ TargetBot.Looting.process = function(targets, dangerLevel)
     end
 
     -- a abertura anterior nao deu certo (o container nao abriu)?
-    if loot.openAt and now - loot.openAt > OPEN_WAIT_MS then
+    if loot.openAt and now - loot.openAt > 600 then
         loot.openFails = (loot.openFails or 0) + 1
         loot.openAt = nil
     end
 
-    -- marcas de corpos lootados que nao estao mais no tile (foram arrastados ou decairam) saem da lista
-    for stack in pairs(loot.done) do
-        local present = false
-        for _, corpse in ipairs(corpses) do if corpse.stack == stack then present = true break end end
-        if not present then loot.done[stack] = nil end
-    end
-
-    -- corpo coberto por outro corpo ja lootado: tenta abrir direto; se falhar 2 vezes, afasta o de cima.
-    -- Se nao ha SQM livre ao lado, ou o corpo de cima nao saiu depois de COVER_MOVE_MAX tentativas / COVER_STUCK_MS,
-    -- desiste do corpo de baixo (marca como feito) e o looting continua.
+    -- corpo coberto por outro corpo ja lootado: tenta abrir direto; se falhar 2 vezes, afasta o de cima
     local cover = corpses[1]
-    local covered = cover ~= nil and cover.stack ~= target.stack
-    if loot.moveAt and not covered then
-        -- o corpo de cima saiu do tile depois de arrastado: volta a abrir o de baixo normalmente
-        devlog("corpo de cima saiu do tile " .. tileKey(loot.pos) .. " (" .. math.floor((now - loot.moveAt) / 100) / 10 .. " s depois do arrasto)")
-        loot.moveAt, loot.moveTries, loot.coverSince, loot.openFails, loot.openAt = nil, 0, nil, 0, nil
-    end
-    if covered and (loot.openFails or 0) >= 2 then
+    if cover and cover.stack ~= target.stack and (loot.openFails or 0) >= 2 then
         if dist > 1 then
             loot.tries = loot.tries + 1
             TargetBot.walkTo(loot.pos, 20, { ignoreNonPathable = true, precision = 1 })
             return true
         end
-        loot.coverSince = loot.coverSince or now
-        -- arrasto pedido ha pouco: o servidor demora, espera antes de decidir se falhou (nao pede de novo)
-        if loot.moveAt and now - loot.moveAt < COVER_MOVE_WAIT_MS then return true end
-        local candidates = freeNeighbors(loot.pos)
-        local okMove, notMoveable = pcall(function() return cover.item:isNotMoveable() end)
-        if okMove and notMoveable then
-            devlog("corpo de cima nao pode ser arrastado (imovel); desistindo do corpo de baixo")
+        local dest = freeNeighbor(loot.pos)
+        if dest then
+            pcall(function() g_game.move(cover.item, dest, 1) end)
+            loot.done[cover.stack] = nil
         end
-        if #candidates == 0 or (okMove and notMoveable) or (loot.moveTries or 0) >= COVER_MOVE_MAX
-            or now - loot.coverSince > COVER_STUCK_MS then
-            devlog("desistiu do corpo de baixo em " .. tileKey(loot.pos) .. " (sqm livres=" .. #candidates
-                .. ", tentativas=" .. (loot.moveTries or 0) .. ", ha " .. math.floor((now - loot.coverSince) / 1000) .. " s)")
-            badCover[tileKey(loot.pos)] = now
-            loot.done[target.stack] = true   -- desiste deste corpo
-            loot.openFails, loot.openAt, loot.moveTries, loot.coverSince, loot.moveAt = 0, nil, 0, nil, nil
-            return true
-        end
-        local choice = candidates[((loot.moveTries or 0) % #candidates) + 1]
-        loot.moveTries = (loot.moveTries or 0) + 1
-        loot.moveAt = now
-        lastCoverMove = now
-        devlog("arrastando corpo de cima (id " .. cover.item:getId() .. ", pilha " .. cover.stack .. ") de " .. tileKey(loot.pos)
-            .. " para " .. tileKey(choice.pos) .. " (tentativa " .. loot.moveTries .. "); espera " .. COVER_MOVE_WAIT_MS / 1000 .. " s")
-        local okCall, err = pcall(function() g_game.move(cover.item, choice.pos, 1) end)
-        if not okCall then devlog("g_game.move falhou: " .. tostring(err)) end
-        loot.openAt = nil   -- openFails continua >= 2: segue no ramo do arrasto ate o corpo de cima sair
+        loot.openFails, loot.openAt = 0, nil
         waitTill = now + 500
         return true
     end
 
-    -- seguranca: o container nao abre de jeito nenhum (6 falhas seguidas): desiste deste corpo e segue
-    if (loot.openFails or 0) >= 6 then
-        loot.done[target.stack] = true
-        loot.openFails, loot.openAt = 0, nil
-        return true
-    end
-
-    -- ainda esperando a janela do corpo que acabou de ser pedido: nao pede de novo (antes pedia a cada 200 ms e a falha
-    -- de abertura nunca era contada, porque o relogio da falha era reiniciado a cada pedido)
-    if waitingForContainer and loot.openAt and now - loot.openAt <= OPEN_WAIT_MS then return true end
     loot.openingStack = target.stack
     loot.openAt = now
     openingEntry = loot
-    lastOpenCall = now
-    if Bot and Bot.dev and not dumpedTile[tileKey(loot.pos)] then
-        dumpedTile[tileKey(loot.pos)] = true
-        local parts = {}
-        local okThings, things = pcall(function() return tile:getThings() end)
-        if okThings and type(things) == "table" then
-            for index, thing in ipairs(things) do
-                parts[#parts + 1] = index .. ":" .. thing:getId() .. (thing:isCreature() and "c" or "") .. (thing:isContainer() and "B" or "")
-            end
-        end
-        devlog("coisas no tile " .. tileKey(loot.pos) .. " (indice:id; c=criatura, B=container): " .. table.concat(parts, " ") .. " | eu em " .. tileKey(player:getPosition()))
-    end
-    devlog("abrindo corpo pilha " .. target.stack .. " (id " .. target.item:getId() .. ") de " .. #corpses .. " no tile " .. tileKey(loot.pos)
-        .. " | falhas de abertura=" .. (loot.openFails or 0))
     g_game.open(target.item)
     waitTill = now + (storage.extras.lootDelay or 200)
     waitingForContainer = target.item:getId()
@@ -533,7 +443,6 @@ TargetBot.Looting.lootContainer = function(lootContainers, container)
 end
 
 onTextMessage(function(mode, text)
-    if Bot and Bot.dev and (now - lastCoverMove < 3000 or now - lastOpenCall < 1500) then devlog("mensagem do servidor: " .. tostring(text)) end
     if TargetBot.isOff() then return end
     if #TargetBot.Looting.list == 0 then return end
     if string.find(text:lower(), "you are not the owner") then -- if we are not the owners of corpse then its a waste of time to try to loot it
@@ -563,9 +472,6 @@ TargetBot.Looting.lootItem = function(lootContainers, item)
 end
 
 onContainerOpen(function(container, previousContainer)
-    if now - lastOpenCall < 3000 then
-        devlog("janela aberta id " .. container:getContainerItem():getId() .. " | esperava " .. tostring(waitingForContainer))
-    end
     if container:getContainerItem():getId() == waitingForContainer then
         container.lootContainer = true
         container.lootEntry = openingEntry
