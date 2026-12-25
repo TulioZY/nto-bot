@@ -1,7 +1,8 @@
 {
- "versao": "2.1.6",
+ "versao": "2.1.7",
  "notas": [
-  "Looting: corpos empilhados nao ficam mais abrindo e fechando (espera a janela abrir); se o corpo de baixo nao abre em 2 tentativas, desiste dele e segue, sem arrastar o corpo de cima"
+  "Fila diaria: 'Parar apos 3 mortes' agora conta as mortes mesmo com o relogin, espera a tela de morte, compra a bless antes de pular o passo e nao inicia o proximo passo morto",
+  "Rota de farm: 'preso entre monstros' so liga o TargetBot quando o personagem esta sem saida (nao mais so por ficar parado calculando rota)"
  ],
  "arquivos": [
   {
@@ -1566,12 +1567,13 @@
   },
   {
    "caminho": "files/misc/farm/fila_diaria.lua",
-   "hash": "95c1aaa5652102a2f5104f92e39e529afa2aa42b13442e3d2884e09aed0d65bf",
+   "hash": "19b942e59afbac765a4c0b3a5228259adb3b85aee38a4245aff1a63b67ce60b6",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "e79f3f79c72ebea1563a28d1d07bd78f379edb41e84f27ba9b25f42be0870867"
+    "e79f3f79c72ebea1563a28d1d07bd78f379edb41e84f27ba9b25f42be0870867",
+    "95c1aaa5652102a2f5104f92e39e529afa2aa42b13442e3d2884e09aed0d65bf"
    ]
   },
   {
@@ -1641,11 +1643,13 @@
   },
   {
    "caminho": "files/misc/farm/rota_farm.lua",
-   "hash": "fd9cad26bb344d4d1a2af073b756f6a91913ce490ef24ac0ee3b3e232d1abd8a",
+   "hash": "0119f9750b657ed00f6e37ed3955161a9f7d6305de35ab63cf6524055a1cb9d6",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "fd9cad26bb344d4d1a2af073b756f6a91913ce490ef24ac0ee3b3e232d1abd8a"
+   ]
   },
   {
    "caminho": "files/misc/follow_target.lua",

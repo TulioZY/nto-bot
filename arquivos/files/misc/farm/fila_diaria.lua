@@ -670,11 +670,51 @@ macro(1000, function()
     huntPanel(step ~= nil and step ~= false and step.type == "farm" and run.phase == "run" and not CaveBot.isOff() and inHunt())
 end)
 
+-- conta as mortes do passo em andamento: janela de morte do cliente (ou o texto "You are dead" se o modulo nao estiver
+-- acessivel). Salvo em fila.deaths: depois de cada morte o personagem reloga e o bot reinicia.
+local DEATH_BLESS_WAIT_S = 10 * 60   -- limite de espera pela bless depois da 3a morte
+local blessWatched = false
+if AutoFarm and AutoFarm.bless then
+    -- avisa a fila quando a rota termina a compra/conferencia da bless na Sakura
+    local originalBless = AutoFarm.bless
+    AutoFarm.bless = function(...)
+        local result = originalBless(...)
+        if result == true and fila.running and fila.deathHalt == fila.index then fila.blessDone = true end
+        return result
+    end
+    blessWatched = true
+end
+local function startDeathHalt()
+    fila.deathHalt, fila.deathHaltAt, fila.blessDone = fila.index, os.time(), nil
+    warn("[Fila] " .. MAX_DEATHS .. " mortes: vou comprar a bless e depois pular o passo.")
+end
+local lastDeathCount = -60000
+local function countDeath()
+    if now - lastDeathCount < 15000 then return end
+    local step = fila.running and fila.deathStep == fila.index and fila.steps[fila.index]
+    if not step or not step.deaths or not TYPES[step.type].deaths or ADAPTER[step.type].ownDeaths then return end
+    if run.phase == "gap" then return end
+    lastDeathCount = now
+    fila.deaths = (fila.deaths or 0) + 1
+    warn("[Fila] morte " .. fila.deaths .. " no passo " .. fila.index .. ".")
+    if fila.deaths >= MAX_DEATHS and not fila.deathHalt then startDeathHalt() end
+end
+macro(200, function()
+    local shown = deathScreen()
+    if shown and not deathShown then countDeath() end
+    deathShown = shown == true
+end)
+onTextMessage(function(mode, text)
+    if deathScreen() == nil and tostring(text):find("You are dead") then countDeath() end
+end)
+
 local lastPhase = nil
 macro(500, function()
     if not fila.running then return end
     fila.beat = os.time()
     if run.holdUntil and now < run.holdUntil then return end   -- bot recem-reiniciado: espera os outros sistemas carregarem
+    -- personagem morto (janela de morte aberta): a fila espera o relogin e o reinicio do bot; o proximo passo so comeca no hospital
+    if deathScreen() == true then return end
     if run.resumed then run.resumed = nil fila.status = "rodando" end
     local step = fila.steps[fila.index]
     local phase = tostring(fila.index) .. ":" .. tostring(run.phase)
@@ -700,7 +740,14 @@ macro(500, function()
             run.phase, run.since = "gap", now
             return
         end
-        run.deaths, deathShown = 0, deathScreen()
+        -- mortes: ficam salvas (fila.deaths) porque a morte faz o personagem relogar e reiniciar o bot; so zeram em passo novo
+        if fila.deathStep ~= fila.index then fila.deathStep, fila.deaths, fila.deathHalt, fila.blessDone = fila.index, 0, nil, nil end
+        deathShown = deathScreen()
+        -- limite de mortes ja atingido (reiniciou apos a 3a morte): se a rota ainda esta ligada, assume e deixa terminar a bless
+        if step.deaths and TYPES[step.type].deaths and not adapter.ownDeaths and (fila.deaths or 0) >= MAX_DEATHS
+            and not adapter.active(step) then
+            return endStep("falhou", MAX_DEATHS .. " mortes")
+        end
         showStepPanel(step.type)
         if adapter.active(step) then       -- ja estava rodando: assume sem reiniciar
             adapter.adopt(step)
@@ -867,15 +914,12 @@ macro(500, function()
         end
         if state == "stopped" then return manualStop("pelo proprio sistema do passo") end
         if state == nil then return endStep("falhou", "nao iniciou") end
-        -- mortes em passos que nao contam sozinhos
-        if step.deaths and TYPES[step.type].deaths and not adapter.ownDeaths then
-            local shown = deathScreen()
-            if shown and not deathShown then
-                run.deaths = run.deaths + 1
-                warn("[Fila] morte " .. run.deaths .. " no passo " .. fila.index .. ".")
-            end
-            deathShown = shown
-            if run.deaths >= MAX_DEATHS then
+        -- mortes em passos que nao contam sozinhos (a contagem fica no macro de mortes abaixo)
+        -- 3 mortes: a rota termina a volta pela Sakura (a bless e comprada) e so entao o passo falha e a fila segue
+        if step.deaths and TYPES[step.type].deaths and not adapter.ownDeaths and (fila.deaths or 0) >= MAX_DEATHS then
+            if not fila.deathHalt then startDeathHalt() end
+            if fila.blessDone or not blessWatched or os.time() - (tonumber(fila.deathHaltAt) or 0) > DEATH_BLESS_WAIT_S then
+                trace("3 mortes: bless " .. (fila.blessDone and "comprada" or "nao confirmada") .. "; encerrando o passo")
                 haltCurrent()
                 pcall(adapter.stop, step)
                 return endStep("falhou", MAX_DEATHS .. " mortes")
@@ -894,6 +938,7 @@ local function startQueue()
     fila.results = {}
     takeSnapshot()
     fila.index, fila.running, fila.status = 1, true, "rodando"
+    fila.deathStep, fila.deaths, fila.deathHalt, fila.blessDone = nil, 0, nil, nil
     run = {}
     warn("[Fila] iniciada com " .. #fila.steps .. " passo(s).")
 end

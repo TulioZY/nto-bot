@@ -669,9 +669,26 @@ end)
 
 -- ---------------------------------------------------------------- preso entre monstros
 -- No caminho de volta o TargetBot fica desligado de proposito (para andar rapido). Se o personagem ficar PARADO por 3 s
--- com um monstro colado (cerco), liga o TargetBot para abrir caminho e so volta ao normal 3 s depois de liberar.
+-- com um monstro colado E sem saida livre (no maximo 1 SQM vizinho andavel e sem criatura: cerco, corredor fechado),
+-- liga o TargetBot para abrir caminho e so volta ao normal 3 s depois de liberar. Parado com saidas livres em volta
+-- (calculando a rota, esperando delay) nao conta; so depois de 10 s parado com monstro colado liga mesmo assim.
 FarmRoute.fighting = false
 local trapSince, trapPos, clearSince = nil, nil, nil
+local TRAP_MS, TRAP_LONG_MS, TRAP_EXITS = 3000, 10000, 1
+
+-- SQMs vizinhos por onde o personagem poderia sair: andaveis e sem criatura
+local function freeExits(me)
+    local count = 0
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            if dx ~= 0 or dy ~= 0 then
+                local tile = g_map.getTile({ x = me.x + dx, y = me.y + dy, z = me.z })
+                if tile and tile:isWalkable() and #tile:getCreatures() == 0 then count = count + 1 end
+            end
+        end
+    end
+    return count
+end
 
 macro(500, function()
     if CaveBot.isOff() or isInPz() then
@@ -707,7 +724,8 @@ macro(500, function()
     if TargetBot.isOn() then trapSince = nil return end
     local same = trapPos and trapPos.x == me.x and trapPos.y == me.y and trapPos.z == me.z
     if not same then trapPos, trapSince = me, now end
-    if trapSince and now - trapSince >= 3000 and adjacentMonsters() >= 1 then
+    local stopped = trapSince and now - trapSince or 0
+    if stopped >= TRAP_MS and adjacentMonsters() >= 1 and (stopped >= TRAP_LONG_MS or freeExits(me) <= TRAP_EXITS) then
         FarmRoute.fighting, clearSince = true, nil
         TargetBot.setOn()
         warn("[Rota farm] preso entre monstros: TargetBot ligado para abrir caminho.")
