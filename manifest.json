@@ -1,8 +1,7 @@
 {
- "versao": "2.1.7",
+ "versao": "2.1.8",
  "notas": [
-  "Fila diaria: 'Parar apos 3 mortes' agora conta as mortes mesmo com o relogin, espera a tela de morte, compra a bless antes de pular o passo e nao inicia o proximo passo morto",
-  "Rota de farm: 'preso entre monstros' so liga o TargetBot quando o personagem esta sem saida (nao mais so por ficar parado calculando rota)"
+  "Player List: descricao no topo e caixa para adicionar automaticamente quem voce convidar para PT; a macro Invita PT convida sozinha quem esta na lista e aparece na tela"
  ],
  "arquivos": [
   {
@@ -1771,11 +1770,13 @@
   },
   {
    "caminho": "files/misc/paineis/player_list.lua",
-   "hash": "556862c52cf2f9b3dab51ec862184ae526ef294881e31f56034beadac22c3840",
+   "hash": "2c19a93d0584aac616366f72daac8be0b8eec9af7fb34aee586a9bb438e8c1d0",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "556862c52cf2f9b3dab51ec862184ae526ef294881e31f56034beadac22c3840"
+   ]
   },
   {
    "caminho": "files/misc/paineis/sense_efeito.lua",
@@ -1893,12 +1894,13 @@
   },
   {
    "caminho": "files/misc/user_macros.lua",
-   "hash": "a02d8c1acda5d7e2b99f5443098ed8c760e623eeb1047993313915fbd831744c",
+   "hash": "c0131c8d689fb0decde4ed246a4fe5206652424bd74278c072eb714eb9fe62ab",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "ce827bd8c384cf2951683f37d771bcae563a696721fa10ed28fd922f4e51f6fb"
+    "ce827bd8c384cf2951683f37d771bcae563a696721fa10ed28fd922f4e51f6fb",
+    "a02d8c1acda5d7e2b99f5443098ed8c760e623eeb1047993313915fbd831744c"
    ]
   },
   {

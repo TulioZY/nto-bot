@@ -110,21 +110,49 @@ end)
 local ptinvite = true
 
 -- Register once on the first enabled tick. Legacy post-disable behavior is preserved.
+-- Alem de responder "pt", convida sozinho quem esta na Player List e aparece na tela (1 verificacao por segundo; cada nome
+-- so e convidado de novo depois de 2 min). So convida sem escudo de PT e se voce pode convidar (sem PT ou lider).
 local partyInviteHandlerRegistered = false
+local INVITE_EVERY_MS, INVITE_AGAIN_MS = 1000, 120000
+local inviteCheckAt, inviteCooldown = 0, {}
+local listSet, listCount, listBuiltAt = {}, -1, 0
 macro(200, "Invita PT", function()
-    if partyInviteHandlerRegistered then return end
-    partyInviteHandlerRegistered = true
+    if not partyInviteHandlerRegistered then
+        partyInviteHandlerRegistered = true
 
-    onTalk(function(name, level, mode, text, channelId, pos)
-        if ptinvite then
-            if name == player:getName() then return end
-            if mode ~= 1 then  return end
-            if text:lower():match("^%s*pt%s*$") then   -- so "pt" sozinho
-                local friend = getPlayerByName(name)
-                if friend then g_game.partyInvite(friend:getId()) end
+        onTalk(function(name, level, mode, text, channelId, pos)
+            if ptinvite then
+                if name == player:getName() then return end
+                if mode ~= 1 then  return end
+                if text:lower():match("^%s*pt%s*$") then   -- so "pt" sozinho
+                    local friend = getPlayerByName(name)
+                    if friend then
+                        g_game.partyInvite(friend:getId())
+                        if PlayerListAuto then PlayerListAuto.add(name) end   -- entra na Player List (se a caixa estiver marcada)
+                    end
+                end
+            end
+        end)
+    end
+
+    if now < inviteCheckAt then return end
+    inviteCheckAt = now + INVITE_EVERY_MS
+    local list = storage.playerList and storage.playerList.friendList
+    if type(list) ~= "table" or #list == 0 then return end
+    if player:getShield() % 2 ~= 0 then return end   -- convidado ou membro de uma PT: nao pode convidar
+    if #list ~= listCount or now - listBuiltAt > 10000 then   -- a lista muda pouco: refaz o indice so de vez em quando
+        listSet, listCount, listBuiltAt = {}, #list, now
+        for _, listed in ipairs(list) do listSet[tostring(listed):lower()] = true end
+    end
+    for _, creature in ipairs(getSpectators()) do
+        if creature:isPlayer() and not creature:isLocalPlayer() and creature:getShield() == 0 and not creature:isPartyMember() then
+            local lower = creature:getName():lower()
+            if listSet[lower] and (inviteCooldown[lower] or 0) <= now then
+                inviteCooldown[lower] = now + INVITE_AGAIN_MS
+                g_game.partyInvite(creature:getId())
             end
         end
-    end)
+    end
 end)
 
 addSeparator()

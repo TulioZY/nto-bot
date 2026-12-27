@@ -17,7 +17,7 @@ local RED, GRAY, WHITE, GREEN = "#FF6B6B", "#9A9A9A", "#FFFFFF", "#7EE08A"
 
 local window = setupUI([[
 UIWindow
-  size: 460 500
+  size: 460 560
   background-color: #000000B0
   focusable: true
   draggable: true
@@ -47,29 +47,54 @@ UIWindow
     font: verdana-11px-rounded
 
   Label
-    id: filterLabel
+    id: info
     anchors.top: header.bottom
     anchors.left: parent.left
-    margin-top: 14
+    anchors.right: parent.right
+    margin-top: 10
+    margin-left: 14
+    margin-right: 14
+    height: 56
+    text-wrap: true
+    font: verdana-11px-rounded
+    color: #9A9A9A
+    text: Jogadores desta lista que aparecerem na tela recebem o convite de PT automaticamente (macro Invita PT ligada). Quem voce convidar para uma PT entra na lista sozinho (caixa abaixo).
+
+  CheckBox
+    id: autoAdd
+    anchors.top: info.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 14
+    margin-right: 14
+    text: Adicionar automaticamente quem eu convidar para PT
+    font: verdana-11px-rounded
+
+  Label
+    id: filterLabel
+    anchors.top: autoAdd.bottom
+    anchors.left: parent.left
+    margin-top: 12
     margin-left: 14
     font: verdana-11px-rounded
     color: #9A9A9A
     text: Filtrar:
   TextEdit
     id: filter
-    anchors.top: header.bottom
+    anchors.top: autoAdd.bottom
     anchors.left: parent.left
     anchors.right: sortButton.left
-    margin-top: 12
+    margin-top: 10
     margin-left: 62
     margin-right: 8
     height: 20
   Button
     id: sortButton
     text: Ordenar A-Z
-    anchors.top: header.bottom
+    anchors.top: autoAdd.bottom
     anchors.right: parent.right
-    margin-top: 12
+    margin-top: 10
     margin-right: 14
     width: 100
     height: 20
@@ -164,7 +189,7 @@ UIWindow
     anchors.left: parent.left
     anchors.right: parent.right
     height: 8
-    minimum: 330
+    minimum: 400
     maximum: 900
 
   HorizontalSeparator
@@ -189,7 +214,7 @@ window:hide()
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 
 -- tamanho: arraste a borda de baixo (minimo 330); altura lembrada entre sessoes
-local MIN_HEIGHT, MAX_HEIGHT = 330, 900
+local MIN_HEIGHT, MAX_HEIGHT = 400, 900
 storage.playerListPanel = storage.playerListPanel or {}
 local panelConfig = storage.playerListPanel
 window:breakAnchors()
@@ -198,7 +223,7 @@ do
         local root = g_ui.getRootWidget()
         return root:getWidth(), root:getHeight()
     end)
-    local height = math.max(MIN_HEIGHT, math.min(MAX_HEIGHT, tonumber(panelConfig.height) or 500))
+    local height = math.max(MIN_HEIGHT, math.min(MAX_HEIGHT, tonumber(panelConfig.height) or 560))
     window:setHeight(height)
     if ok and type(rootWidth) == "number" and type(rootHeight) == "number" then
         window:setPosition({ x = math.max(0, math.floor((rootWidth - 460) / 2)), y = math.max(0, math.floor((rootHeight - height) / 2)) })
@@ -214,7 +239,7 @@ end
 local NL = string.char(10)
 local function child(id) return window:recursiveGetChildById(id) end
 local F = {}
-for _, id in ipairs({ "filter", "sortButton", "count", "rows", "addInput", "addButton", "closeButton", "closeX" }) do F[id] = child(id) end
+for _, id in ipairs({ "filter", "autoAdd", "sortButton", "count", "rows", "addInput", "addButton", "closeButton", "closeX" }) do F[id] = child(id) end
 
 local ROW = [[
 UIWidget
@@ -267,13 +292,6 @@ end
 local function updateCount(shown)
     local total = #names()
     note(shown == total and (total .. " jogador(es)") or (shown .. " de " .. total .. " jogador(es)"))
-end
-
-local function seenNow(name)
-    local ok, creature = pcall(getCreatureByName, name)
-    if not ok or not creature then return false end
-    local isPlayer = pcall(function() return creature:isPlayer() end) and creature:isPlayer()
-    return isPlayer == true
 end
 
 local function removeName(name)
@@ -358,6 +376,12 @@ F.addInput.onKeyPress = function(widget, keyCode)
     return false
 end
 
+-- caixa "adicionar automaticamente": vem marcada por padrao
+if panelConfig.autoAdd == nil then panelConfig.autoAdd = true end
+F.autoAdd:setChecked(panelConfig.autoAdd == true)
+F.autoAdd.onCheckChange = function(widget, checked) panelConfig.autoAdd = checked == true end
+pcall(function() F.autoAdd:setTooltip("Marcada: todo jogador que voce convidar para uma PT (pelo cliente ou pela macro Invita PT) entra nesta lista.") end)
+
 local function close()
     rememberHeight()
     window:hide()
@@ -375,13 +399,34 @@ end
 -- o botao "Player List" da aba Macros chama show() na janela antiga: troca por esta
 function legacy:show() open() end
 
--- quem esta na tela agora (verde)
-macro(1000, function()
-    if not window:isVisible() then return end
-    rememberHeight()
-    for _, row in ipairs(rows) do
-        local here = seenNow(row.name)
-        row.label:setColor(here and GREEN or WHITE)
-        row.label:setText(here and (row.name .. "   (na tela)") or row.name)
+-- ---------------------------------------------------------------- convites de PT
+-- PlayerListAuto.add(nome): usado pela macro Invita PT (user_macros.lua) e pela varredura abaixo.
+-- Aprende quem voce convidou: o jogador convidado fica com o escudo branco/azul (ShieldWhiteBlue = 2) ate aceitar. A varredura
+-- so roda quando o proprio escudo mostra convite pendente ou PT como lider (0 = nada a fazer) e a cada 1,5 s.
+-- Convite aceito na hora: o escudo branco/azul dura menos que a varredura, entao tambem entram os membros da PT (voce lider).
+PlayerListAuto = PlayerListAuto or {}
+function PlayerListAuto.add(name)
+    if panelConfig.autoAdd ~= true or type(name) ~= "string" or trim(name) == "" then return false end
+    name = trim(name)
+    local list = names()
+    for _, value in ipairs(list) do
+        if value:lower() == name:lower() then return false end
+    end
+    list[#list + 1] = name
+    clearCache()
+    if window:isVisible() then build() end
+    return true
+end
+
+macro(1500, function()
+    if panelConfig.autoAdd ~= true then return end
+    local mine = player:getShield()
+    if mine == 0 or mine % 2 ~= 0 then return end   -- sem convite pendente / ou so membro de uma PT
+    local leader = mine >= 4   -- escudo amarelo: voce e o lider; so o lider convida, entao os membros foram convidados por voce
+    for _, creature in ipairs(getSpectators()) do
+        if creature:isPlayer() and not creature:isLocalPlayer()
+            and (creature:getShield() == 2 or (leader and creature:isPartyMember())) then
+            PlayerListAuto.add(creature:getName())
+        end
     end
 end)
