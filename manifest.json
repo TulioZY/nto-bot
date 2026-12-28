@@ -1,8 +1,8 @@
 {
- "versao": "2.1.9",
+ "versao": "2.1.10",
  "notas": [
-  "Fugas: a ordem da lista agora e a prioridade (independente da % de HP)",
-  "Fugas: o texto Proxima fuga mostra a fuga da vez na ordem da lista"
+  "Loot: com Task Automatica ligada e sem task em andamento, os itens da categoria Task nao sao pegos",
+  "Paineis: barrinha de altura ajustavel em todas as janelas do bot"
  ],
  "arquivos": [
   {
@@ -960,14 +960,15 @@
   },
   {
    "caminho": "files/main/design.lua",
-   "hash": "44fc2b9107c48b57bf62ab744f38ec8e079312feb994a56591d13cdf177dd736",
+   "hash": "10dffd9c459f6cd604794009069d51a176d83a4ec583675dd6e97374d7bceda3",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "46ef9498ca985bdd42e5ad110847c75802cbc4d832b511fce9856ff90e0f5b0a",
     "4b0fd201e57bbaef00f50bc2f869778632cb22375a932e719a6a91379939050c",
-    "38d3fef46d160a1c272fae3664cc2ce9e7e66f8895da4ca2c8c12c40ee170ec1"
+    "38d3fef46d160a1c272fae3664cc2ce9e7e66f8895da4ca2c8c12c40ee170ec1",
+    "44fc2b9107c48b57bf62ab744f38ec8e079312feb994a56591d13cdf177dd736"
    ]
   },
   {
@@ -1020,11 +1021,13 @@
   },
   {
    "caminho": "files/main/panel_skin.lua",
-   "hash": "07adb2d36a0e6fa4b02f1ce748a0a898190a7559b39eb99a581884129c7dd9b4",
+   "hash": "9cd755d64a8594afb0690b2bca72f6f22fb81793c166fe9933dfb374e77982b9",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "07adb2d36a0e6fa4b02f1ce748a0a898190a7559b39eb99a581884129c7dd9b4"
+   ]
   },
   {
    "caminho": "files/main/playerlist.lua",
@@ -1476,12 +1479,13 @@
   },
   {
    "caminho": "files/misc/farm/auto_dungeon.lua",
-   "hash": "5e1dd141e603a20b569a6ec78ee74606713d84c92f11bd5024e882f6f8423b7d",
+   "hash": "78cf3b9302fbb13ac6e9e8114503fe52bd2fd2d612bb1d99e4c1f2debb5948bb",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "67d3721354740d17dc07b97b96da8d93b9b1c43d5d88a4f1132160744f84ff08"
+    "67d3721354740d17dc07b97b96da8d93b9b1c43d5d88a4f1132160744f84ff08",
+    "5e1dd141e603a20b569a6ec78ee74606713d84c92f11bd5024e882f6f8423b7d"
    ]
   },
   {
@@ -1518,43 +1522,47 @@
   },
   {
    "caminho": "files/misc/farm/battlepass_task.lua",
-   "hash": "7fa0c8550f700266afde225f3e39127f01efef07db3ab42f2623a10dd052bcd1",
+   "hash": "cb81d2d5912543e17b392256c94bf91d712e162ab03453b0d53a3b252f128f9b",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "eb76f02b8f6c1c8c770f697f390fce7dc95712d47cd72538dae87a86f89f25ef",
-    "489763f11ea128b18f177609ba70f2d8bcf0e0f862e3ff5c58f099ac0b2e062a"
+    "489763f11ea128b18f177609ba70f2d8bcf0e0f862e3ff5c58f099ac0b2e062a",
+    "7fa0c8550f700266afde225f3e39127f01efef07db3ab42f2623a10dd052bcd1"
    ]
   },
   {
    "caminho": "files/misc/farm/bijuu_selo.lua",
-   "hash": "9c6e05842df7e44835a4ee390ad7ca8385b63fab7074b9085846442922adf793",
+   "hash": "4d415d3b2d405e222beed7f8f86570cc9afb997461a074a3880a6caee35a76ae",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "814a435633483f7537790d76a6962063c2a32ade314622f11be1c80a4271eb68"
+    "814a435633483f7537790d76a6962063c2a32ade314622f11be1c80a4271eb68",
+    "9c6e05842df7e44835a4ee390ad7ca8385b63fab7074b9085846442922adf793"
    ]
   },
   {
    "caminho": "files/misc/farm/cave_hagoromo.lua",
-   "hash": "3a046c4a4a5d62b57152734e6f29224527ecca8cb982834451c01c28d576c149",
+   "hash": "88938d30ca1032c8c0287c173fdc901e8ee62ed6230dfb60976db4de5a3264f5",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "e87cf6e583845792a344dc23b4a0740cca5eb695e9cbea9789c12f65ab599dc5"
+    "e87cf6e583845792a344dc23b4a0740cca5eb695e9cbea9789c12f65ab599dc5",
+    "3a046c4a4a5d62b57152734e6f29224527ecca8cb982834451c01c28d576c149"
    ]
   },
   {
    "caminho": "files/misc/farm/cave_zoltan.lua",
-   "hash": "2766849b4ace3468664960e90d68a7744e176f45d31ac8c81fdac9e7142fe633",
+   "hash": "2d40887449478fc3e9d50a3cfa029d119d060d1c7b4134e61cf9115fe858650d",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "df1690c5e77c213da7e661a5ab92b4db2106c1c0fa29a5c0757d21fe2038c7f2"
+    "df1690c5e77c213da7e661a5ab92b4db2106c1c0fa29a5c0757d21fe2038c7f2",
+    "2766849b4ace3468664960e90d68a7744e176f45d31ac8c81fdac9e7142fe633"
    ]
   },
   {
@@ -1567,61 +1575,69 @@
   },
   {
    "caminho": "files/misc/farm/fila_diaria.lua",
-   "hash": "19b942e59afbac765a4c0b3a5228259adb3b85aee38a4245aff1a63b67ce60b6",
+   "hash": "4de12291026a902df21433e9cbd4788a9a99182f2e9a2da8d651722a404a2634",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "e79f3f79c72ebea1563a28d1d07bd78f379edb41e84f27ba9b25f42be0870867",
-    "95c1aaa5652102a2f5104f92e39e529afa2aa42b13442e3d2884e09aed0d65bf"
+    "95c1aaa5652102a2f5104f92e39e529afa2aa42b13442e3d2884e09aed0d65bf",
+    "19b942e59afbac765a4c0b3a5228259adb3b85aee38a4245aff1a63b67ce60b6"
    ]
   },
   {
    "caminho": "files/misc/farm/hunt_resumo.lua",
-   "hash": "a418db99b1135bf5e61571f161bfc174fd7fa7e9873b768e6aa8baacc3a6ac76",
-   "desde": "1.26.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "files/misc/farm/limpar_bags.lua",
-   "hash": "9b0334280e7c2f832aceb78c721af96a656e2fb97524f2ab06ce38c9eec3c564",
+   "hash": "5c22b70552bbe718493552fafb8b4cd5b9f1878abc9e7bb0f9d811f95640a129",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "5e35d93816aa38ea9a66646f6e71135e19851e92bf5424b3851f19d38c83e9f6"
+    "a418db99b1135bf5e61571f161bfc174fd7fa7e9873b768e6aa8baacc3a6ac76"
+   ]
+  },
+  {
+   "caminho": "files/misc/farm/limpar_bags.lua",
+   "hash": "3a90b9ed7733977f62f480727d093a46f4c08ef7711267697fe30391c7149353",
+   "desde": "1.26.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "5e35d93816aa38ea9a66646f6e71135e19851e92bf5424b3851f19d38c83e9f6",
+    "9b0334280e7c2f832aceb78c721af96a656e2fb97524f2ab06ce38c9eec3c564"
    ]
   },
   {
    "caminho": "files/misc/farm/loot.lua",
-   "hash": "e221e711045f06e089b99c6ffe6de5964abfe16e8c709105b727a5ef8d8fb71e",
+   "hash": "7759c7545942e1d20897e721c2ab2bc7598efb0ea5811ad4c55446bb9db3e698",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "c00282654d3aaab7c15780741748da18e0041fffe65e04157c7fa93ea516255e"
+    "c00282654d3aaab7c15780741748da18e0041fffe65e04157c7fa93ea516255e",
+    "e221e711045f06e089b99c6ffe6de5964abfe16e8c709105b727a5ef8d8fb71e"
    ]
   },
   {
    "caminho": "files/misc/farm/loot_categorias.lua",
-   "hash": "bb3693e4839eafadacaf8ee8bc65eb22b2d6658e278d7eadfa8aa7787cce0fd0",
+   "hash": "626cc7d013398a49f5edc8b9c85d89d9ef7c3fa50b8bfeb96e097e7949224f08",
    "desde": "2.1.0",
    "tipo": "essencial",
    "descricao": "categorias de loot",
    "anteriores": [
     "dc9824fb54c644fd33e514ca124503f049830d4bd306c1bddec621155578fef2",
-    "fa20113d5c597d2327fb995a940de21dee25fefd459d34cd19e61b5c4a0ef61d"
+    "fa20113d5c597d2327fb995a940de21dee25fefd459d34cd19e61b5c4a0ef61d",
+    "bb3693e4839eafadacaf8ee8bc65eb22b2d6658e278d7eadfa8aa7787cce0fd0"
    ]
   },
   {
    "caminho": "files/misc/farm/mortes.lua",
-   "hash": "0828e898611dbe3f819efbdcbb4ee2c6ac6f0d9b904bcb04ecb8ba075fe48185",
+   "hash": "97ac5cfce4659fe5e61919c1d839d7d409e25174a33c493b8fe1068016b0d798",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "0828e898611dbe3f819efbdcbb4ee2c6ac6f0d9b904bcb04ecb8ba075fe48185"
+   ]
   },
   {
    "caminho": "files/misc/farm/multi_cliente.lua",
@@ -1635,11 +1651,13 @@
   },
   {
    "caminho": "files/misc/farm/multi_controle.lua",
-   "hash": "cb6ff87646b73b5d63678a550f3cf15be9c4e4168cb238b834c83bf0215b512b",
+   "hash": "ec9949327082364a13490d6d02cff012ffa8f9b4cda89ea31429c43e17cd7be8",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "cb6ff87646b73b5d63678a550f3cf15be9c4e4168cb238b834c83bf0215b512b"
+   ]
   },
   {
    "caminho": "files/misc/farm/rota_farm.lua",
@@ -1717,36 +1735,43 @@
   },
   {
    "caminho": "files/misc/paineis/buffs.lua",
-   "hash": "bb433571d1b8afced9ad41c54423f74ed33c4129b03b91e74223aaefe79cefe5",
-   "desde": "1.26.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "files/misc/paineis/combo.lua",
-   "hash": "2ed6cd18e5ef126ebceabc392962a9c28845536fcb8362af4d20fad71438fa92",
-   "desde": "1.26.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "files/misc/paineis/fugas.lua",
-   "hash": "37935b33dbac5d2751a30ac717c8d5fd2d0b7c55aacc83fc72ac8d4df4da4458",
-   "desde": "1.26.0",
-   "tipo": "essencial",
-   "descricao": "",
-   "anteriores": []
-  },
-  {
-   "caminho": "files/misc/paineis/importar.lua",
-   "hash": "858132a3dcfd82a30dbeb8a03227c132dda7f3089dce3ba36a522a062005920f",
+   "hash": "3c7d1d207d6d7df5c24c445b9b2ad5d4c928b7dee615262664893b111d9bbe3c",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "b6e004030a13005e63abc206aef9247537ee0a5d7971d1d77118c29c2a1661e3"
+    "bb433571d1b8afced9ad41c54423f74ed33c4129b03b91e74223aaefe79cefe5"
+   ]
+  },
+  {
+   "caminho": "files/misc/paineis/combo.lua",
+   "hash": "fd39e5c65ae05d498b61fad987c5ed73ce69e30edb6474b9faa01e74014a1dac",
+   "desde": "1.26.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "2ed6cd18e5ef126ebceabc392962a9c28845536fcb8362af4d20fad71438fa92"
+   ]
+  },
+  {
+   "caminho": "files/misc/paineis/fugas.lua",
+   "hash": "3a1726046ab7ffaf5853db5cf0e369a5aef2045069759186d427ba21cfadaf88",
+   "desde": "1.26.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "37935b33dbac5d2751a30ac717c8d5fd2d0b7c55aacc83fc72ac8d4df4da4458"
+   ]
+  },
+  {
+   "caminho": "files/misc/paineis/importar.lua",
+   "hash": "873394d31702d29e3863dfe62fe83dbdc81de3b65088e4fdf761c046831e43f8",
+   "desde": "1.26.0",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": [
+    "b6e004030a13005e63abc206aef9247537ee0a5d7971d1d77118c29c2a1661e3",
+    "858132a3dcfd82a30dbeb8a03227c132dda7f3089dce3ba36a522a062005920f"
    ]
   },
   {
@@ -1785,11 +1810,13 @@
   },
   {
    "caminho": "files/misc/paineis/sense_efeito.lua",
-   "hash": "77bd1f709d477d477e2d2e34f0ddf0d468e8a795d48c4b6540a944bef141dcb0",
+   "hash": "74abdf128b03a883add70d245d34a1ab0262ba769f997407f5110faf94f8633b",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "77bd1f709d477d477e2d2e34f0ddf0d468e8a795d48c4b6540a944bef141dcb0"
+   ]
   },
   {
    "caminho": "files/misc/paineis/time_enemy.lua",
@@ -1845,21 +1872,24 @@
   },
   {
    "caminho": "files/misc/stack_shift.lua",
-   "hash": "fea6d97c50f5b3aca3cffc98e783332b83e1d4698db8fa53d6426e36011c4ecf",
+   "hash": "ee34effe0c706e99d22e5adfa818d191cdd6db8aa6c4db32f2986b62ee0792c2",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "Stack Shift com mini painel (lista de jutsus, recarga de cada um); comeca com Kosoku ido se nunca foi configurado",
    "anteriores": [
-    "640a88f8b132b3a09a163cad269939c18a495ceae4d2852ffd9cd58793000d7a"
+    "640a88f8b132b3a09a163cad269939c18a495ceae4d2852ffd9cd58793000d7a",
+    "fea6d97c50f5b3aca3cffc98e783332b83e1d4698db8fa53d6426e36011c4ecf"
    ]
   },
   {
    "caminho": "files/misc/summons.lua",
-   "hash": "731ed62a8efbb292125bfc6a11d85a483584f7bf85a1510fa5d993248352244b",
+   "hash": "8dca12bf31bea78efa746e898b4eeae38db0ceb2814c5e69d91b7e5bfeab3c0a",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "731ed62a8efbb292125bfc6a11d85a483584f7bf85a1510fa5d993248352244b"
+   ]
   },
   {
    "caminho": "files/misc/target_hud.lua",
@@ -1950,7 +1980,7 @@
   },
   {
    "caminho": "files/targetbot/looting.lua",
-   "hash": "010d37c3d95373044e7c9655f6858a02671924b6920f3bc1f3c834b8905fbdac",
+   "hash": "19d99dd49853a53c38c3146ad1e202ff20ff90b89620dd0d36f450ae8f2a7df2",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
@@ -1958,7 +1988,8 @@
     "8d3acc413d23d8053acfedca459c37d1451ebe31d7e5958c3c2885f0338bc470",
     "78b51a48868649106339a6f70e62a97c6ae2aa73bea46daf6ae107fda80f2f52",
     "848af8ad6eeaf0bed3bdfe13d6d9a5623dc163c886a340d0620728c81744f7f6",
-    "adf9e6a3792b666280e1207221233d24d30681d6cee31c4d4b77f0bd83081c25"
+    "adf9e6a3792b666280e1207221233d24d30681d6cee31c4d4b77f0bd83081c25",
+    "010d37c3d95373044e7c9655f6858a02671924b6920f3bc1f3c834b8905fbdac"
    ]
   },
   {

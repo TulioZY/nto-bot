@@ -632,6 +632,7 @@ UIWindow
     text: Fechar
 ]], g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, false) end
 if BotPanelSkin then BotPanelSkin.register(window, 80) end
 
 local function clock(seconds)

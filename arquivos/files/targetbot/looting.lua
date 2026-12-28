@@ -426,13 +426,17 @@ TargetBot.Looting.lootContainer = function(lootContainers, container)
     local nextContainer = nil
     -- loot especifico (aLoot.lua): so os IDs escolhidos, ignora a lista e "todos os itens"
     local only = TargetBot.Looting.onlyIds
+    -- IDs que nunca sao pegos (Task automatica sem task em andamento: loot_categorias.lua)
+    local blocked = TargetBot.Looting.blockIds
     for i, item in ipairs(container:getItems()) do
         local wanted
-        if only then wanted = only[item:getId()]
+        local isBlocked = blocked and blocked[item:getId()]
+        if isBlocked then wanted = false
+        elseif only then wanted = only[item:getId()]
         else wanted = itemsById[item:getId()] or (TargetBot.Looting.bagRules and TargetBot.Looting.bagRules[item:getId()]) end
         if item:isContainer() and not wanted then
             nextContainer = item
-        elseif wanted or (not only and lootAll() and not item:isContainer()) then
+        elseif wanted or (not only and not isBlocked and lootAll() and not item:isContainer()) then
             item.lootTries = (item.lootTries or 0) + 1
             if item.lootTries <= 10 then -- 10 tentativas de 0.3s (servidor com lag); depois pula
                 return TargetBot.Looting.lootItem(lootContainers, item)

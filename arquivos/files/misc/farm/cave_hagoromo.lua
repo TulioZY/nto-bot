@@ -1067,6 +1067,7 @@ UIWindow
 ]]
 
     local window = setupUI(layout, g_ui.getRootWidget())
+    if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, false) end
     window:breakAnchors()
     window:setPosition(storage.hagoromoPos or { x = 90, y = 130 })
     window:hide()

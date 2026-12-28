@@ -423,6 +423,7 @@ UIWindow
     font: verdana-11px-rounded
 ]], g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, true) end
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 
 local function tile(id, width, anchor)

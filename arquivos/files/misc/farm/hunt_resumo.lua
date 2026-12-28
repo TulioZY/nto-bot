@@ -144,6 +144,7 @@ layout = layout .. [[
 ]]
 
 local window = setupUI(layout, g_ui.getRootWidget())
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, false) end
 window:breakAnchors()
 storage.huntPos = storage.huntPos or { x = 60, y = 140 }
 window:setPosition(storage.huntPos)

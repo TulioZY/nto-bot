@@ -345,6 +345,7 @@ UIWindow
     size: 100 22
 ]], g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, true) end
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 
 local function child(id) return window:recursiveGetChildById(id) end

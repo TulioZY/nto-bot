@@ -444,6 +444,7 @@ layout = layout .. [[
 
 local window = setupUI(layout, g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, true) end
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 arrow = createArrow()
 if arrow then paint(arrow, setting("size")) end
@@ -642,6 +643,7 @@ gallery = gallery .. [[
 
 local browser = setupUI(gallery, g_ui.getRootWidget())
 browser:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(browser, true) end
 if BotPanelSkin then BotPanelSkin.register(browser, 69) end
 
 local ids, page, cellId = {}, 1, {}

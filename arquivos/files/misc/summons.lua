@@ -447,6 +447,7 @@ do
         window:setPosition({ x = 200, y = 100 })
     end
 end
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, false) end
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 
 local function child(id) return window:recursiveGetChildById(id) end

@@ -1034,6 +1034,7 @@ UIWindow
     font: verdana-11px-rounded
 ]], g_ui.getRootWidget())
 pickerWindow:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(pickerWindow, false) end
 if BotPanelSkin then BotPanelSkin.register(pickerWindow, 82) end
 pickerWindow:breakAnchors()
 pickerWindow:setPosition({ x = 260, y = 120 })

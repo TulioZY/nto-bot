@@ -324,6 +324,7 @@ layout = layout .. [[
 
 local window = setupUI(layout, g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, true) end
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 
 local function showColor(text)
@@ -1135,6 +1136,7 @@ UIWindow
     width: 70
 ]], g_ui.getRootWidget())
 more:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(more, true) end
 if BotPanelSkin then BotPanelSkin.register(more, 69) end
 
 local loading, selected = false, nil

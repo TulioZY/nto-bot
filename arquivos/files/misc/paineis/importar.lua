@@ -129,6 +129,7 @@ UIWindow
     text: Fechar
 ]], g_ui.getRootWidget())
 window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, false) end
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 
 window:breakAnchors()

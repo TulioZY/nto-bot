@@ -206,6 +206,7 @@ UIWindow
     width: 80
 ]], g_ui.getRootWidget())
 
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, false) end
 window:breakAnchors()
 window:setPosition(esp.pos or { x = 90, y = 130 })
 window:hide()
@@ -279,6 +280,8 @@ local function refreshOnly()
     else
         looting.onlyIds = LootCat and LootCat.onlyIds() or nil   -- categorias de loot / filtro da task (loot_categorias.lua)
     end
+    -- Task automatica ligada e nenhuma task em andamento: os IDs de task nao sao pegos (nem no modo TUDO)
+    looting.blockIds = (not espIds and not storage.lootElementos and LootCat and LootCat.blockedIds and LootCat.blockedIds()) or nil
     elemButton:setOn(storage.lootElementos and true or false)
     elemButton:setText(storage.lootElementos and "Loot: SO ELEMENTOS" or "Loot: TUDO")
 end
@@ -543,6 +546,7 @@ UIWindow
     anchors.horizontalCenter: parent.horizontalCenter
     width: 80
 ]], g_ui.getRootWidget())
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(bagWindow, false) end
 bagWindow:breakAnchors()
 bagWindow:setPosition(storage.lootBagsPos or { x = 120, y = 150 })
 bagWindow:hide()

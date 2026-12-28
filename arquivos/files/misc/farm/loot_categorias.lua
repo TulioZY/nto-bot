@@ -136,7 +136,14 @@ local function bagIds()
     return list
 end
 
-LootCat = { onlyIds = onlyIds, bagRules = bagRules, cfg = cfg }
+-- Task automatica ligada e SEM task do Battle Pass em andamento: os IDs da categoria Task nao sao pegos
+-- (mesmo com a categoria Task ligada ou no modo TUDO). Evita juntar itens de task de outros mobs fora da task.
+local function blockedIds()
+    if cfg.taskAuto and not taskActive() then return parse(cfg.cats.task.ids) end
+    return nil
+end
+
+LootCat = { onlyIds = onlyIds, bagRules = bagRules, cfg = cfg, blockedIds = blockedIds }
 TargetBot.Looting.bagOverride = bagIds   -- o looting usa estas bags no lugar do painel antigo
 
 -- ---------------------------------------------------------------- janela
@@ -573,7 +580,7 @@ sync()
 -- textos ao passar o mouse
 tip(modeAll, "TUDO: o bot pega todos os itens do corpo (menos bags). Quem prefere lootear tudo usa este modo.")
 tip(modeCats, "CATEGORIAS: o bot pega SO os itens das categorias com LIGADA marcado. O resto fica no corpo.")
-tip(taskAuto, "TASK AUTOMATICA: enquanto uma task do Battle Pass esta em andamento, o bot pega so o item da task e as categorias marcadas SEMPRE. Ao terminar a task volta ao modo escolhido acima.")
+tip(taskAuto, "TASK AUTOMATICA: enquanto uma task do Battle Pass esta em andamento, o bot pega so o item da task e as categorias marcadas SEMPRE. Ao terminar a task volta ao modo escolhido acima, mas os itens da categoria Task NAO sao pegos enquanto nao houver task em andamento.")
 tip(window.closeButton, "Fecha esta janela (tudo e salvo na hora).")
 tip(button, "Abre as categorias de loot: escolha quais itens o bot pega e em qual bag guarda.")
 

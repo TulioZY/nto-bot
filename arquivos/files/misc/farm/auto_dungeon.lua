@@ -528,6 +528,7 @@ layout = layout .. [[
 ]]
 
 window = setupUI(layout, g_ui.getRootWidget())
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, true) end
 window:hide()
 if db.windowPos then
     window:breakAnchors()

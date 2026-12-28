@@ -1121,6 +1121,7 @@ UIWindow
     ui.stopButton.onClick = function() BPTask.stop() update() end
     ui.closeButton.onClick = function() db.windowOpen = false ui:hide() end
     ui:hide()
+    if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(ui, true) end
     if BotPanelSkin then BotPanelSkin.register(ui, 40) end   -- fundo ajustavel em DESIGN DO BOT > Mais ajustes
     return ui
 end

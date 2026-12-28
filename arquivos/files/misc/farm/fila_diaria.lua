@@ -1181,6 +1181,7 @@ local window = setupUI(frame(520, 600, "~~ FILA DIARIA ~~", [[
 ]]), g_ui.getRootWidget())
 trace("janela principal criada")
 window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, true) end
 if BotPanelSkin then BotPanelSkin.register(window, 69) end
 trace("janela principal registrada")
 
@@ -1221,6 +1222,7 @@ local addWindow = setupUI(frame(370, 400, "~~ ADICIONAR PASSO ~~", ""
 ]]), g_ui.getRootWidget())
 trace("janela de adicionar criada")
 addWindow:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(addWindow, true) end
 if BotPanelSkin then BotPanelSkin.register(addWindow, 69) end
 
 trace("criando janela de regras")
@@ -1349,6 +1351,7 @@ local rules = setupUI(frame(300, 220, "~~ REGRAS DO PASSO ~~", [[
 ]]), g_ui.getRootWidget())
 trace("janela de regras criada")
 rules:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(rules, true) end
 if BotPanelSkin then BotPanelSkin.register(rules, 69) end
 
 window.closeX.onClick = function() clearHover() rules:hide() addWindow:hide() window:hide() end

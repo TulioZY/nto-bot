@@ -110,6 +110,40 @@ function BotPanelSkin.register(window, defaultPercent, key)
     pcall(function() window:setBackgroundColor(BotPanelSkin.color(chosen() or defaultPercent or 70)) end)
 end
 
+-- Altura ajustavel (padrao do Time Spell): barrinha branca na base + ResizeBorder nativo na borda de baixo.
+-- Chame uma vez por janela, ANTES do register. center = true quando a janela nasce com `anchors.centerIn` (a ancora e
+-- solta e a janela fica no mesmo lugar, senao a borda de baixo mexeria a janela toda). Janela que ja tem a borda e ignorada.
+function BotPanelSkin.grip(window, center)
+    if not window or window.botGrip then return end
+    window.botGrip = true
+    pcall(function()
+        if window:getChildById("bottomResizeBorder") or window:getChildById("designResizeBorder") then return end
+        local height = window:getHeight()
+        local low = math.max(120, math.min(height, math.floor(height * 0.6)))
+        local high = math.max(800, math.floor(height * 1.6))
+        setupUI([[
+UIWidget
+  id: botGripBar
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-bottom: 2
+  size: 60 3
+  background-color: #FFFFFF88
+  phantom: true
+]], window)
+        setupUI("ResizeBorder\n  id: botGripBorder\n  anchors.bottom: parent.bottom\n  anchors.left: parent.left\n  anchors.right: parent.right\n  height: 8\n  minimum: "
+            .. low .. "\n  maximum: " .. high .. "\n", window)
+        if center then
+            local root = g_ui.getRootWidget()
+            window:breakAnchors()
+            window:setPosition({
+                x = math.max(0, math.floor((root:getWidth() - window:getWidth()) / 2)),
+                y = math.max(0, math.floor((root:getHeight() - window:getHeight()) / 2)),
+            })
+        end
+    end)
+end
+
 -- percent = nil volta ao padrao de cada painel
 function BotPanelSkin.apply(percent)
     for _, item in ipairs(registered) do
