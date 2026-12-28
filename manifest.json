@@ -1,7 +1,8 @@
 {
- "versao": "2.1.8",
+ "versao": "2.1.9",
  "notas": [
-  "Player List: descricao no topo e caixa para adicionar automaticamente quem voce convidar para PT; a macro Invita PT convida sozinha quem esta na lista e aparece na tela"
+  "Fugas: a ordem da lista agora e a prioridade (independente da % de HP)",
+  "Fugas: o texto Proxima fuga mostra a fuga da vez na ordem da lista"
  ],
  "arquivos": [
   {
@@ -1660,19 +1661,23 @@
   },
   {
    "caminho": "files/misc/fugas_janela.lua",
-   "hash": "289665afd96b97c55ffc1187dcf914081b605d250bfb484790b9d6639029cfc4",
+   "hash": "b8937cb272ce5890dc2b146d0bd1783ee8698fcc5e6478948eb46ac8898ed0a4",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "289665afd96b97c55ffc1187dcf914081b605d250bfb484790b9d6639029cfc4"
+   ]
   },
   {
    "caminho": "files/misc/fugas_motor.lua",
-   "hash": "2b749907e1fd5bb14e71446217b9d37f0c53dec603064ae625a4080faff00118",
+   "hash": "b99e830e79e75a44fb59ae6adbedf9b4ff0edc8b37ae0100f48d2c64ee4d55f1",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "2b749907e1fd5bb14e71446217b9d37f0c53dec603064ae625a4080faff00118"
+   ]
   },
   {
    "caminho": "files/misc/hp.lua",

@@ -44,30 +44,36 @@ function Fugas.hasActive()
     return false
 end
 
+-- Qual fuga sai agora? A ORDEM DA LISTA e a prioridade, independente da % de HP de cada uma: percorre de cima para baixo
+-- e a primeira fuga ligada/valida/pronta e a "da vez". Ela sai quando o HP chega ao limite dela; ate la, as de baixo esperam.
+function Fugas.nextInLine()
+    for _, fuga in ipairs(list()) do
+        if fuga.enabled and allows(fuga) and ready(fuga) then return fuga end
+    end
+    return nil
+end
+
+function Fugas.nextToCast(health, extra)
+    local fuga = Fugas.nextInLine()
+    if fuga and health <= Spells.threshold(fuga.selfHealth) + (extra or 0) then return fuga end
+    return nil
+end
+
 -- o combo deve parar? so quando uma fuga vai realmente sair agora
 function Fugas.shouldStopCombo()
     if not enabledOn() then return false end
     if Fugas.hasActive() then return false end
-    local health = hppercent()
-    for _, fuga in ipairs(list()) do
-        if fuga.enabled and allows(fuga) and health <= Spells.threshold(fuga.selfHealth) + 3 and ready(fuga) then
-            return true
-        end
-    end
-    return false
+    return Fugas.nextToCast(hppercent(), 3) ~= nil
 end
 
 -- ---------------------------------------------------------------- lancar a fuga
 function Fugas.tick()
     if not enabledOn() or isInPz() then return end
     if Fugas.hasActive() then return end
-    local health = player:getHealthPercent()
-    for _, fuga in ipairs(list()) do
-        if fuga.enabled and allows(fuga) and health <= Spells.threshold(fuga.selfHealth) and ready(fuga) then
-            stopCombo = now + ACTIVE_STOP_MS
-            forceSay(fuga.spellCast)
-            break -- so a primeira fuga valida
-        end
+    local fuga = Fugas.nextToCast(player:getHealthPercent(), 0)
+    if fuga then
+        stopCombo = now + ACTIVE_STOP_MS
+        forceSay(fuga.spellCast)
     end
 end
 

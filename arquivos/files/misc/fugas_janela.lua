@@ -107,8 +107,8 @@ local function fugaStatus()
             if value.activeCooldown and value.activeCooldown >= now then
                 active = active or { name = name, left = value.activeCooldown - now }
             elseif not value.totalCooldown or value.totalCooldown <= now then
-                local percent = Spells.threshold(value.selfHealth)
-                if not nextOne or percent > nextOne.percent then nextOne = { name = name, percent = percent } end
+                -- a proxima e a primeira pronta NA ORDEM DA LISTA (a mesma que o motor usa), nao a de maior %
+                if not nextOne then nextOne = { name = name, percent = Spells.threshold(value.selfHealth) } end
             elseif not waiting or value.totalCooldown - now < waiting.left then
                 waiting = { name = name, left = value.totalCooldown - now }
             end
