@@ -1,0 +1,990 @@
+-- Painel JUTSUS ESPECIAIS (novo visual). Abre com o botao direito em JUTSUS ESPECIAIS (aba Main).
+-- Traps/Mundos e Stack: ao salvar, o jutsu tambem entra no Time Spell (contador) e nas Manual Keys (tecla); remover aqui
+-- remove dos dois. Outros: entra so no Time Spell. Retas: lista com prioridade (de cima para baixo).
+-- Esquerda: categorias + lista (arraste para reordenar). Direita: formulario. As regras ficam em especiais_motor.lua.
+if not (especiaisIcon and Especiais and PanelKit and scriptFuncs and firstLetterUpper) then return end
+
+local accent = corText or "#F072DC"
+local RED, GRAY, GREEN, CYAN = "#FF6B6B", "#9A9A9A", "#7EE08A", "#00FFFF"
+local db = Especiais.db
+local NL = string.char(10)
+
+-- ---------------------------------------------------------------- campos do formulario
+-- cada helper devolve o OTUI de um widget filho de um painel de formulario (6 espacos = filho de formTrap/formStack/...)
+local function labelAt(text, y, x, id)
+    return string.format("\n      Label\n%s        anchors.top: parent.top\n        anchors.left: parent.left\n        margin-top: %d\n        margin-left: %d\n"
+        .. "        font: verdana-11px-rounded\n        color: #9A9A9A\n%s        text: %s\n", id and ("        id: " .. id .. "\n") or "", y, x,
+        id and "        anchors.right: parent.right\n" or "", text)
+end
+
+local function comboAt(id, y, x, width)   -- gaveta (lista de selecionar), como no resto do bot
+    return string.format("\n      ComboBox\n        id: %s\n        anchors.top: parent.top\n        anchors.left: parent.left\n        margin-top: %d\n        margin-left: %d\n"
+        .. "        width: %d\n        height: 20\n        font: verdana-11px-rounded\n", id, y, x, width)
+end
+
+local function editAt(id, y, x, width)
+    local size = width and ("        width: " .. width .. "\n") or "        anchors.right: parent.right\n"
+    return string.format("      TextEdit\n        id: %s\n        anchors.top: parent.top\n        anchors.left: parent.left\n        margin-top: %d\n        margin-left: %d\n%s", id, y + 16, x, size)
+end
+
+local function field(text, id, y, x, width) return labelAt(text, y, x) .. editAt(id, y, x, width) end
+
+local function switchAt(id, text, y, x, width)
+    return string.format("\n      BotSwitch\n        id: %s\n        anchors.top: parent.top\n        anchors.left: parent.left\n        margin-top: %d\n        margin-left: %d\n"
+        .. "        width: %d\n        height: 20\n        text: %s\n        font: verdana-11px-rounded\n        image-source:\n        background-color: #FFFFFF14\n"
+        .. "        $on:\n          color: #F072DC\n        $!on:\n          color: #FFFFFF\n", id, y, x, width, text)
+end
+
+local function buttonAt(id, text, y, x, width, color)
+    return string.format("\n      Button\n        id: %s\n        anchors.top: parent.top\n        anchors.left: parent.left\n        margin-top: %d\n        margin-left: %d\n"
+        .. "        width: %d\n        height: 20\n        font: verdana-11px-rounded\n        text: %s\n%s", id, y, x, width, text,
+        color and ("        color: " .. color .. "\n") or "")
+end
+
+local function keyRow(prefix, y)   -- tecla (so leitura) + Capturar + Limpar
+    return labelAt("Tecla (Manual Keys)", y, 0)
+        .. string.format("      TextEdit\n        id: %sKey\n        anchors.top: parent.top\n        anchors.left: parent.left\n        margin-top: %d\n        width: 110\n        editable: false\n", prefix, y + 16)
+        .. buttonAt(prefix .. "Capture", "Capturar", y + 16, 118, 150, "#FFCA70") .. buttonAt(prefix .. "KeyClear", "Limpar", y + 16, 276, 60)
+end
+
+local function basics(prefix, jutsuLabel)   -- jutsu, nome na tela, recarga, dura
+    return field(jutsuLabel, prefix .. "Spell", 0, 0)
+        .. field("Nome na tela", prefix .. "Name", 40, 0, 170) .. field("Recarga (s)", prefix .. "Total", 40, 178, 70)
+        .. field("Dura (s)", prefix .. "Active", 40, 256, 70)
+end
+
+local trapFields = basics("t", "Jutsu") .. keyRow("t", 80)
+    .. field("Usar so com o alvo a ate (sqm, 1-10)", "tDist", 120, 0, 70) .. switchAt("tOnlyTarget", "So com alvo", 136, 178, 150)
+    .. field("Fala laranja do alvo que dispara o jutsu (opcional)", "tSpeech", 160, 0)
+
+-- Jutsu 2: a gaveta escolhe o tipo; so depois de escolher um tipo aparecem nome/ID, distancia e recarga (sSecondBox, escondido
+-- ate la). Os widgets de dentro ficam 2 niveis abaixo do painel de formulario: o texto ganha 2 espacos a mais.
+local function deeper(text) return (text:gsub("\n([^\n])", "\n  %1"):gsub("^([^\n])", "  %1")) end
+local secondBox = "\n      Panel\n        id: sSecondBox\n        anchors.top: parent.top\n        anchors.left: parent.left\n        anchors.right: parent.right\n"
+    .. "        margin-top: 206\n        height: 84\n"
+    .. deeper(labelAt("Nome do jutsu", 0, 0, "sSecondLabel") .. editAt("sSecond", 0, 0)
+        .. field("Trocar a (sqm)", "sSwitch", 40, 0, 70) .. field("Recarga (s)", "sSecondCd", 40, 104, 70))
+
+local stackFields = basics("s", "Jutsu do stack") .. keyRow("s", 80)
+    .. field("Usar so com o alvo a ate (sqm, 1-10)", "sDist", 120, 0, 70)
+    .. labelAt("Jutsu 2 (usado logo depois do stack)", 164, 0) .. comboAt("sKind", 180, 0, 230) .. secondBox
+
+local retaFields = field("Jutsu da reta", "rSpell", 0, 0)
+    .. field("Recarga (s)", "rTotal", 44, 0, 90) .. field("Alvo com HP% ate", "rHp", 44, 190, 90)
+    .. field("Alcance (sqm)", "rDist", 90, 0, 90) .. field("Outfit ID (0 = qualquer)", "rOutfit", 90, 190, 90) .. buttonAt("rOutfitNow", "Atual", 106, 288, 56)
+    .. switchAt("rMove", "Mover-se sozinho", 140, 0, 160) .. switchAt("rWho", "So players", 140, 168, 160)
+
+local outrosFields = basics("o", "Jutsu")
+    .. field("Usar com o MEU HP% ate", "oHp", 84, 0, 90) .. field("Alvo a ate (sqm, 1-10)", "oDist", 84, 190, 90)
+
+local TABS = { { "tabTrap", "Traps" }, { "tabStack", "Stack" }, { "tabReta", "Retas" }, { "tabOutros", "Outros" } }
+local tabsOtui = ""
+for index, tab in ipairs(TABS) do
+    tabsOtui = tabsOtui .. string.format([[
+
+  BotSwitch
+    id: %s
+    anchors.top: hint.bottom
+    anchors.left: %s
+    margin-top: 6
+    margin-left: %d
+    width: 78
+    height: 20
+    text: %s
+    font: verdana-11px-rounded
+    image-source:
+    background-color: #FFFFFF14
+    $on:
+      color: #F072DC
+    $!on:
+      color: #FFFFFF
+]], tab[1], index == 1 and "parent.left" or "prev.right", index == 1 and 12 or 4, tab[2])
+end
+
+local function formPanel(id, fields)
+    return string.format("\n    Panel\n      id: %s\n      anchors.top: parent.top\n      anchors.left: parent.left\n      anchors.right: parent.right\n      margin-top: 22\n      height: 300\n", id) .. fields
+end
+
+local window = setupUI([[
+UIWindow
+  size: 760 590
+  background-color: #000000B0
+  focusable: true
+  draggable: true
+  anchors.centerIn: parent
+
+  Label
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    text-align: center
+    font: verdana-11px-rounded
+    text: ~~ JUTSUS ESPECIAIS ~~
+    color: #FFFFFF
+
+  Button
+    id: closeX
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-right: 6
+    size: 16 16
+    color: #FF5555
+    font: verdana-11px-rounded
+
+  Label
+    id: hint
+    anchors.top: header.bottom
+    anchors.left: parent.left
+    width: 330
+    height: 30
+    margin-top: 8
+    margin-left: 12
+    font: verdana-11px-rounded
+    color: #9A9A9A
+    text-wrap: true
+    text-align: left
+]] .. tabsOtui .. [[
+
+  ScrollablePanel
+    id: listScroll
+    anchors.top: tabTrap.bottom
+    anchors.left: parent.left
+    anchors.bottom: separator.top
+    width: 330
+    margin-top: 6
+    margin-left: 12
+    margin-bottom: 8
+    vertical-scrollbar: listBar
+    Panel
+      id: rows
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      layout:
+        type: verticalBox
+        spacing: 3
+        fit-children: true
+
+  VerticalScrollBar
+    id: listBar
+    anchors.top: listScroll.top
+    anchors.bottom: listScroll.bottom
+    anchors.left: listScroll.right
+    margin-left: 2
+    step: 14
+    pixels-scroll: true
+
+  VerticalSeparator
+    id: divider
+    anchors.top: listScroll.top
+    anchors.bottom: listScroll.bottom
+    anchors.left: listBar.right
+    margin-left: 8
+
+  Panel
+    id: form
+    anchors.top: hint.bottom
+    anchors.bottom: listScroll.bottom
+    anchors.left: divider.right
+    anchors.right: parent.right
+    margin-top: 6
+    margin-left: 12
+    margin-right: 14
+
+    Label
+      id: formTitle
+      anchors.top: parent.top
+      anchors.left: parent.left
+      font: verdana-11px-rounded
+      color: #F072DC
+]] .. formPanel("formTrap", trapFields) .. formPanel("formStack", stackFields) .. formPanel("formReta", retaFields)
+.. formPanel("formOutros", outrosFields) .. [[
+
+    Label
+      id: help
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 312
+      height: 74
+      font: verdana-11px-rounded
+      color: #9A9A9A
+      text-wrap: true
+      text-align: left
+
+    Label
+      id: status
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 390
+      height: 16
+      font: verdana-11px-rounded
+      color: #FF6B6B
+
+    Button
+      id: save
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 412
+      width: 130
+      height: 22
+      font: verdana-11px-rounded
+      color: #7EE08A
+    Button
+      id: cancel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 412
+      margin-left: 138
+      width: 100
+      height: 22
+      font: verdana-11px-rounded
+      text: Novo
+    Button
+      id: test
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 412
+      margin-left: 246
+      width: 90
+      height: 22
+      font: verdana-11px-rounded
+      text: Testar
+      color: #00FFFF
+
+  HorizontalSeparator
+    id: separator
+    anchors.right: parent.right
+    anchors.left: parent.left
+    anchors.bottom: closeButton.top
+    margin-bottom: 6
+    margin-left: 8
+    margin-right: 8
+
+  Button
+    id: closeButton
+    text: Fechar
+    font: verdana-11px-rounded
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    margin-bottom: 10
+    size: 100 22
+]], g_ui.getRootWidget())
+window:hide()
+if BotPanelSkin and BotPanelSkin.grip then BotPanelSkin.grip(window, true) end
+if BotPanelSkin then BotPanelSkin.register(window, 69) end
+
+local function child(id) return window:recursiveGetChildById(id) end
+local rowsPanel = child("rows")
+local hint = child("hint")
+local F = {}
+for _, id in ipairs({ "formTitle", "formTrap", "formStack", "formReta", "formOutros", "help", "status", "save", "cancel", "test",
+    "tabTrap", "tabStack", "tabReta", "tabOutros",
+    "tSpell", "tName", "tTotal", "tActive", "tKey", "tCapture", "tKeyClear", "tDist", "tOnlyTarget", "tSpeech",
+    "sSpell", "sName", "sTotal", "sActive", "sKey", "sCapture", "sKeyClear", "sDist", "sSwitch", "sSecondCd", "sKind", "sSecond", "sSecondBox", "sSecondLabel",
+    "rSpell", "rTotal", "rHp", "rDist", "rOutfit", "rOutfitNow", "rMove", "rWho",
+    "oSpell", "oName", "oTotal", "oActive", "oHp", "oDist" }) do F[id] = child(id) end
+
+local trim = PanelKit.trim
+local note = PanelKit.noteFor(F.status, RED)
+
+-- ---------------------------------------------------------------- dicas
+local function counterTips(p)
+    F[p .. "Name"]:setTooltip("Nome do contador que aparece na tela (Time Spell). Vazio = o proprio jutsu.")
+    F[p .. "Total"]:setTooltip("Recarga total do jutsu, em segundos. Vai para o contador do Time Spell.")
+    F[p .. "Active"]:setTooltip("Quanto tempo o efeito fica ativo, em segundos (0 = sem tempo ativo).")
+end
+counterTips("t")
+counterTips("s")
+counterTips("o")
+F.tSpell:setTooltip("Nome do jutsu (a fala). Ex.: shouton suishou rousou")
+F.tKey:setTooltip("Tecla ou botao do mouse. Fica gravada em MANUAL KEYS (que precisa estar ligado). Vazio = sem tecla.")
+F.tCapture:setTooltip("Clique e aperte a tecla, combinacao (ex.: Ctrl+Q) ou botao do mouse (meio/lateral). Esc cancela.")
+F.tDist:setTooltip("Usa o jutsu so se o alvo estiver a ate X sqm de voce (1 a 10, padrao 7). Vale para a tecla e para a fala do alvo.")
+F.tOnlyTarget:setTooltip("So age enquanto voce estiver atacando um alvo.")
+F.tSpeech:setTooltip("Exemplo: kawarimi" .. NL .. "Quando o seu alvo falar essa mensagem laranja, o jutsu sai sozinho"
+    .. NL .. "(precisa do botao JUTSUS ESPECIAIS ligado).")
+F.sSpell:setTooltip("Jutsu do stack (o que leva voce ate o alvo). Ex.: shunshin no shisui")
+F.sKey:setTooltip("Tecla ou botao do mouse que voce SEGURA para rodar a sequencia. Fica em MANUAL KEYS (sem jutsu: so pausa o combo)." .. NL
+    .. "Precisa do botao MANUAL KEYS ligado.")
+F.sCapture:setTooltip("Clique e aperte a tecla, combinacao (ex.: Ctrl+Q) ou botao do mouse (meio/lateral). Esc cancela.")
+F.sDist:setTooltip("Stack sempre exige um alvo atacado. So age se o alvo estiver a ate X sqm de voce (1 a 10, padrao 7).")
+F.sSwitch:setTooltip("Alvo mais longe que isso: usa o STACK. Alvo a ate X sqm (padrao 2): usa o Jutsu 2.")
+F.sSecondCd:setTooltip("Recarga do Jutsu 2, em segundos (padrao 2).")
+F.sSecond:setTooltip("Reta/Mundo: o nome do jutsu 2." .. NL .. "Item: o ID do item (numero).")
+F.rSpell:setTooltip("Nome do jutsu da reta. Ex.: katon kairyudan no jutsu")
+F.rTotal:setTooltip("Recarga da reta em segundos. O bot espera esse tempo antes de usar de novo.")
+F.rHp:setTooltip("Usa a reta quando o ALVO estiver com essa % de vida ou menos (100 = sempre).")
+F.rDist:setTooltip("Alcance maximo em sqm (1 a 10, padrao 2).")
+F.rOutfit:setTooltip("Usa a reta so com esta outfit (ID do visual). 0 ou vazio = qualquer outfit." .. NL
+    .. "Exemplo (Madara): duas retas so existem no modo Rikkudou (a transformacao)." .. NL
+    .. "Ponha aqui o ID da outfit do Rikkudou e elas so serao usadas nessa forma." .. NL
+    .. "Dica: transforme o personagem e clique em Atual para pegar o ID.")
+F.rOutfitNow:setTooltip("Pega o ID da outfit que o personagem esta usando agora.")
+F.rMove:setTooltip("DESLIGADO: so vira para o alvo (Face Target V1). A reta sai quando o alvo esta na mesma linha/coluna." .. NL
+    .. "LIGADO: alem de virar, da um passo quando o alvo esta no mesmo SQM ou colado na diagonal, para ficar de frente (Face Target V2).")
+F.rWho:setTooltip("Quando mover-se sozinho estiver ligado: andar so para ficar de frente de PLAYERS, ou tambem de monstros.")
+F.oSpell:setTooltip("Jutsu que so pode ser usado com alvo, mas que funciona como fuga.")
+F.oHp:setTooltip("Usa o jutsu quando o SEU HP estiver nessa % ou menos (soma o bonus por atacante, como as Fugas).")
+F.oDist:setTooltip("So usa com o alvo a ate X sqm (1 a 10, padrao 7).")
+F.test:setTooltip("Lanca o jutsu agora, para conferir se o nome esta certo")
+
+-- ---------------------------------------------------------------- categorias
+-- key/capture = a categoria tem tecla (Manual Keys); counter = a categoria cria contador no Time Spell
+local CATS = {
+    trap = { list = function() return db.traps end, form = "formTrap", tab = "tabTrap", spell = "tSpell", key = true,
+        counter = true, title = "TRAP / MUNDO", add = "Adicionar trap",
+        help = "Salvar cria tambem o contador no Time Spell e a tecla no Manual Keys; remover aqui remove dos dois." .. NL
+        .. "Com o botao JUTSUS ESPECIAIS ligado, a fala laranja do alvo dispara o trap (ex.: kawarimi)." },
+    stack = { list = function() return db.stacks end, form = "formStack", tab = "tabStack", spell = "sSpell", key = true,
+        counter = true, title = "STACK", add = "Adicionar stack",
+        help = "Segure a tecla: alvo longe = usa o stack; alvo perto = usa o Jutsu 2 (se voce escolher um)." .. NL
+        .. "Precisa do botao MANUAL KEYS ligado. Jutsu 2 do tipo Reta: vira e anda sozinho (como as Retas)." },
+    reta = { list = function() return db.retas end, form = "formReta", tab = "tabReta", spell = "rSpell", title = "RETA",
+        add = "Adicionar reta",
+        help = "Retas: de cima para baixo, a primeira que se aplica sai (alvo com HP baixo, outfit certa, fora de recarga)." .. NL
+        .. "Precisa do botao JUTSUS ESPECIAIS ligado e de um alvo atacado." .. NL
+        .. "Mover-se sozinho desligado: so vira para o alvo. Ligado: tambem da um passo quando o alvo esta no mesmo SQM ou na diagonal." },
+    outros = { list = function() return db.outros end, form = "formOutros", tab = "tabOutros", spell = "oSpell", counter = true,
+        title = "OUTRO JUTSU", add = "Adicionar jutsu",
+        help = "Jutsu que so existe com alvo mas funciona como fuga. Sai com o seu HP no limite e um alvo ao alcance." .. NL
+        .. "Nao entra na lista do painel de Fugas: nao espera outra fuga e nao trava as demais." .. NL
+        .. "Precisa do botao JUTSUS ESPECIAIS ligado." },
+}
+local ORDER = { "trap", "stack", "reta", "outros" }
+
+local category = "trap"
+local selected = nil
+local rows = {}
+local build
+
+local function cat() return CATS[category] end
+local function listOf() return cat().list() end
+
+-- ---------------------------------------------------------------- vinculos (Time Spell / Manual Keys)
+local function keyList() return (storageProfiles and storageProfiles.keySpells) or {} end
+
+local function keyOf(entry)
+    for _, mk in ipairs(keyList()) do
+        if mk.especialId == entry.id then return mk end
+    end
+    return nil
+end
+
+local function keyConflict(key, entry)
+    for _, mk in ipairs(keyList()) do
+        if mk.keyPress == key and mk.especialId ~= entry.id then return mk end
+    end
+    return nil
+end
+
+-- trap: a tecla usa o jutsu; stack: entrada sem jutsu (so pausa o combo; o motor roda a sequencia enquanto a tecla esta segurada)
+local function applyKey(entry, key, isStack)
+    local keys = keyList()
+    local mk = keyOf(entry)
+    if key == "" then
+        if mk then
+            for position, value in ipairs(keys) do
+                if value == mk then table.remove(keys, position) break end
+            end
+            for position, value in ipairs(keys) do value.index = position end
+            pcall(Jutsus.save)
+        end
+        return
+    end
+    local cast = isStack and "" or entry.spell
+    local only = (not isStack and entry.onlyTarget) and true or nil
+    if mk then
+        mk.keyPress, mk.spellCast, mk.onlyWithTarget = key, cast, only
+    else
+        keys[#keys + 1] = { index = #keys + 1, spellCast = cast, keyPress = key, enabled = true, onlyWithTarget = only, especialId = entry.id }
+    end
+    pcall(Jutsus.save)
+end
+
+local function tsAll() return TimeSpellConfig and TimeSpellConfig.spells end
+
+local function tsDrop(name)
+    local widgets = TimeSpellWidgets
+    local widget = widgets and widgets[name]
+    if widget then
+        pcall(function() widget:destroy() end)
+        widgets[name] = nil
+    end
+end
+
+local function tsMine(entry, name)
+    local all = tsAll()
+    local found = all and name and all[name]
+    if found and found.especialId == entry.id then return found end
+    return nil
+end
+
+-- cria/atualiza o contador do Time Spell. Devolve um aviso se ja existia um contador do usuario para o jutsu.
+local function applyTimeSpell(entry, oldSpell)
+    local all = tsAll()
+    if not all then return nil end
+    local mine = tsMine(entry, oldSpell) or tsMine(entry, entry.spell)
+    local other = all[entry.spell]
+    if other and other ~= mine then return "Ja existe um contador do Time Spell para esse jutsu: mantido como estava." end
+    local total, active = math.floor(entry.total * 1000 + 0.5), math.floor((entry.active or 0) * 1000 + 0.5)
+    if mine then
+        if mine.spell ~= entry.spell then
+            all[mine.spell] = nil
+            tsDrop(mine.spell)
+            all[entry.spell] = mine
+        end
+        mine.spell, mine.onScreen, mine.activeTime, mine.totalTime = entry.spell, entry.onScreen, active, total
+    else
+        local count = 0
+        for _ in pairs(all) do count = count + 1 end
+        all[entry.spell] = { index = count + 1, spell = entry.spell, onScreen = entry.onScreen, activeTime = active, activeCd = 0,
+            totalTime = total, totalCd = 0, x = 0, y = 39, enabled = true, especialId = entry.id }
+    end
+    pcall(timeSpellConfigSave)
+    return nil
+end
+
+local function removeTimeSpell(entry)
+    local all = tsAll()
+    if not all then return end
+    local names = {}
+    for name, value in pairs(all) do
+        if value.especialId == entry.id then names[#names + 1] = name end
+    end
+    for _, name in ipairs(names) do
+        all[name] = nil
+        tsDrop(name)
+    end
+    if #names > 0 then
+        local ordered = {}
+        for _, value in pairs(all) do ordered[#ordered + 1] = value end
+        table.sort(ordered, function(a, b) return (a.index or 0) < (b.index or 0) end)
+        for position, value in ipairs(ordered) do value.index = position end
+        pcall(timeSpellConfigSave)
+    end
+end
+
+-- ---------------------------------------------------------------- linhas
+local ROW = [[
+UIWidget
+  height: 44
+  background-color: #FFFFFF12
+  focusable: true
+  draggable: true
+  UIWidget
+    id: badge
+    phantom: true
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    width: 96
+    background-color: #00000066
+  Label
+    id: caption
+    phantom: true
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 5
+    width: 96
+    font: verdana-11px-rounded
+    text-align: center
+    color: #9A9A9A
+  Label
+    id: key
+    phantom: true
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 22
+    width: 96
+    font: verdana-11px-rounded
+    text-align: center
+    color: #F072DC
+  Label
+    id: name
+    phantom: true
+    anchors.top: parent.top
+    anchors.left: badge.right
+    anchors.right: parent.right
+    margin-top: 6
+    margin-left: 8
+    margin-right: 66
+    font: verdana-11px-rounded
+    text-align: left
+    color: #FFFFFF
+  Label
+    id: tags
+    phantom: true
+    anchors.top: name.bottom
+    anchors.left: badge.right
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 8
+    font: verdana-11px-rounded
+    text-align: left
+    color: #9A9A9A
+  Button
+    id: rm
+    text: X
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-right: 6
+    size: 20 18
+    color: #FF5555
+    font: verdana-11px-rounded
+  Button
+    id: en
+    text: ON
+    anchors.top: parent.top
+    anchors.right: rm.left
+    margin-top: 6
+    margin-right: 3
+    size: 32 18
+    font: verdana-11px-rounded
+]]
+
+local KINDS = { "none", "reta", "mundo", "item", "itemAlvo" }
+local KIND_TEXT = { none = "Sem Jutsu 2", reta = "Reta", mundo = "Mundo", item = "Item (em mim)", itemAlvo = "Item (no alvo)" }
+local KIND_LABEL = { reta = "Nome do jutsu da reta", mundo = "Nome do jutsu do mundo", item = "ID do item (em voce)",
+    itemAlvo = "ID do item (no alvo)" }
+local kindByText = {}
+for kind, text in pairs(KIND_TEXT) do kindByText[text] = kind end
+
+local function paintRow(row)
+    local entry = row.entry
+    local tags = {}
+    row.name:setText(firstLetterUpper(tostring(entry.spell or "")))
+    if category == "trap" or category == "stack" then
+        local mk = keyOf(entry)
+        row.caption:setText("TECLA")
+        row.key:setText(mk and ("[ " .. tostring(mk.keyPress) .. " ]") or "sem tecla")
+        tags[#tags + 1] = "ate " .. tostring(entry.dist or 7) .. " sqm"
+        if entry.onlyTarget then tags[#tags + 1] = "so alvo" end
+        if category == "trap" and entry.speech and entry.speech ~= "" then tags[#tags + 1] = "fala: " .. entry.speech end
+        if category == "stack" and entry.second and entry.second ~= "none" then
+            local second = (entry.second == "item" or entry.second == "itemAlvo") and ("item " .. tostring(entry.itemId))
+                or (entry.second .. " " .. tostring(entry.secondSpell or ""))
+            tags[#tags + 1] = "+ " .. second
+        end
+    elseif category == "reta" then
+        row.caption:setText("ALVO COM")
+        row.key:setText("HP <= " .. tostring(entry.hp or 100) .. "%")
+        tags[#tags + 1] = entry.move and ((entry.moveWho == "ambos") and "anda (players e mobs)" or "anda (so players)") or "so vira"
+        if (tonumber(entry.outfit) or 0) > 0 then tags[#tags + 1] = "outfit " .. tostring(entry.outfit) end
+    else
+        row.caption:setText("MEU HP")
+        row.key:setText("<= " .. tostring(entry.hp or 30) .. "%")
+        tags[#tags + 1] = "alvo ate " .. tostring(entry.dist or 7) .. " sqm"
+        tags[#tags + 1] = "recarga " .. tostring(entry.total or "?") .. "s"
+    end
+    row.tags:setText(table.concat(tags, " | "))
+    row.en:setText(entry.enabled and "ON" or "OFF")
+    row.en:setColor(entry.enabled and GREEN or GRAY)
+    row.widget:setBackgroundColor(entry == selected and "#FFFFFF38" or "#FFFFFF12")
+end
+
+-- ---------------------------------------------------------------- formulario
+local capturing = false
+local capturedKey = ""
+
+local function setCapturing(on)
+    capturing = on
+    for _, id in ipairs({ "tCapture", "sCapture" }) do
+        F[id]:setText(on and "Aperte a tecla... (Esc)" or "Capturar")
+        F[id]:setColor(on and accent or "#FFCA70")
+    end
+end
+
+local function setKey(text)
+    capturedKey = text or ""
+    F.tKey:setText(capturedKey)
+    F.sKey:setText(capturedKey)
+end
+
+local function setFlag(widget, value)
+    widget.flag = value and true or false
+    widget:setOn(widget.flag)
+end
+
+local function setWho(value)   -- "players" | "ambos"
+    F.rWho.who = value
+    F.rWho:setText(value == "ambos" and "Players e mobs" or "So players")
+end
+
+local settingKind = false
+local function setKind(value)   -- escolhe o tipo do Jutsu 2 e mostra/esconde as opcoes dele
+    value = KIND_TEXT[value] and value or "none"
+    F.sKind.kind = value
+    settingKind = true
+    F.sKind:setCurrentOption(KIND_TEXT[value], true)
+    settingKind = false
+    F.sSecondBox:setVisible(value ~= "none")
+    if value ~= "none" then F.sSecondLabel:setText(KIND_LABEL[value]) end
+end
+
+local function showCategory()
+    for _, key in ipairs(ORDER) do
+        F[CATS[key].form]:setVisible(key == category)
+        F[CATS[key].tab]:setOn(key == category)
+    end
+    F.help:setText(cat().help)
+end
+
+local function clearForm()
+    selected = nil
+    setCapturing(false)
+    setKey("")
+    for _, id in ipairs({ "tSpell", "tName", "tTotal", "tActive", "tSpeech", "sSpell", "sName", "sTotal", "sActive", "sSecond",
+        "rSpell", "oSpell", "oName", "oTotal", "oActive" }) do F[id]:setText("") end
+    F.tDist:setText("7")
+    F.sDist:setText("7")
+    F.sSwitch:setText("2")
+    F.sSecondCd:setText("2")
+    F.rDist:setText("2")
+    F.rHp:setText("50")
+    F.rTotal:setText("2")
+    F.rOutfit:setText("0")
+    F.oHp:setText("30")
+    F.oDist:setText("7")
+    setFlag(F.tOnlyTarget, false)
+    setFlag(F.rMove, false)
+    setWho("players")
+    setKind("none")
+    F.formTitle:setText("NOVO: " .. cat().title)
+    F.save:setText(cat().add)
+    F.cancel:setVisible(false)
+end
+
+local function loadForm(entry)
+    setCapturing(false)
+    if category == "trap" then
+        F.tSpell:setText(tostring(entry.spell or ""))
+        F.tName:setText(tostring(entry.onScreen or ""))
+        F.tTotal:setText(tostring(entry.total or ""))
+        F.tActive:setText(tostring(entry.active or 0))
+        F.tDist:setText(tostring(entry.dist or 7))
+        F.tSpeech:setText(tostring(entry.speech or ""))
+        setFlag(F.tOnlyTarget, entry.onlyTarget)
+        local mk = keyOf(entry)
+        setKey(mk and tostring(mk.keyPress or "") or "")
+    elseif category == "stack" then
+        F.sSpell:setText(tostring(entry.spell or ""))
+        F.sName:setText(tostring(entry.onScreen or ""))
+        F.sTotal:setText(tostring(entry.total or ""))
+        F.sActive:setText(tostring(entry.active or 0))
+        F.sDist:setText(tostring(entry.dist or 7))
+        F.sSwitch:setText(tostring(entry.switch or 2))
+        F.sSecondCd:setText(tostring(entry.secondCd or 2))
+        setKind(entry.second or "none")
+        local isItem = entry.second == "item" or entry.second == "itemAlvo"
+        F.sSecond:setText(tostring(isItem and (entry.itemId or "") or (entry.secondSpell or "")))
+        local mk = keyOf(entry)
+        setKey(mk and tostring(mk.keyPress or "") or "")
+    elseif category == "reta" then
+        F.rSpell:setText(tostring(entry.spell or ""))
+        F.rTotal:setText(tostring(entry.total or ""))
+        F.rHp:setText(tostring(entry.hp or 100))
+        F.rDist:setText(tostring(entry.dist or 2))
+        F.rOutfit:setText(tostring(entry.outfit or 0))
+        setFlag(F.rMove, entry.move)
+        setWho(entry.moveWho == "ambos" and "ambos" or "players")
+    else
+        F.oSpell:setText(tostring(entry.spell or ""))
+        F.oName:setText(tostring(entry.onScreen or ""))
+        F.oTotal:setText(tostring(entry.total or ""))
+        F.oActive:setText(tostring(entry.active or 0))
+        F.oHp:setText(tostring(entry.hp or 30))
+        F.oDist:setText(tostring(entry.dist or 7))
+    end
+    F.formTitle:setText("EDITANDO: " .. cat().title)
+    F.save:setText("Salvar alteracoes")
+    F.cancel:setVisible(true)
+end
+
+local function choose(entry)
+    selected = entry
+    for _, row in ipairs(rows) do paintRow(row) end
+    loadForm(entry)
+    note("")
+end
+
+onKeyPress(function(keys)
+    if not capturing then return end
+    local name = tostring(keys or "")
+    if name == "Escape" then
+        setCapturing(false)
+        return note("Captura cancelada.")
+    end
+    if name == "" or name == "Ctrl" or name == "Shift" or name == "Alt" then return end
+    setKey(name)
+    setCapturing(false)
+    note("Tecla capturada: " .. name, GREEN)
+end)
+
+macro(20, function()   -- botoes do mouse (3 em diante; esquerdo/direito ficam livres para clicar na interface)
+    if not capturing then return end
+    for n = 3, 12 do
+        local ok, held = pcall(function() return g_mouse and g_mouse.isPressed(n) end)
+        if ok and held then
+            local prefix = ""
+            for _, mod in ipairs({ "Ctrl", "Shift", "Alt" }) do
+                local okm, down = pcall(function() return isKeyPressed and isKeyPressed(mod) end)
+                if okm and down then prefix = prefix .. mod .. "+" end
+            end
+            local name = prefix .. "Mouse" .. n
+            setKey(name)
+            setCapturing(false)
+            note("Botao do mouse capturado: " .. name, GREEN)
+            return
+        end
+    end
+end)
+
+for _, id in ipairs({ "tCapture", "sCapture" }) do
+    F[id].onClick = function()
+        setCapturing(not capturing)
+        if capturing then note("Aperte a tecla (ou combinacao) que quer usar.", CYAN) else note("") end
+    end
+end
+for _, id in ipairs({ "tKeyClear", "sKeyClear" }) do
+    F[id].onClick = function()
+        setCapturing(false)
+        setKey("")
+    end
+end
+F.tOnlyTarget.onClick = function() setFlag(F.tOnlyTarget, not F.tOnlyTarget.flag) end
+F.rMove.onClick = function() setFlag(F.rMove, not F.rMove.flag) end
+F.rWho.onClick = function() setWho(F.rWho.who == "ambos" and "players" or "ambos") end
+for _, kind in ipairs(KINDS) do F.sKind:addOption(KIND_TEXT[kind]) end
+F.sKind.onOptionChange = function(widget, text)
+    if settingKind then return end
+    setKind(kindByText[text] or "none")
+end
+F.sKind:setTooltip("Jutsu usado logo depois do stack, quando o alvo estiver perto." .. NL
+    .. "Reta: vira/anda e usa. Mundo: fala o jutsu. Item: usa o item (por ID) em voce ou no alvo." .. NL
+    .. "Escolha um tipo para ver as opcoes (nome/ID, distancia e recarga).")
+F.rOutfitNow.onClick = function()
+    local ok, outfit = pcall(function() return player:getOutfit().type end)
+    if ok and outfit then
+        F.rOutfit:setText(tostring(outfit))
+        note("Outfit atual: " .. tostring(outfit), GREEN)
+    end
+end
+
+local function number(widget, default, low, high)
+    local value = tonumber((trim(widget:getText()):gsub(",", ".")))
+    if value == nil then value = default end
+    return math.max(low, math.min(high, value))
+end
+
+local function duplicateSpell(spell, ignore)
+    for _, entry in ipairs(listOf()) do
+        if entry ~= ignore and entry.spell == spell then return true end
+    end
+    return false
+end
+
+-- leitura comum de jutsu/nome/recarga/dura (Traps, Stack e Outros)
+local function readCounter(p, spellLabel)
+    local spell = trim(F[p .. "Spell"]:getText()):lower()
+    if spell == "" then return nil, "Digite " .. spellLabel .. "." end
+    local total = tonumber((trim(F[p .. "Total"]:getText()):gsub(",", ".")))
+    if not total or total <= 0 then return nil, "Informe a recarga em segundos (maior que 0)." end
+    local name = trim(F[p .. "Name"]:getText())
+    if name == "" then name = firstLetterUpper(spell) end
+    return { spell = spell, onScreen = name, total = total, active = math.max(0, number(F[p .. "Active"], 0, 0, 3600)) }
+end
+
+local READ = {}
+function READ.trap()
+    local data, problem = readCounter("t", "o jutsu")
+    if not data then return nil, problem end
+    data.dist = math.floor(number(F.tDist, 7, 1, 10))
+    data.onlyTarget = F.tOnlyTarget.flag == true
+    data.speech = trim(F.tSpeech:getText()):lower()
+    return data
+end
+
+function READ.stack()
+    local data, problem = readCounter("s", "o jutsu do stack")
+    if not data then return nil, problem end
+    data.dist = math.floor(number(F.sDist, 7, 1, 10))
+    data.second = F.sKind.kind or "none"
+    if data.second == "none" then return data end
+    data.switch = math.floor(number(F.sSwitch, 2, 1, 10))
+    data.secondCd = math.max(0, number(F.sSecondCd, 2, 0, 3600))
+    local second = trim(F.sSecond:getText())
+    if data.second == "item" or data.second == "itemAlvo" then
+        local id = tonumber(second)
+        if not id or id < 100 then return nil, "Informe o ID do item do Jutsu 2 (numero)." end
+        data.itemId = math.floor(id)
+    else
+        if second == "" then return nil, "Digite o nome do Jutsu 2." end
+        data.secondSpell = second:lower()
+    end
+    return data
+end
+
+function READ.reta()
+    local spell = trim(F.rSpell:getText()):lower()
+    if spell == "" then return nil, "Digite o jutsu da reta." end
+    return { spell = spell, total = math.max(0, number(F.rTotal, 2, 0, 3600)), hp = math.floor(number(F.rHp, 50, 1, 100)),
+        dist = math.floor(number(F.rDist, 2, 1, 10)), outfit = math.max(0, math.floor(number(F.rOutfit, 0, 0, 100000))),
+        move = F.rMove.flag == true, moveWho = F.rWho.who == "ambos" and "ambos" or "players" }
+end
+
+function READ.outros()
+    local data, problem = readCounter("o", "o jutsu")
+    if not data then return nil, problem end
+    data.hp = math.floor(number(F.oHp, 30, 1, 100))
+    data.dist = math.floor(number(F.oDist, 7, 1, 10))
+    return data
+end
+
+F.save.onClick = function()
+    local data, problem = READ[category]()
+    if not data then return note(problem) end
+    if duplicateSpell(data.spell, selected) then return note("Esse jutsu ja esta na lista. Selecione-o para editar.") end
+    local entry = selected
+    local oldSpell = entry and entry.spell
+    local current = cat()
+    if current.key then
+        local conflict = capturedKey ~= "" and keyConflict(capturedKey, entry or { id = -1 })
+        if conflict then
+            local other = trim(conflict.spellCast)
+            return note("A tecla " .. capturedKey .. " ja esta em uso" .. (other ~= "" and (" por " .. other) or "") .. " (Manual Keys).")
+        end
+    end
+    if not entry then
+        entry = { id = Especiais.newId(), enabled = true }
+        local list = listOf()
+        list[#list + 1] = entry
+    end
+    for k, v in pairs(data) do entry[k] = v end
+    if category == "stack" then   -- o 2o passo e jutsu OU item: limpa o que nao vale mais
+        if entry.second == "none" then entry.secondSpell, entry.itemId = nil, nil
+        elseif entry.second == "item" or entry.second == "itemAlvo" then entry.secondSpell = nil else entry.itemId = nil end
+    end
+    local warning
+    if current.key then applyKey(entry, capturedKey, category == "stack") end
+    if current.counter then warning = applyTimeSpell(entry, oldSpell) end
+    if selected then
+        for _, row in ipairs(rows) do paintRow(row) end
+        return note(warning or "Alteracoes salvas.", warning and RED or GREEN)
+    end
+    build()
+    clearForm()
+    note(warning or "Adicionado.", warning and RED or GREEN)
+end
+
+F.cancel.onClick = function()
+    clearForm()
+    for _, row in ipairs(rows) do paintRow(row) end
+    note("")
+end
+
+F.test.onClick = function()
+    local spell = trim(F[cat().spell]:getText()):lower()
+    if spell == "" then return note("Digite o jutsu para testar.") end
+    say(spell)
+    note("Testando: " .. spell, GREEN)
+end
+
+-- ---------------------------------------------------------------- lista
+local function makeRow(entry)
+    local widget = setupUI(ROW, rowsPanel)
+    local row = { widget = widget, entry = entry }
+    for _, id in ipairs({ "caption", "key", "name", "tags", "rm", "en" }) do row[id] = widget:recursiveGetChildById(id) end
+    widget.row = row
+    rows[#rows + 1] = row
+
+    widget.onClick = function() choose(entry) end
+    row.en.onClick = function()
+        entry.enabled = not entry.enabled
+        paintRow(row)
+    end
+    row.en:setTooltip("Ligar/desligar")
+    row.rm:setTooltip("Remover (clique duas vezes)")
+    PanelKit.confirmClick(row.rm, function()
+        local list = listOf()
+        for position, value in ipairs(list) do
+            if value == entry then table.remove(list, position) break end
+        end
+        local current = cat()
+        if current.key then applyKey(entry, "", category == "stack") end
+        if current.counter then removeTimeSpell(entry) end
+        if selected == entry then clearForm() end
+        build()
+    end)
+
+    PanelKit.enableReorder(widget, rowsPanel, {
+        onDrop = function(ordered) PanelKit.replaceOrder(listOf(), ordered) end,
+    })
+
+    paintRow(row)
+    return row
+end
+
+build = function()
+    for _, widget in ipairs(rowsPanel:getChildren()) do widget:destroy() end
+    rows = {}
+    local list = listOf()
+    for _, entry in ipairs(list) do makeRow(entry) end
+    if #list == 0 then PanelKit.emptyLabel(rowsPanel, "Nada aqui ainda. Use o formulario ao lado.") end
+end
+
+local function setCategory(value)
+    category = value
+    showCategory()
+    clearForm()
+    build()
+    note("")
+end
+for _, key in ipairs(ORDER) do
+    F[CATS[key].tab].onClick = function() setCategory(key) end
+end
+
+local function updateHint()
+    local on = db.on == true
+    hint:setText((on and "JUTSUS ESPECIAIS ligado." or "JUTSUS ESPECIAIS DESLIGADO (ligue no botao da aba).") .. NL
+        .. "ON/OFF liga a linha | X remove | arraste para ordenar")
+    hint:setColor(on and GREEN or RED)
+end
+
+local function close()
+    setCapturing(false)
+    window:hide()
+end
+child("closeButton").onClick = close
+child("closeX").onClick = close
+
+local function open()
+    showCategory()
+    clearForm()
+    build()
+    note("")
+    updateHint()
+    window:show()
+    window:raise()
+    window:focus()
+end
+
+-- botao direito em JUTSUS ESPECIAIS abre este painel; clique normal fecha
+especiaisIcon.onMouseRelease = function(widget, mousePos, mouseButton)
+    if mouseButton == 2 then
+        local ok, err = pcall(open)
+        if not ok then warn("[Jutsus Especiais] erro ao abrir o painel: " .. tostring(err)) end
+    else
+        window:hide()
+    end
+end
+
+macro(500, function()
+    if window:isVisible() then updateHint() end
+end)

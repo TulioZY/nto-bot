@@ -380,6 +380,8 @@ UIWidget
 
 -- o C_Loader pergunta aqui antes de usar/pausar por uma tecla ("So com alvo")
 function ManualKeyAllowed(entry)
+    -- teclas criadas pelo painel JUTSUS ESPECIAIS (trap ligado e alvo dentro do alcance)
+    if entry and entry.especialId and EspeciaisKeyAllowed and not EspeciaisKeyAllowed(entry) then return false end
     if entry and entry.onlyWithTarget then
         local ok, attacking = pcall(function() return g_game.isAttacking() and g_game.getAttackingCreature() ~= nil end)
         return ok and attacking == true

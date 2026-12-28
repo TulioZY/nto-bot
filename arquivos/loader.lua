@@ -59,7 +59,7 @@ end
 -- paineis: a ordem importa
 local function paineis()
     group("misc/paineis", {
-        "kit", "buffs", "combo", "fugas", "keys", "main_hover", "player_list", "sense_efeito", "time_enemy", "time_spell", "importar",
+        "kit", "buffs", "combo", "fugas", "keys", "especiais", "main_hover", "player_list", "sense_efeito", "time_enemy", "time_spell", "importar",
     }, "User")
 end
 
@@ -110,6 +110,7 @@ unit("misc/buffs_motor")   -- buffs: uso, recarga e contador na tela
 unit("misc/combo_motor")   -- combo nativo
 unit("misc/keys_motor")   -- Manual Keys
 unit("misc/fugas_motor")   -- fugas
+unit("misc/especiais_motor")   -- JUTSUS ESPECIAIS: botao, traps e retas
 extras({ "contador_invi", "contador_trap", "containers", "counter_spell", "face_target" })
 unit("misc/follow_target")
 unit("misc/hp")

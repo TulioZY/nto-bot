@@ -1,8 +1,7 @@
 {
- "versao": "2.1.10",
+ "versao": "2.1.11",
  "notas": [
-  "Loot: com Task Automatica ligada e sem task em andamento, os itens da categoria Task nao sao pegos",
-  "Paineis: barrinha de altura ajustavel em todas as janelas do bot"
+  "Novo painel Jutsus Especiais (Traps/Mundos, Stack, Retas e Outros)"
  ],
  "arquivos": [
   {
@@ -1366,6 +1365,14 @@
    "anteriores": []
   },
   {
+   "caminho": "files/misc/especiais_motor.lua",
+   "hash": "8b27364b01f4be296c592031bb8232970d26e402df1a5a448976c0c2d848f6ff",
+   "desde": "2.1.11",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
    "caminho": "files/misc/extras/anti_trap_summon.lua",
    "hash": "97c714ab465f47a05b45c001d49a449bc11c0bfa17c0869bc85316bb5e390c76",
    "desde": "1.26.0",
@@ -1754,6 +1761,14 @@
    ]
   },
   {
+   "caminho": "files/misc/paineis/especiais.lua",
+   "hash": "5210431de0c6e75f70ef2e639ee72e334c5c8c88bc4bc61eb8a801fc71528ad9",
+   "desde": "2.1.11",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
    "caminho": "files/misc/paineis/fugas.lua",
    "hash": "3a1726046ab7ffaf5853db5cf0e369a5aef2045069759186d427ba21cfadaf88",
    "desde": "1.26.0",
@@ -1776,11 +1791,13 @@
   },
   {
    "caminho": "files/misc/paineis/keys.lua",
-   "hash": "8f26737c1281cd0377b36129323a76e547b448dd556fee96179714f5bdca8f75",
+   "hash": "21e294cac4419c7e9384edf581af19538709e73ba65abdad2fe8e05e044d1458",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "8f26737c1281cd0377b36129323a76e547b448dd556fee96179714f5bdca8f75"
+   ]
   },
   {
    "caminho": "files/misc/paineis/kit.lua",
@@ -2026,14 +2043,15 @@
   },
   {
    "caminho": "loader.lua",
-   "hash": "c582fb94afbb7c5132b1114b46efc247fba13d76e6030e8348f8309d89f86ef0",
+   "hash": "59da41bb7762a9257f93fd72cd6239be1822e3bd2b9778397d2f4becf3453c16",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "loader unico: carrega todos os arquivos na ordem certa",
    "anteriores": [
     "3f8fe1c82b4144455bb824a8a70f21da41f7405a2f1473c1c89397db6e1439af",
     "ac63c20e4582225705d52a42d940e1583c4ae0e9bd248228830b28c88949dddd",
-    "6724ebb9009a05d4b1af7f47912112573ba1caaa6eb47df3895637a51242b348"
+    "6724ebb9009a05d4b1af7f47912112573ba1caaa6eb47df3895637a51242b348",
+    "c582fb94afbb7c5132b1114b46efc247fba13d76e6030e8348f8309d89f86ef0"
    ]
   },
   {
