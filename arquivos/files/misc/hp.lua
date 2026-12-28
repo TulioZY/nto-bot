@@ -87,6 +87,7 @@ for i = 1, 4 do
     local healingInfo = infos[i]
     local healingmacro = macro(20, function()
         updateFocus()
+        if SkillPot and SkillPot.blocking() then return end   -- Skill Pot da vez (macros.lua): so ela usa o exhaust
         if not wants(i) then return end
         if i <= 2 then
             if manaFocus and (wants(3) or wants(4)) then return end      -- foco no chakra: espera a pot de chakra

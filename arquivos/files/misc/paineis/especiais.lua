@@ -444,7 +444,7 @@ local function applyTimeSpell(entry, oldSpell)
         local count = 0
         for _ in pairs(all) do count = count + 1 end
         all[entry.spell] = { index = count + 1, spell = entry.spell, onScreen = entry.onScreen, activeTime = active, activeCd = 0,
-            totalTime = total, totalCd = 0, x = 0, y = 39, enabled = true, especialId = entry.id }
+            totalTime = total, totalCd = 0, x = 200, y = 200, enabled = true, especialId = entry.id }
     end
     pcall(timeSpellConfigSave)
     return nil

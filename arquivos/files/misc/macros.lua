@@ -305,19 +305,86 @@ UI.Separator(leftPanel)
 local potskill = UI.Label("~~ Death POT ~~",leftPanel)
 potskill:setColor(corText)
 
--- Define a duração do cooldown em segundos (10 minutos = 600 segundos)
-local potionCooldown = 600
-local lastPotionUse = 0
+-- Skill Pot: so quando esta para morrer de verdade. Usa quando o HP esta em ate SKILL_POT_HP e TODAS as fugas estao em
+-- recarga (ou sem fuga disponivel). Enquanto a pot esta "da vez" as pots de HP/chakra (hp.lua) ficam paradas: elas dividem o
+-- mesmo exhaust e tomavam a vez da Skill Pot. O horario do ultimo uso fica gravado (storage), vale entre relogs, mas a
+-- recarga de 10 min do jogo zera quando o personagem morre: a morte tambem zera o nosso horario.
+local SKILL_POT_ID = 11808
+local SKILL_POT_HP = 45
+local potionCooldown = 600   -- 10 minutos (segundos)
+local CONFIRM_MS, MAX_TRIES, GIVE_UP_MS = 1500, 3, 60000
+local lastPotionUse = tonumber(storage.skillPotLastUse) or 0
+local attempt = nil          -- { at = momento do uso, count = quantidade antes de usar }
+local tries, pausedUntil = 0, 0
 
-deathpot = macro(100, "Skill Potion", function()
-    if (hppercent() <= 35 and os.time() >= lastPotionUse + potionCooldown) then
-        usewith(11808, player)
-        lastPotionUse = os.time()
+local function skillPotWanted()
+    return hppercent() <= SKILL_POT_HP and os.time() >= lastPotionUse + potionCooldown and now >= pausedUntil
+        and player:getItemsCount(SKILL_POT_ID) > 0 and Fugas and Fugas.noneAvailable and Fugas.noneAvailable()
+end
+
+local function skillPotItem()   -- no equipamento ou nas bags abertas (o uso por item e o que funciona com as pots do jogo)
+    for slot = 1, 10 do
+        local item = player:getInventoryItem(slot)
+        if item and item:getId() == SKILL_POT_ID then return item end
+end
+for _, container in pairs(g_game.getContainers()) do
+    for _, item in ipairs(container:getItems()) do
+        if item:getId() == SKILL_POT_ID then return item end
     end
-end,leftPanel)
+end
+return nil
+end
 
--- Icon
-deathpot = addIcon("35", {item = 11808, text = "Skill Pot 35%"}, deathpot)
+-- morreu: a recarga do jogo reiniciou, entao a Skill Pot volta a ficar liberada
+local function skillPotDied()
+    lastPotionUse = 0
+    storage.skillPotLastUse = 0
+    attempt, tries, pausedUntil = nil, 0, 0
+end
+onTextMessage(function(mode, text)
+    if type(text) == "string" and text:find("You are dead", 1, true) then skillPotDied() end
+end)
+local deathShown = false
+macro(500, function()   -- janela de morte aberta (pega tambem quando a mensagem passou antes do bot recarregar)
+    local ok, visible = pcall(function()
+        local window = modules.game_playerdeath and modules.game_playerdeath.deathWindow
+        return window and window:isVisible()
+    end)
+visible = ok and visible and true or false
+if visible and not deathShown then skillPotDied() end
+deathShown = visible
+end)
+
+local skillMacro
+skillMacro = macro(50, "Skill Potion", function()
+    if attempt then
+        if now - attempt.at < CONFIRM_MS then return end   -- espera o servidor processar
+        if player:getItemsCount(SKILL_POT_ID) < attempt.count then   -- sumiu da mochila: usou
+            lastPotionUse = os.time()
+            storage.skillPotLastUse = lastPotionUse
+            tries = 0
+        else
+            tries = tries + 1
+            if tries >= MAX_TRIES then tries, pausedUntil = 0, now + GIVE_UP_MS end   -- nao esta saindo: volta as pots por 1 min
+        end
+        attempt = nil
+        return
+    end
+    if not skillPotWanted() then return end
+    attempt = { at = now, count = player:getItemsCount(SKILL_POT_ID) }
+    local item = skillPotItem()
+    if item then g_game.useWith(item, player) else usewith(SKILL_POT_ID, player) end
+end, leftPanel)
+
+-- hp.lua pergunta aqui: as pots de HP/chakra esperam enquanto a Skill Pot esta para sair (ou saindo)
+SkillPot = {}
+function SkillPot.blocking()
+    if not skillMacro:isOn() then return false end
+    return attempt ~= nil or skillPotWanted()
+end
+
+-- Icon (o id "35" fica para o icone nao perder a posicao salva)
+deathpot = addIcon("35", {item = SKILL_POT_ID, text = "Skill Pot 45%"}, skillMacro)
 
 UI.Separator(leftPanel)
 

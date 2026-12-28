@@ -1,7 +1,8 @@
 {
- "versao": "2.1.11",
+ "versao": "2.1.12",
  "notas": [
-  "Novo painel Jutsus Especiais (Traps/Mundos, Stack, Retas e Outros)"
+  "Skill Pot: so quando todas as fugas estao em recarga (45% de HP), pots paradas enquanto ela sai, recarga zera ao morrer",
+  "Jutsus Especiais: contadores novos nascem na posicao 200/200"
  ],
  "arquivos": [
   {
@@ -1696,22 +1697,24 @@
   },
   {
    "caminho": "files/misc/fugas_motor.lua",
-   "hash": "b99e830e79e75a44fb59ae6adbedf9b4ff0edc8b37ae0100f48d2c64ee4d55f1",
+   "hash": "5aede07bb92de5dbd647b3c2547d53e124309f413b5d02d4c11a13a24259e287",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "2b749907e1fd5bb14e71446217b9d37f0c53dec603064ae625a4080faff00118"
+    "2b749907e1fd5bb14e71446217b9d37f0c53dec603064ae625a4080faff00118",
+    "b99e830e79e75a44fb59ae6adbedf9b4ff0edc8b37ae0100f48d2c64ee4d55f1"
    ]
   },
   {
    "caminho": "files/misc/hp.lua",
-   "hash": "04f6add6a629c3c5072afc6b34790e9eefd9be55aa948125475758d1963fb8d8",
+   "hash": "0188cb41607dd604c789c5e541b7750f44a3b4ccbda47fd85ddb31ab8be6fc4b",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "ee8971bb3bed557fbfd813fa8dc01ed91030f2229c764522f296aa9ce89ec437"
+    "ee8971bb3bed557fbfd813fa8dc01ed91030f2229c764522f296aa9ce89ec437",
+    "04f6add6a629c3c5072afc6b34790e9eefd9be55aa948125475758d1963fb8d8"
    ]
   },
   {
@@ -1732,12 +1735,13 @@
   },
   {
    "caminho": "files/misc/macros.lua",
-   "hash": "f378aed3fb3f564fd55a20ce607b7851fddb780ce54f970774f2fc0fb23dff1a",
+   "hash": "55c1e3af39451212d1d54619d500a283dc54c8ab26d632aefed55647f971d660",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "4996647db4e67dce7e49d11a84b4edd17aa644ff323ff4e2d27165c5fa823852"
+    "4996647db4e67dce7e49d11a84b4edd17aa644ff323ff4e2d27165c5fa823852",
+    "f378aed3fb3f564fd55a20ce607b7851fddb780ce54f970774f2fc0fb23dff1a"
    ]
   },
   {
@@ -1762,11 +1766,13 @@
   },
   {
    "caminho": "files/misc/paineis/especiais.lua",
-   "hash": "5210431de0c6e75f70ef2e639ee72e334c5c8c88bc4bc61eb8a801fc71528ad9",
+   "hash": "c24938fbda439738c06759b431240f04bf2f68d0da392ebb4bf6c4807f17866c",
    "desde": "2.1.11",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "5210431de0c6e75f70ef2e639ee72e334c5c8c88bc4bc61eb8a801fc71528ad9"
+   ]
   },
   {
    "caminho": "files/misc/paineis/fugas.lua",

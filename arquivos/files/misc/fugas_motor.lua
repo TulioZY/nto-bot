@@ -59,6 +59,11 @@ function Fugas.nextToCast(health, extra)
     return nil
 end
 
+-- nenhuma fuga pode sair agora? (todas ligadas estao em recarga/ativas, ou o botao FUGAS esta desligado)
+function Fugas.noneAvailable()
+    return not enabledOn() or Fugas.nextInLine() == nil
+end
+
 -- o combo deve parar? so quando uma fuga vai realmente sair agora
 function Fugas.shouldStopCombo()
     if not enabledOn() then return false end
