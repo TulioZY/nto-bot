@@ -1,7 +1,7 @@
 {
- "versao": "2.1.13",
+ "versao": "2.1.14",
  "notas": [
-  "Novo painel Icones das Macros (CONFIGS > VISUAL): icones para macros e botoes liga/desliga, editar/ocultar os existentes, galeria de imagens, centralizar"
+  "Correcao TargetBot: erro 'attempt to compare number with nil' (killUnder) em bots novos"
  ],
  "arquivos": [
   {
@@ -1988,11 +1988,13 @@
   },
   {
    "caminho": "files/targetbot/creature_attack.lua",
-   "hash": "c84fc1d8f6ee74f76438684707b5095627dca0377cfae0c50b91c709bbf480af",
+   "hash": "db05a508a45e63f82cbdce4eefe4ceb0f3a659066d1aa942a2d080f2b5c8c6c5",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "c84fc1d8f6ee74f76438684707b5095627dca0377cfae0c50b91c709bbf480af"
+   ]
   },
   {
    "caminho": "files/targetbot/creature_editor.lua",
