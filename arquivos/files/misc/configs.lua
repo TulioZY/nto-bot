@@ -9,7 +9,7 @@ local TABS = {
     { id = "loco", label = "MOVIMENTO", tip = "Configuracoes de movimento: Auto Escadas (tecla, IDs de escadas e portas, IDs excluidos)." },
     { id = "itens", label = "ITENS", tip = "Loot por categorias, bags de loot, abrir bolsa ao logar e limpar bags." },
     { id = "jutsus", label = "JUTSUS", tip = "Atalhos para os paineis de jutsus (combo, fugas, keys, buffs, time spell, summons), stack shift e hotkeys." },
-    { id = "visual", label = "VISUAL", tip = "Aparencia do bot: design, efeito do sense e barra do alvo." },
+    { id = "visual", label = "VISUAL", tip = "Aparencia do bot: design, efeito do sense, icones das macros e barra do alvo." },
 }
 
 -- titulos de secao dentro das abas (ordem = posicao entre as partes registradas)

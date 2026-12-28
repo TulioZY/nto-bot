@@ -92,6 +92,7 @@ end
 
 -- a ordem abaixo e a mesma que o bot tinha antes da reorganizacao (ordem alfabetica dos arquivos da raiz)
 unit("main/storage")   -- storage novo: um arquivo por personagem (storage/<personagem>.json)
+unit("main/icones_hub")   -- registro dos icones da tela (ocultar/trocar imagem e texto): antes de qualquer addIcon
 unit("main/spells_core")   -- nucleo dos jutsus: falas, atacantes, teclado/mouse, prioridade da Manual Key
 unit("main/modo")
 unit("main/panel_skin")
@@ -137,6 +138,7 @@ unit("main/design")
 paineis()
 farmB()
 unit("misc/reset_sense")
+unit("misc/icones_macros")   -- icones liga/desliga das macros (CONFIGS > VISUAL)
 unit("misc/configs")   -- painel CONFIGS: Locomocao e Itens
 
 -- O REGISTRO DE MORTE fica sempre por ultimo na aba Macros, mesmo que outros arquivos adicionem macros depois dele.

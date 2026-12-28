@@ -1,8 +1,7 @@
 {
- "versao": "2.1.12",
+ "versao": "2.1.13",
  "notas": [
-  "Skill Pot: so quando todas as fugas estao em recarga (45% de HP), pots paradas enquanto ela sai, recarga zera ao morrer",
-  "Jutsus Especiais: contadores novos nascem na posicao 200/200"
+  "Novo painel Icones das Macros (CONFIGS > VISUAL): icones para macros e botoes liga/desliga, editar/ocultar os existentes, galeria de imagens, centralizar"
  ],
  "arquivos": [
   {
@@ -988,6 +987,14 @@
    "anteriores": []
   },
   {
+   "caminho": "files/main/icones_hub.lua",
+   "hash": "8ed720cf1fe40f17237f110aa813c63c946d3a5eaedc12b60aa7f39edf7bdf42",
+   "desde": "2.1.13",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
    "caminho": "files/main/jutsu_base.lua",
    "hash": "ab3b170bd01aba031619d28ae3628d7e49bd8ae67ae218e1c8ccfbbd257f9944",
    "desde": "1.26.0",
@@ -1359,11 +1366,13 @@
   },
   {
    "caminho": "files/misc/configs.lua",
-   "hash": "572ac4c39f8e9baed766e2a89fcfb0fcb4e25ae6eb8a495dd98af3229c92607d",
+   "hash": "c0b41562ccf5da72d77d11b5d405164447a67d3d16d433f08df1b75227e6c994",
    "desde": "2.1.0",
    "tipo": "essencial",
    "descricao": "painel CONFIGS (movimento, itens, jutsus, visual)",
-   "anteriores": []
+   "anteriores": [
+    "572ac4c39f8e9baed766e2a89fcfb0fcb4e25ae6eb8a495dd98af3229c92607d"
+   ]
   },
   {
    "caminho": "files/misc/especiais_motor.lua",
@@ -1718,6 +1727,14 @@
    ]
   },
   {
+   "caminho": "files/misc/icones_macros.lua",
+   "hash": "0fa0d173f5c87ac3fceb42752cc0c0cf549b1c8c77d153ba3c2b62f122e4e4f7",
+   "desde": "2.1.13",
+   "tipo": "essencial",
+   "descricao": "",
+   "anteriores": []
+  },
+  {
    "caminho": "files/misc/keys_janela.lua",
    "hash": "32c24f7657e81210cb0b64c0f7d3a215ea06a6fbc5846ff43f4da90d3776af74",
    "desde": "1.26.0",
@@ -2049,7 +2066,7 @@
   },
   {
    "caminho": "loader.lua",
-   "hash": "59da41bb7762a9257f93fd72cd6239be1822e3bd2b9778397d2f4becf3453c16",
+   "hash": "805c289e3c85a6769f05b77a5808e52d83fe9c0d79adfd133d625d9460f8e21b",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "loader unico: carrega todos os arquivos na ordem certa",
@@ -2057,7 +2074,8 @@
     "3f8fe1c82b4144455bb824a8a70f21da41f7405a2f1473c1c89397db6e1439af",
     "ac63c20e4582225705d52a42d940e1583c4ae0e9bd248228830b28c88949dddd",
     "6724ebb9009a05d4b1af7f47912112573ba1caaa6eb47df3895637a51242b348",
-    "c582fb94afbb7c5132b1114b46efc247fba13d76e6030e8348f8309d89f86ef0"
+    "c582fb94afbb7c5132b1114b46efc247fba13d76e6030e8348f8309d89f86ef0",
+    "59da41bb7762a9257f93fd72cd6239be1822e3bd2b9778397d2f4becf3453c16"
    ]
   },
   {
