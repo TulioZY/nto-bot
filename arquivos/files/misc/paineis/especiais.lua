@@ -74,7 +74,7 @@ local secondBox = "\n      Panel\n        id: sSecondBox\n        anchors.top: p
     .. "        margin-top: 206\n        height: 124\n"
     .. deeper(labelAt("Nome do jutsu", 0, 0, "sSecondLabel") .. editAt("sSecond", 0, 0)
         .. field("Trocar a (sqm)", "sSwitch", 40, 0, 70) .. field("Recarga (s)", "sSecondCd", 40, 104, 70)
-        .. switchAt("sShowItem", "Contador do item", 56, 190, 160)
+        .. switchAt("sShowItem", "Contador do item", 56, 190, 160) .. switchAt("sShowSecond", "Contador do Jutsu 2", 56, 190, 160)
         .. labelAt("Mensagem de confirmacao do item (trecho)", 84, 0, "sConfirmLabel") .. editAt("sConfirm", 84, 0))
 
 local stackFields = basics("s", "Jutsu do stack") .. keyRow("s", 80)
@@ -86,7 +86,7 @@ local retaFields = field("Jutsu da reta", "rSpell", 0, 0)
     .. field("Alcance (sqm)", "rDist", 90, 0, 90) .. field("Outfit ID (0 = qualquer)", "rOutfit", 90, 190, 90) .. buttonAt("rOutfitNow", "Atual", 106, 288, 56)
     .. switchAt("rMove", "Mover-se sozinho", 140, 0, 160) .. switchAt("rWho", "So players", 140, 168, 160)
     .. labelAt("Quando sai em relacao ao combo", 170, 0) .. comboAt("rSync", 186, 0, 230)
-    .. buttonAt("rDiag", "Por que nao sai?", 220, 0, 160, "#00FFFF")
+    .. buttonAt("rDiag", "Por que nao sai?", 220, 0, 160, "#00FFFF") .. switchAt("rShow", "Contador na tela", 220, 168, 170)
 
 local outrosFields = basics("o", "Jutsu")
     .. field("Usar com o MEU HP% ate", "oHp", 84, 0, 90) .. field("Alvo a ate (sqm, 1-10)", "oDist", 84, 190, 90)
@@ -303,7 +303,7 @@ local F = {}
 for _, id in ipairs({ "formTitle", "formTrap", "formStack", "formReta", "formOutros", "help", "status", "save", "cancel", "test",
     "tabTrap", "tabStack", "tabReta", "tabOutros",
     "tSpell", "tName", "tTotal", "tActive", "tKey", "tCapture", "tKeyClear", "tDist", "tOnlyTarget", "tSpeech", "tSpeechAdd", "tSpeechRows",
-    "sSpell", "sName", "sTotal", "sActive", "sKey", "sCapture", "sKeyClear", "sDist", "sSwitch", "sSecondCd", "sKind", "sSecond", "sSecondBox", "sSecondLabel", "sConfirm", "sConfirmLabel", "sShow", "sShowItem", "tShow", "oShow", "oMulti", "oUses", "oUsesLabel",
+    "sSpell", "sName", "sTotal", "sActive", "sKey", "sCapture", "sKeyClear", "sDist", "sSwitch", "sSecondCd", "sKind", "sSecond", "sSecondBox", "sSecondLabel", "sConfirm", "sConfirmLabel", "sShow", "sShowItem", "sShowSecond", "rShow", "tShow", "oShow", "oMulti", "oUses", "oUsesLabel",
     "rSpell", "rTotal", "rHp", "rDist", "rOutfit", "rOutfitNow", "rMove", "rWho", "rDiag", "rSync",
     "oSpell", "oName", "oTotal", "oActive", "oHp", "oDist" }) do F[id] = child(id) end
 
@@ -464,13 +464,28 @@ local function otherEntryWithSpell(spell, ignoreId)
 end
 
 -- cria/atualiza o contador do Time Spell. Devolve um aviso se ja existia um contador do usuario para o jutsu.
-local function applyTimeSpell(entry, oldSpell)
+-- centro da tela do jogo (onde os contadores nascem quando sao ligados pela primeira vez, para serem faceis de achar)
+local function screenCenter()
+    local ok, x, y = pcall(function()
+        local root = g_ui.getRootWidget()
+        return math.floor(root:getWidth() / 2 - 50), math.floor(root:getHeight() / 2 - 10)
+    end)
+    if ok and type(x) == "number" and type(y) == "number" then return math.max(0, x), math.max(0, y) end
+    return 400, 300
+end
+
+local function applyTimeSpell(entry, oldSpell, recenter)
     local all = tsAll()
     if not all then return nil end
     local mine = tsMine(entry, oldSpell) or tsMine(entry, entry.spell)
     local other = all[entry.spell]
     if other and other ~= mine then
-        if other.especialId and otherEntryWithSpell(entry.spell, entry.id) then return nil end   -- mesmo jutsu em outra tecla: dividem o contador
+        if other.especialId and otherEntryWithSpell(entry.spell, entry.id) then   -- mesmo jutsu em outra tecla: dividem o contador
+            -- o contador compartilhado aparece se QUALQUER uma das entradas quiser mostra-lo (antes a dona o escondia sozinha)
+            if entry.showCounter ~= false then other.enabled = true end
+            pcall(timeSpellConfigSave)
+            return nil
+        end
         return "Ja existe um contador do Time Spell para esse jutsu: mantido como estava."
     end
     local total, active = math.floor(entry.total * 1000 + 0.5), math.floor((entry.active or 0) * 1000 + 0.5)
@@ -482,11 +497,17 @@ local function applyTimeSpell(entry, oldSpell)
         end
         mine.spell, mine.onScreen, mine.activeTime, mine.totalTime = entry.spell, entry.onScreen, active, total
         mine.enabled = entry.showCounter ~= false   -- mostrar ou esconder o contador na tela
+        if recenter then   -- ligado agora: volta para o centro da tela (nao se perde fora da area visivel)
+            mine.x, mine.y = screenCenter()
+            local widget = TimeSpellWidgets and TimeSpellWidgets[mine.spell]
+            if widget then pcall(function() widget:setPosition({ x = mine.x, y = mine.y }) end) end
+        end
     else
         local count = 0
         for _ in pairs(all) do count = count + 1 end
+        local x, y = screenCenter()
         all[entry.spell] = { index = count + 1, spell = entry.spell, onScreen = entry.onScreen, activeTime = active, activeCd = 0,
-            totalTime = total, totalCd = 0, x = 200, y = 200, enabled = entry.showCounter ~= false, especialId = entry.id }
+            totalTime = total, totalCd = 0, x = x, y = y, enabled = entry.showCounter ~= false, especialId = entry.id }
     end
     pcall(timeSpellConfigSave)
     return nil
@@ -778,6 +799,7 @@ local function setKind(value)   -- escolhe o tipo do Jutsu 2 e mostra/esconde as
     F.sConfirm:setVisible(isItem)
     F.sConfirmLabel:setVisible(isItem)
     F.sShowItem:setVisible(isItem)
+    F.sShowSecond:setVisible(value == "reta" or value == "mundo")
     if value ~= "none" then F.sSecondLabel:setText(KIND_LABEL[value]) end
 end
 
@@ -806,6 +828,8 @@ local function clearForm()
     setFlag(F.tShow, true)
     setFlag(F.sShow, true)
     setFlag(F.sShowItem, true)
+    setFlag(F.sShowSecond, false)
+    setFlag(F.rShow, false)
     setFlag(F.oShow, true)
     setMulti(false)
     F.rDist:setText("2")
@@ -846,6 +870,7 @@ local function loadForm(entry)
         F.sSpell:setText(spellText(entry))
         setFlag(F.sShow, entry.showCounter ~= false)
         setFlag(F.sShowItem, entry.showItem ~= false)
+        setFlag(F.sShowSecond, entry.showSecond == true)
         F.sName:setText(tostring(entry.onScreen or ""))
         F.sTotal:setText(tostring(entry.total or ""))
         F.sActive:setText(tostring(entry.active or 0))
@@ -865,6 +890,7 @@ local function loadForm(entry)
         F.rDist:setText(tostring(entry.dist or 2))
         F.rOutfit:setText(tostring(entry.outfit or 0))
         setFlag(F.rMove, entry.move)
+        setFlag(F.rShow, entry.showCounter == true)
         setWho(entry.moveWho == "ambos" and "ambos" or "players")
         setSync(entry.sync)
     else
@@ -935,13 +961,15 @@ for _, id in ipairs({ "tKeyClear", "sKeyClear" }) do
     end
 end
 F.tOnlyTarget.onClick = function() setFlag(F.tOnlyTarget, not F.tOnlyTarget.flag) end
-for _, id in ipairs({ "tShow", "sShow", "sShowItem", "oShow" }) do
+for _, id in ipairs({ "tShow", "sShow", "sShowItem", "sShowSecond", "rShow", "oShow" }) do
     F[id].onClick = function() setFlag(F[id], not F[id].flag) end
 end
 F.oMulti.onClick = function() setMulti(not F.oMulti.flag) end
 F.tShow:setTooltip("Mostra ou esconde o contador de recarga deste jutsu na tela (o Time Spell). A contagem continua por dentro.")
 F.sShow:setTooltip("Mostra ou esconde o contador de recarga do stack na tela. Esconda se ele carrega rapido e nao precisa aparecer.")
 F.sShowItem:setTooltip("Mostra ou esconde o contador do item (ex.: Nuibari) na tela. Esconda se o jogo ja mostra a recarga dele.")
+F.rShow:setTooltip("Mostra na tela o contador de recarga desta reta (Time Spell). Desligado por padrao.")
+F.sShowSecond:setTooltip("Mostra na tela o contador de recarga do Jutsu 2 (reta ou mundo) do stack. Desligado por padrao.")
 F.oShow:setTooltip("Mostra ou esconde o contador de recarga deste jutsu na tela.")
 F.oMulti:setTooltip("Jutsu de varios usos: a recarga base so comeca a contar depois do jutsu ser usado X vezes." .. NL
     .. "Se ele ficar mais de 5 s sem ser usado antes de completar os usos, a recarga ja comeca a contar (e assim que o jogo funciona).")
@@ -1049,6 +1077,7 @@ function READ.stack()
     data.dist = math.floor(number(F.sDist, 7, 1, 10))
     data.showCounter = F.sShow.flag == true
     data.showItem = F.sShowItem.flag == true
+    data.showSecond = F.sShowSecond.flag == true
     data.second = F.sKind.kind or "none"
     if data.second == "none" then return data end
     data.switch = math.floor(number(F.sSwitch, 2, 1, 10))
@@ -1071,7 +1100,8 @@ function READ.reta()
     if spell == "" then return nil, "Digite o jutsu da reta." end
     return { spell = spell, orange = orange, total = math.max(0, number(F.rTotal, 2, 0, 3600)), hp = math.floor(number(F.rHp, 50, 1, 100)),
         dist = math.floor(number(F.rDist, 2, 1, 10)), outfit = math.max(0, math.floor(number(F.rOutfit, 0, 0, 100000))),
-        move = F.rMove.flag == true, moveWho = F.rWho.who == "ambos" and "ambos" or "players", sync = F.rSync.mode or "meio" }
+        move = F.rMove.flag == true, moveWho = F.rWho.who == "ambos" and "ambos" or "players", sync = F.rSync.mode or "meio",
+        showCounter = F.rShow.flag == true }
 end
 
 function READ.outros()
@@ -1094,6 +1124,9 @@ F.save.onClick = function()
     end
     local entry = selected
     local oldSpell = entry and entry.spell
+    local oldSecond = entry and entry.secondSpell
+    local wasShown = entry ~= nil and (category == "reta" and entry.showCounter == true or (category ~= "reta" and entry.showCounter ~= false))
+    local wasShownSecond = entry ~= nil and entry.showSecond == true
     local current = cat()
     if current.key then
         local conflict = capturedKey ~= "" and keyConflict(capturedKey, entry or { id = -1 })
@@ -1116,7 +1149,24 @@ F.save.onClick = function()
     end
     local warning
     if current.key then applyKey(entry, capturedKey, category == "stack") end
-    if current.counter then warning = applyTimeSpell(entry, oldSpell) end
+    if current.counter then warning = applyTimeSpell(entry, oldSpell, not wasShown and entry.showCounter ~= false) end
+    if category == "reta" then   -- contador da reta (so existe se o botao estiver ligado)
+        if entry.showCounter then
+            warning = applyTimeSpell({ id = entry.id, spell = entry.spell, onScreen = firstLetterUpper(entry.spell), total = math.max(entry.total, 1),
+                active = 0, showCounter = true }, oldSpell, not wasShown) or warning
+    else
+        removeTimeSpell(entry)
+    end
+    elseif category == "stack" then   -- contador do Jutsu 2 (reta ou mundo)
+        local second = { id = tostring(entry.id) .. "b" }
+        local kind = entry.second
+        if entry.showSecond and (kind == "reta" or kind == "mundo") and entry.secondSpell then
+            warning = applyTimeSpell({ id = second.id, spell = entry.secondSpell, onScreen = "J2 " .. firstLetterUpper(entry.secondSpell),
+                total = math.max(entry.secondCd or 1, 1), active = 0, showCounter = true }, oldSecond, not wasShownSecond) or warning
+        else
+            removeTimeSpell(second)
+        end
+    end
     if selected then
         for _, row in ipairs(rows) do paintRow(row) end
         return note(warning or "Alteracoes salvas.", warning and RED or GREEN)
@@ -1174,7 +1224,8 @@ local function makeRow(entry)
         end
         local current = cat()
         if current.key then applyKey(entry, "", category == "stack") end
-        if current.counter then removeTimeSpell(entry) end
+        if current.counter or category == "reta" then removeTimeSpell(entry) end
+        if category == "stack" then removeTimeSpell({ id = tostring(entry.id) .. "b" }) end
         if selected == entry then clearForm() end
         build()
     end)

@@ -542,7 +542,15 @@ local function itemWidgetFor(stack)
     local name = "especialItem" .. tostring(stack.id)
     storage.widgetPos = storage.widgetPos or {}
     storage.widgetPos[name] = storage.widgetPos[name] or {}
-    widget:setPosition({ x = storage.widgetPos[name].x or 200, y = storage.widgetPos[name].y or 240 })
+    local saved = storage.widgetPos[name]
+    if not (saved.x and saved.y) then   -- primeira vez: nasce no centro da tela (facil de achar)
+        local okRoot, cx, cy = pcall(function()
+            local root = g_ui.getRootWidget()
+            return math.floor(root:getWidth() / 2 - 60), math.floor(root:getHeight() / 2 + 30)
+        end)
+    saved.x, saved.y = okRoot and cx or 400, okRoot and cy or 330
+    end
+    widget:setPosition({ x = saved.x, y = saved.y })
     widget.onDragEnter = function(self, mousePos)
         if not Spells.ctrlDown() then return false end
         self:breakAnchors()
