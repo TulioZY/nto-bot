@@ -413,12 +413,15 @@ local function applyKey(entry, key, isStack)
         end
         return
     end
-    local cast = isStack and "" or entry.spell
+    -- o nome do jutsu vai para o Manual Keys (aparece na lista); no Stack a entrada e uma "sequencia": o Manual Keys so pausa o
+    -- combo enquanto a tecla esta segurada e quem usa os jutsus (stack e Jutsu 2) e o motor dos Jutsus Especiais
     local only = (not isStack and entry.onlyTarget) and true or nil
+    local sequence = isStack and true or nil
     if mk then
-        mk.keyPress, mk.spellCast, mk.onlyWithTarget = key, cast, only
+        mk.keyPress, mk.spellCast, mk.onlyWithTarget, mk.sequencia = key, entry.spell, only, sequence
     else
-        keys[#keys + 1] = { index = #keys + 1, spellCast = cast, keyPress = key, enabled = true, onlyWithTarget = only, especialId = entry.id }
+        keys[#keys + 1] = { index = #keys + 1, spellCast = entry.spell, keyPress = key, enabled = true, onlyWithTarget = only,
+            sequencia = sequence, especialId = entry.id }
     end
     pcall(Jutsus.save)
 end

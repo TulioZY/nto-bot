@@ -37,7 +37,7 @@ onKeyDown(function(keys)
     local pressed = keys:lower()
     for _, entry in ipairs(list()) do
         if usable(entry) and tostring(entry.keyPress):lower() == pressed then
-            ManualPrioridade.usar(entry.spellCast)
+            ManualPrioridade.usar(entry.sequencia and "" or entry.spellCast)   -- sequencia (Stack dos Jutsus Especiais): so pausa o combo
         end
     end
 end)
@@ -46,7 +46,7 @@ macro(50, function()
     if not released() then return end
     for _, entry in ipairs(list()) do
         if usable(entry) and Spells.keysDown(entry.keyPress) then
-            ManualPrioridade.usar(entry.spellCast)
+            ManualPrioridade.usar(entry.sequencia and "" or entry.spellCast)   -- sequencia (Stack dos Jutsus Especiais): so pausa o combo
         end
     end
 end)

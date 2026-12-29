@@ -434,6 +434,10 @@ end)
 local function keyHeld(stack)
     for _, entry in ipairs((storageProfiles and storageProfiles.keySpells) or {}) do
         if entry.especialId == stack.id and entry.enabled and entry.keyPress and entry.keyPress ~= "" then
+            if not entry.sequencia then   -- entrada criada antes (jutsu vazio): passa a mostrar o jutsu e vira "sequencia"
+                entry.sequencia, entry.spellCast = true, stack.spell
+                pcall(Jutsus.save)
+            end
             return Spells.keysDown(entry.keyPress)
         end
     end
@@ -459,15 +463,84 @@ local function findItem(id)
     return nil
 end
 
+-- Item no ALVO: igual a macro [.] do Nuibari (macros.lua): modo de perseguicao ligado e usewith pelo ID do item no alvo.
+-- A recarga do item vem da mensagem do servidor "Aguarde N segundos para usar ... novamente" (como o contador "Nuibari: OK!");
+-- sem mensagem vale o "Recarga" do Jutsu 2. Item em MIM continua achando o item na mochila e usando nele.
+local itemTry = nil   -- { key =, at = } ultima tentativa de item (para ligar a mensagem de recarga a ela)
+
 local function useItem(key, id, cooldown, onTarget, target)
     if not ready(key) then return end
-    local item = findItem(id)
-    if not item then return end
     readyAt[key] = now + math.max((tonumber(cooldown) or 0) * 1000, 800)
+    itemTry = { key = key, at = now }
     ManualPrioridade.ate = now + ManualPrioridade.janela
     stopCombo = math.max(stopCombo or 0, ManualPrioridade.ate)
-    g_game.useWith(item, onTarget and target or player)
+    if onTarget then
+        pcall(function() g_game.setChaseMode(1) end)
+        usewith(id, target)
+    else
+        local item = findItem(id)
+        if item then g_game.useWith(item, player) else usewith(id, player) end
+    end
 end
+
+onTextMessage(function(mode, text)
+    if not itemTry or now - itemTry.at > 3000 or type(text) ~= "string" then return end
+    local seconds = text:match("Aguarde (%d+) segundos? para usar .- novamente")
+    if seconds then readyAt[itemTry.key] = now + tonumber(seconds) * 1000 end
+end)
+
+-- contador na tela do item (um por Stack com item), no estilo do "Nuibari: OK!": verde = pronto, vermelho = segundos que faltam.
+-- Segure Ctrl e arraste para mover.
+local ITEM_WIDGET = "UIWidget\n  background-color: black\n  opacity: 0.8\n  padding: 0 5\n  focusable: true\n  phantom: false\n  draggable: true\n"
+local itemWidgets = {}
+
+local function itemWidgetFor(stack)
+    local widget = itemWidgets[stack.id]
+    if widget then return widget end
+    widget = setupUI(ITEM_WIDGET, g_ui.getRootWidget())
+    local name = "especialItem" .. tostring(stack.id)
+    storage.widgetPos = storage.widgetPos or {}
+    storage.widgetPos[name] = storage.widgetPos[name] or {}
+    widget:setPosition({ x = storage.widgetPos[name].x or 200, y = storage.widgetPos[name].y or 240 })
+    widget.onDragEnter = function(self, mousePos)
+        if not Spells.ctrlDown() then return false end
+        self:breakAnchors()
+        self.movingReference = { x = mousePos.x - self:getX(), y = mousePos.y - self:getY() }
+        return true
+    end
+    widget.onDragMove = function(self, mousePos)
+        local parentRect = self:getParent():getRect()
+        local x = math.min(math.max(parentRect.x, mousePos.x - self.movingReference.x), parentRect.x + parentRect.width - self:getWidth())
+        local y = math.min(math.max(parentRect.y - self:getParent():getMarginTop(), mousePos.y - self.movingReference.y), parentRect.y + parentRect.height - self:getHeight())
+        self:move(x, y)
+        storage.widgetPos[name] = { x = x, y = y }
+        return true
+    end
+    itemWidgets[stack.id] = widget
+    return widget
+end
+
+macro(200, function()
+    for _, stack in ipairs(db.stacks) do
+        local wantsItem = stack.enabled and (stack.second == "item" or stack.second == "itemAlvo")
+        local widget = itemWidgets[stack.id]
+        if wantsItem then
+            widget = widget or itemWidgetFor(stack)
+            local label = (stack.onScreen or stack.spell or "Item") .. " item"
+            local left = ((readyAt["s" .. tostring(stack.id) .. "b"] or 0) - now) / 1000
+            if left > 0 then
+                widget:setColor("red")
+                widget:setText(label .. ": " .. math.ceil(left) .. "s ")
+            else
+                widget:setColor("green")
+                widget:setText(label .. ": OK! ")
+            end
+            widget:show()
+        elseif widget then
+            widget:hide()
+        end
+    end
+end)
 
 local function runStack(stack)
     local key = "s" .. tostring(stack.id)
