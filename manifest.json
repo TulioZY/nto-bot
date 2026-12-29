@@ -1,7 +1,7 @@
 {
- "versao": "2.1.17",
+ "versao": "2.1.18",
  "notas": [
-  "Stack com item: campo de mensagem de confirmacao do item (tenta usar ate confirmar, recarga so depois)"
+  "Jutsus Especiais: item no alvo mais rapido, mostrar/esconder contador na tela, Outros com multi uso, mesmo jutsu em teclas diferentes"
  ],
  "arquivos": [
   {
@@ -1376,14 +1376,15 @@
   },
   {
    "caminho": "files/misc/especiais_motor.lua",
-   "hash": "f5aa28a616629c7f3376e6346700ef7b55f9e57d07b173209371ad5d26bcf7a5",
+   "hash": "4fd91d34cd52583e8052e36f1e08373e89c1157917ad0a5d05909a0d853abc98",
    "desde": "2.1.11",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "8b27364b01f4be296c592031bb8232970d26e402df1a5a448976c0c2d848f6ff",
     "caffa545ac9db9b18956b0cb7fd944ab9d5542e80151e44a18a6b190b4db9617",
-    "8c335ef99b35f4e3af2fe9f3cf4b5cca4945553d317991a03f99dcb10a937e74"
+    "8c335ef99b35f4e3af2fe9f3cf4b5cca4945553d317991a03f99dcb10a937e74",
+    "f5aa28a616629c7f3376e6346700ef7b55f9e57d07b173209371ad5d26bcf7a5"
    ]
   },
   {
@@ -1789,7 +1790,7 @@
   },
   {
    "caminho": "files/misc/paineis/especiais.lua",
-   "hash": "632b7fd3e43f9e29093094825b261d88bb6c718c5d54a664758154cacff7c406",
+   "hash": "2bf2f9353f403abd35098576d7693a867338ea49f08d04545dacd6eec42e8338",
    "desde": "2.1.11",
    "tipo": "essencial",
    "descricao": "",
@@ -1797,7 +1798,8 @@
     "5210431de0c6e75f70ef2e639ee72e334c5c8c88bc4bc61eb8a801fc71528ad9",
     "c24938fbda439738c06759b431240f04bf2f68d0da392ebb4bf6c4807f17866c",
     "28fb7674520b936a3acbb3d15ddc527df8323d236ad82bb065708a1e54091ed4",
-    "fd9dbbb8a562365c548366904eda2069b22a62ce2db4f292af8e5fb19687e6dd"
+    "fd9dbbb8a562365c548366904eda2069b22a62ce2db4f292af8e5fb19687e6dd",
+    "632b7fd3e43f9e29093094825b261d88bb6c718c5d54a664758154cacff7c406"
    ]
   },
   {

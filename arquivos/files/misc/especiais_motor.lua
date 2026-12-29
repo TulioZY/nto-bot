@@ -133,10 +133,10 @@ local RETRY_LOCK_MS, UNCONFIRMED_LOCK_MS = 1500, 5000
 local ORANGE_MODE = 44
 local fastPending = {}   -- mensagem laranja esperada -> { key =, total =, strict = }
 
-local function startFast(spell, orange, key, total)
+local function startFast(spell, orange, key, total, onConfirm)
     local confirm = clean(orange or "") ~= "" and clean(orange) or clean(spell)
     readyAt[key] = now + RETRY_LOCK_MS
-    fastPending[confirm] = { key = key, total = total, strict = confirm == clean(spell) }
+    fastPending[confirm] = { key = key, total = total, strict = confirm == clean(spell), onConfirm = onConfirm }
     return confirm
 end
 
@@ -167,8 +167,12 @@ onTalk(function(name, level, mode, text)
         local spoken = clean(text)
         local pending = fastPending[spoken]
         if pending and (not pending.strict or mode == ORANGE_MODE) then   -- confirmou: o jutsu saiu, agora a recarga conta
-            readyAt[pending.key] = now + math.max((tonumber(pending.total) or 0) * 1000, 1000)
             fastPending[spoken] = nil
+            if pending.onConfirm then
+                pending.onConfirm()   -- jutsu multi uso: conta o uso; a recarga so comeca no ultimo uso (ou depois de 5 s parado)
+            else
+                readyAt[pending.key] = now + math.max((tonumber(pending.total) or 0) * 1000, 1000)
+            end
         end
         return
     end
@@ -471,7 +475,7 @@ end
 -- TENTANDO usar o item (a cada ITEM_RETRY_MS, enquanto a tecla esta segurada) e so comeca a contar a recarga quando esse trecho
 -- aparece em qualquer chat/mensagem do jogo. Se aparecer "Aguarde N segundos...", o item esta em recarga: para de tentar e
 -- espera esse tempo. Sem trecho preenchido, uma tentativa por "Recarga" (o contador comeca ao tentar).
-local ITEM_RETRY_MS = 400
+local ITEM_RETRY_MS = 150
 local itemTries = {}   -- key -> { at =, confirm =, cooldown = } (ultima tentativa, para ligar as mensagens a ela)
 local lastItemKey = nil
 
@@ -479,7 +483,8 @@ local function sendItem(id, onTarget, target)
     ManualPrioridade.ate = now + ManualPrioridade.janela
     stopCombo = math.max(stopCombo or 0, ManualPrioridade.ate)
     if onTarget then
-        pcall(function() g_game.setChaseMode(1) end)
+        local okMode, mode = pcall(function() return g_game.getChaseMode() end)
+        if not (okMode and mode == 1) then pcall(function() g_game.setChaseMode(1) end) end   -- so liga se ainda nao esta ligado
         usewith(id, target)
     else
         local item = findItem(id)
@@ -558,7 +563,7 @@ end
 
 macro(200, function()
     for _, stack in ipairs(db.stacks) do
-        local wantsItem = stack.enabled and (stack.second == "item" or stack.second == "itemAlvo")
+        local wantsItem = stack.enabled and stack.showItem ~= false and (stack.second == "item" or stack.second == "itemAlvo")
         local widget = itemWidgets[stack.id]
         if wantsItem then
             widget = widget or itemWidgetFor(stack)
@@ -626,6 +631,37 @@ end)
 -- ---------------------------------------------------------------- Outros
 -- Jutsu de fuga que so existe com alvo: sai quando o MEU hp% fica no limite (mais o bonus por atacante, como as fugas) e ha
 -- alvo ao alcance. Nao passa pela lista/barreira do painel de Fugas: nao espera outra fuga nem trava as demais.
+--
+-- MULTI USO (entry.multi, entry.uses): a "recarga" base (entry.total) so comeca a contar depois do jutsu ser usado `uses` vezes.
+-- Se o jutsu fica mais de MULTI_WINDOW_MS parado sem completar os usos, a recarga ja comeca a contar (o jogo funciona assim):
+-- ela passa a valer a partir do fim dessa janela de 5 s. Cada uso conta quando a mensagem laranja do jutsu aparece.
+local MULTI_WINDOW_MS, MULTI_GAP_MS = 5000, 700
+local multiState = {}   -- key -> { count =, last = }
+
+local function multiExpire(entry, key)
+    local state = multiState[key]
+    if state and state.count > 0 and now - state.last > MULTI_WINDOW_MS then
+        readyAt[key] = math.max(readyAt[key] or 0, state.last + MULTI_WINDOW_MS + math.max((tonumber(entry.total) or 0) * 1000, 1000))
+        state.count = 0
+    end
+end
+
+local function multiConfirmed(entry, key)
+    local state = multiState[key]
+    if not state then
+        state = { count = 0, last = 0 }
+        multiState[key] = state
+    end
+    state.count = state.count + 1
+    state.last = now
+    if state.count >= math.max(2, tonumber(entry.uses) or 2) then   -- ultimo uso: a recarga comeca agora
+        readyAt[key] = now + math.max((tonumber(entry.total) or 0) * 1000, 1000)
+        state.count = 0
+    else
+        readyAt[key] = now + MULTI_GAP_MS   -- ainda ha usos: o proximo pode sair logo
+    end
+end
+
 macro(100, function()
     if not db.on or #db.outros == 0 or isInPz() then return end
     local target = attackedTarget()
@@ -633,8 +669,36 @@ macro(100, function()
     local health = player:getHealthPercent()
     for _, entry in ipairs(db.outros) do
         local key = "o" .. tostring(entry.id)
+        if entry.multi then multiExpire(entry, key) end
         if entry.enabled and health <= Spells.threshold(tonumber(entry.hp) or 30) and ready(key) and withinRange(entry, target) then
-            if cast(key, entry.spell, entry.total) then return end
+            if entry.multi then
+                local confirm = startFast(entry.spell, entry.orange, key, entry.total, function() multiConfirmed(entry, key) end)
+                sendTrap(entry, 1, confirm)
+                return
+            elseif cast(key, entry.spell, entry.total) then
+                return
+            end
+        end
+    end
+end)
+
+-- contador do Time Spell dos jutsus multi uso: nada de recarga enquanto ha usos pela frente; so conta a recarga base depois
+macro(200, function()
+    local all = TimeSpellConfig and TimeSpellConfig.spells
+    if not all then return end
+    for _, entry in ipairs(db.outros) do
+        if entry.multi then
+            local counter = all[entry.spell]
+            if counter and counter.especialId == entry.id then
+                local key = "o" .. tostring(entry.id)
+                multiExpire(entry, key)
+                local state = multiState[key]
+                if state and state.count > 0 then
+                    counter.totalCd, counter.activeCd = 0, 0
+                else
+                    counter.totalCd = (readyAt[key] or 0) > now and readyAt[key] or 0
+                end
+            end
         end
     end
 end)
