@@ -53,9 +53,18 @@ local function basics(prefix, jutsuLabel)   -- jutsu, nome na tela, recarga, dur
         .. field("Dura (s)", prefix .. "Active", 40, 256, 70)
 end
 
+-- mini lista das falas do trap: ScrollablePanel + barra no padrao seguro (a lista vai ate a borda e a barra fica ao lado dela)
+local speechList = "\n      ScrollablePanel\n        id: tSpeechScroll\n        anchors.top: parent.top\n        anchors.left: parent.left\n        anchors.right: parent.right\n"
+    .. "        margin-top: 202\n        margin-right: 18\n        height: 76\n        vertical-scrollbar: tSpeechBar\n"
+    .. "        Panel\n          id: tSpeechRows\n          anchors.top: parent.top\n          anchors.left: parent.left\n          anchors.right: parent.right\n"
+    .. "          layout:\n            type: verticalBox\n            spacing: 2\n            fit-children: true\n"
+    .. "\n      VerticalScrollBar\n        id: tSpeechBar\n        anchors.top: tSpeechScroll.top\n        anchors.bottom: tSpeechScroll.bottom\n"
+    .. "        anchors.left: tSpeechScroll.right\n        margin-left: 2\n        step: 14\n        pixels-scroll: true\n"
+
 local trapFields = basics("t", "Jutsu") .. keyRow("t", 80)
     .. field("Usar so com o alvo a ate (sqm, 1-10)", "tDist", 120, 0, 70) .. switchAt("tOnlyTarget", "So com alvo", 136, 178, 150)
-    .. field("Fala laranja do alvo que dispara o jutsu (opcional)", "tSpeech", 160, 0)
+    .. labelAt("Falas laranja do alvo que disparam o jutsu (opcional)", 160, 0) .. editAt("tSpeech", 160, 0, 236)
+    .. buttonAt("tSpeechAdd", "Adicionar", 176, 244, 90) .. speechList
 
 -- Jutsu 2: a gaveta escolhe o tipo; so depois de escolher um tipo aparecem nome/ID, distancia e recarga (sSecondBox, escondido
 -- ate la). Os widgets de dentro ficam 2 niveis abaixo do painel de formulario: o texto ganha 2 espacos a mais.
@@ -73,6 +82,8 @@ local retaFields = field("Jutsu da reta", "rSpell", 0, 0)
     .. field("Recarga (s)", "rTotal", 44, 0, 90) .. field("Alvo com HP% ate", "rHp", 44, 190, 90)
     .. field("Alcance (sqm)", "rDist", 90, 0, 90) .. field("Outfit ID (0 = qualquer)", "rOutfit", 90, 190, 90) .. buttonAt("rOutfitNow", "Atual", 106, 288, 56)
     .. switchAt("rMove", "Mover-se sozinho", 140, 0, 160) .. switchAt("rWho", "So players", 140, 168, 160)
+    .. labelAt("Quando sai em relacao ao combo", 170, 0) .. comboAt("rSync", 186, 0, 230)
+    .. buttonAt("rDiag", "Por que nao sai?", 220, 0, 160, "#00FFFF")
 
 local outrosFields = basics("o", "Jutsu")
     .. field("Usar com o MEU HP% ate", "oHp", 84, 0, 90) .. field("Alvo a ate (sqm, 1-10)", "oDist", 84, 190, 90)
@@ -285,9 +296,9 @@ local hint = child("hint")
 local F = {}
 for _, id in ipairs({ "formTitle", "formTrap", "formStack", "formReta", "formOutros", "help", "status", "save", "cancel", "test",
     "tabTrap", "tabStack", "tabReta", "tabOutros",
-    "tSpell", "tName", "tTotal", "tActive", "tKey", "tCapture", "tKeyClear", "tDist", "tOnlyTarget", "tSpeech",
+    "tSpell", "tName", "tTotal", "tActive", "tKey", "tCapture", "tKeyClear", "tDist", "tOnlyTarget", "tSpeech", "tSpeechAdd", "tSpeechRows",
     "sSpell", "sName", "sTotal", "sActive", "sKey", "sCapture", "sKeyClear", "sDist", "sSwitch", "sSecondCd", "sKind", "sSecond", "sSecondBox", "sSecondLabel",
-    "rSpell", "rTotal", "rHp", "rDist", "rOutfit", "rOutfitNow", "rMove", "rWho",
+    "rSpell", "rTotal", "rHp", "rDist", "rOutfit", "rOutfitNow", "rMove", "rWho", "rDiag", "rSync",
     "oSpell", "oName", "oTotal", "oActive", "oHp", "oDist" }) do F[id] = child(id) end
 
 local trim = PanelKit.trim
@@ -302,13 +313,16 @@ end
 counterTips("t")
 counterTips("s")
 counterTips("o")
-F.tSpell:setTooltip("Nome do jutsu (a fala). Ex.: shouton suishou rousou")
+F.tSpell:setTooltip("Nome do jutsu (a fala). Ex.: shouton suishou rousou" .. NL
+    .. "Se a mensagem laranja que aparece for DIFERENTE do nome, separe com |  ->  comando | fala laranja" .. NL
+    .. "A recarga so conta quando a mensagem laranja aparece (jutsu realmente usado).")
 F.tKey:setTooltip("Tecla ou botao do mouse. Fica gravada em MANUAL KEYS (que precisa estar ligado). Vazio = sem tecla.")
 F.tCapture:setTooltip("Clique e aperte a tecla, combinacao (ex.: Ctrl+Q) ou botao do mouse (meio/lateral). Esc cancela.")
 F.tDist:setTooltip("Usa o jutsu so se o alvo estiver a ate X sqm de voce (1 a 10, padrao 7). Vale para a tecla e para a fala do alvo.")
 F.tOnlyTarget:setTooltip("So age enquanto voce estiver atacando um alvo.")
-F.tSpeech:setTooltip("Exemplo: kawarimi" .. NL .. "Quando o seu alvo falar essa mensagem laranja, o jutsu sai sozinho"
-    .. NL .. "(precisa do botao JUTSUS ESPECIAIS ligado).")
+F.tSpeech:setTooltip("Exemplo: kawarimi" .. NL .. "Digite a mensagem laranja e clique em Adicionar. Quando o seu alvo falar QUALQUER uma"
+    .. NL .. "das mensagens da lista, o jutsu sai sozinho (precisa do botao JUTSUS ESPECIAIS ligado).")
+F.tSpeechAdd:setTooltip("Acrescenta a mensagem a lista. Clique no X de uma mensagem para tirar.")
 F.sSpell:setTooltip("Jutsu do stack (o que leva voce ate o alvo). Ex.: shunshin no shisui")
 F.sKey:setTooltip("Tecla ou botao do mouse que voce SEGURA para rodar a sequencia. Fica em MANUAL KEYS (sem jutsu: so pausa o combo)." .. NL
     .. "Precisa do botao MANUAL KEYS ligado.")
@@ -317,7 +331,9 @@ F.sDist:setTooltip("Stack sempre exige um alvo atacado. So age se o alvo estiver
 F.sSwitch:setTooltip("Alvo mais longe que isso: usa o STACK. Alvo a ate X sqm (padrao 2): usa o Jutsu 2.")
 F.sSecondCd:setTooltip("Recarga do Jutsu 2, em segundos (padrao 2).")
 F.sSecond:setTooltip("Reta/Mundo: o nome do jutsu 2." .. NL .. "Item: o ID do item (numero).")
-F.rSpell:setTooltip("Nome do jutsu da reta. Ex.: katon kairyudan no jutsu")
+F.rSpell:setTooltip("Nome do jutsu da reta. Ex.: katon kairyudan no jutsu" .. NL
+    .. "Se a mensagem laranja que aparece for DIFERENTE do nome, separe com |  ->  comando | fala laranja" .. NL
+    .. "A recarga so conta quando a mensagem laranja aparece (jutsu realmente usado).")
 F.rTotal:setTooltip("Recarga da reta em segundos. O bot espera esse tempo antes de usar de novo.")
 F.rHp:setTooltip("Usa a reta quando o ALVO estiver com essa % de vida ou menos (100 = sempre).")
 F.rDist:setTooltip("Alcance maximo em sqm (1 a 10, padrao 2).")
@@ -326,7 +342,7 @@ F.rOutfit:setTooltip("Usa a reta so com esta outfit (ID do visual). 0 ou vazio =
     .. "Ponha aqui o ID da outfit do Rikkudou e elas so serao usadas nessa forma." .. NL
     .. "Dica: transforme o personagem e clique em Atual para pegar o ID.")
 F.rOutfitNow:setTooltip("Pega o ID da outfit que o personagem esta usando agora.")
-F.rMove:setTooltip("DESLIGADO: so vira para o alvo (Face Target V1). A reta sai quando o alvo esta na mesma linha/coluna." .. NL
+F.rMove:setTooltip("DESLIGADO: nao anda. Vira para o lado em que o alvo esta e usa a reta, mesmo sem alinhamento exato." .. NL
     .. "LIGADO: alem de virar, da um passo quando o alvo esta no mesmo SQM ou colado na diagonal, para ficar de frente (Face Target V2).")
 F.rWho:setTooltip("Quando mover-se sozinho estiver ligado: andar so para ficar de frente de PLAYERS, ou tambem de monstros.")
 F.oSpell:setTooltip("Jutsu que so pode ser usado com alvo, mas que funciona como fuga.")
@@ -349,7 +365,7 @@ local CATS = {
         add = "Adicionar reta",
         help = "Retas: de cima para baixo, a primeira que se aplica sai (alvo com HP baixo, outfit certa, fora de recarga)." .. NL
         .. "Precisa do botao JUTSUS ESPECIAIS ligado e de um alvo atacado." .. NL
-        .. "Mover-se sozinho desligado: so vira para o alvo. Ligado: tambem da um passo quando o alvo esta no mesmo SQM ou na diagonal." },
+        .. "Mover-se sozinho desligado: vira para o alvo e usa a reta mesmo sem alinhamento exato. Ligado: so sai alinhada e da um passo quando o alvo esta no mesmo SQM ou na diagonal." },
     outros = { list = function() return db.outros end, form = "formOutros", tab = "tabOutros", spell = "oSpell", counter = true,
         title = "OUTRO JUTSU", add = "Adicionar jutsu",
         help = "Jutsu que so existe com alvo mas funciona como fuga. Sai com o seu HP no limite e um alvo ao alcance." .. NL
@@ -566,7 +582,10 @@ local function paintRow(row)
         row.key:setText(mk and ("[ " .. tostring(mk.keyPress) .. " ]") or "sem tecla")
         tags[#tags + 1] = "ate " .. tostring(entry.dist or 7) .. " sqm"
         if entry.onlyTarget then tags[#tags + 1] = "so alvo" end
-        if category == "trap" and entry.speech and entry.speech ~= "" then tags[#tags + 1] = "fala: " .. entry.speech end
+        if category == "trap" then
+            local spoken = entry.speeches or ((entry.speech and entry.speech ~= "") and { entry.speech }) or {}
+            if #spoken > 0 then tags[#tags + 1] = "fala: " .. table.concat(spoken, ", ") end
+        end
         if category == "stack" and entry.second and entry.second ~= "none" then
             local second = (entry.second == "item" or entry.second == "itemAlvo") and ("item " .. tostring(entry.itemId))
                 or (entry.second .. " " .. tostring(entry.secondSpell or ""))
@@ -590,8 +609,77 @@ local function paintRow(row)
 end
 
 -- ---------------------------------------------------------------- formulario
+-- "comando | fala laranja": o que vem depois do "|" e a mensagem laranja que confirma o jutsu (quando e diferente do comando)
+local function splitSpell(text)
+    text = trim(text):lower()
+    local cast, orange = text:match("^(.-)%s*|%s*(.-)$")
+    if cast then return trim(cast), trim(orange) ~= "" and trim(orange) or nil end
+    return text, nil
+end
+
+local function spellText(entry)
+    if entry.orange and entry.orange ~= "" then return tostring(entry.spell or "") .. " | " .. entry.orange end
+    return tostring(entry.spell or "")
+end
+
 local capturing = false
 local capturedKey = ""
+
+-- ---------------------------------------------------------------- falas do trap (mini lista)
+local speechItems = {}   -- falas do trap em edicao
+local SPEECH_ROW = [[
+UIWidget
+  height: 18
+  background-color: #FFFFFF12
+  Label
+    id: text
+    phantom: true
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    margin-right: 24
+    font: verdana-11px-rounded
+    text-align: left
+    color: #FFFFFF
+  Button
+    id: rm
+    text: X
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    size: 18 14
+    color: #FF5555
+    font: verdana-11px-rounded
+]]
+
+local function rebuildSpeech()
+    for _, child in ipairs(F.tSpeechRows:getChildren()) do child:destroy() end
+    if #speechItems == 0 then
+        PanelKit.emptyLabel(F.tSpeechRows, "Nenhuma fala. Digite acima e clique em Adicionar.")
+        return
+    end
+    for position, speech in ipairs(speechItems) do
+        local row = setupUI(SPEECH_ROW, F.tSpeechRows)
+        row.text:setText(speech)
+        row.rm.onClick = function()
+            table.remove(speechItems, position)
+            rebuildSpeech()
+        end
+    end
+end
+
+local function addSpeech()   -- passa o que esta digitado para a lista (sem repetir)
+    local speech = trim(F.tSpeech:getText()):lower()
+    if speech == "" then return false end
+    for _, existing in ipairs(speechItems) do
+        if existing == speech then F.tSpeech:setText("") return false end
+    end
+    speechItems[#speechItems + 1] = speech
+    F.tSpeech:setText("")
+    rebuildSpeech()
+    return true
+end
 
 local function setCapturing(on)
     capturing = on
@@ -618,6 +706,27 @@ local function setWho(value)   -- "players" | "ambos"
 end
 
 local settingKind = false
+local SYNC_MODES = { "meio", "fim", "livre" }
+local SYNC_TEXT = { meio = "Meio do combo", fim = "Fim do combo", livre = "Sem sincronia (sai na hora)" }
+local syncByText = {}
+for mode, text in pairs(SYNC_TEXT) do syncByText[text] = mode end
+for _, mode in ipairs(SYNC_MODES) do F.rSync:addOption(SYNC_TEXT[mode]) end
+local settingSync = false
+local function setSync(mode)
+    mode = SYNC_TEXT[mode] and mode or "meio"
+    F.rSync.mode = mode
+    settingSync = true
+    F.rSync:setCurrentOption(SYNC_TEXT[mode], true)
+    settingSync = false
+end
+F.rSync.onOptionChange = function(widget, text)
+    if settingSync then return end
+    F.rSync.mode = syncByText[text] or "meio"
+end
+F.rSync:setTooltip("Meio do combo (padrao): a reta sai depois de metade dos jutsus do combo e segura o combo por um instante, em vez de brigar com ele pelo exhaust."
+    .. NL .. "Fim do combo: sai depois do ultimo jutsu da lista. Sem sincronia: sai assim que as condicoes batem (pode falhar por exhaust com o combo ligado)."
+    .. NL .. "Sem o botao COMBO ligado ela sai na hora. Se o combo nao chegar na posicao em 3 s, ela sai mesmo assim.")
+
 local function setKind(value)   -- escolhe o tipo do Jutsu 2 e mostra/esconde as opcoes dele
     value = KIND_TEXT[value] and value or "none"
     F.sKind.kind = value
@@ -642,6 +751,8 @@ local function clearForm()
     setKey("")
     for _, id in ipairs({ "tSpell", "tName", "tTotal", "tActive", "tSpeech", "sSpell", "sName", "sTotal", "sActive", "sSecond",
         "rSpell", "oSpell", "oName", "oTotal", "oActive" }) do F[id]:setText("") end
+    speechItems = {}
+    rebuildSpeech()
     F.tDist:setText("7")
     F.sDist:setText("7")
     F.sSwitch:setText("2")
@@ -655,6 +766,7 @@ local function clearForm()
     setFlag(F.tOnlyTarget, false)
     setFlag(F.rMove, false)
     setWho("players")
+    setSync("meio")
     setKind("none")
     F.formTitle:setText("NOVO: " .. cat().title)
     F.save:setText(cat().add)
@@ -664,12 +776,17 @@ end
 local function loadForm(entry)
     setCapturing(false)
     if category == "trap" then
-        F.tSpell:setText(tostring(entry.spell or ""))
+        F.tSpell:setText(spellText(entry))
         F.tName:setText(tostring(entry.onScreen or ""))
         F.tTotal:setText(tostring(entry.total or ""))
         F.tActive:setText(tostring(entry.active or 0))
         F.tDist:setText(tostring(entry.dist or 7))
-        F.tSpeech:setText(tostring(entry.speech or ""))
+        F.tSpeech:setText("")
+        speechItems = {}
+        for _, speech in ipairs(entry.speeches or ((entry.speech and entry.speech ~= "") and { entry.speech }) or {}) do
+            speechItems[#speechItems + 1] = speech
+        end
+        rebuildSpeech()
         setFlag(F.tOnlyTarget, entry.onlyTarget)
         local mk = keyOf(entry)
         setKey(mk and tostring(mk.keyPress or "") or "")
@@ -687,13 +804,14 @@ local function loadForm(entry)
         local mk = keyOf(entry)
         setKey(mk and tostring(mk.keyPress or "") or "")
     elseif category == "reta" then
-        F.rSpell:setText(tostring(entry.spell or ""))
+        F.rSpell:setText(spellText(entry))
         F.rTotal:setText(tostring(entry.total or ""))
         F.rHp:setText(tostring(entry.hp or 100))
         F.rDist:setText(tostring(entry.dist or 2))
         F.rOutfit:setText(tostring(entry.outfit or 0))
         setFlag(F.rMove, entry.move)
         setWho(entry.moveWho == "ambos" and "ambos" or "players")
+        setSync(entry.sync)
     else
         F.oSpell:setText(tostring(entry.spell or ""))
         F.oName:setText(tostring(entry.onScreen or ""))
@@ -759,6 +877,13 @@ for _, id in ipairs({ "tKeyClear", "sKeyClear" }) do
     end
 end
 F.tOnlyTarget.onClick = function() setFlag(F.tOnlyTarget, not F.tOnlyTarget.flag) end
+F.tSpeechAdd.onClick = function()
+    if addSpeech() then
+        note("Fala adicionada (" .. #speechItems .. " na lista). Clique em Adicionar trap / Salvar para gravar o jutsu.", GREEN)
+    else
+        note("Digite a mensagem laranja antes de clicar em Adicionar (ou ela ja esta na lista).")
+    end
+end
 F.rMove.onClick = function() setFlag(F.rMove, not F.rMove.flag) end
 F.rWho.onClick = function() setWho(F.rWho.who == "ambos" and "players" or "ambos") end
 for _, kind in ipairs(KINDS) do F.sKind:addOption(KIND_TEXT[kind]) end
@@ -769,12 +894,42 @@ end
 F.sKind:setTooltip("Jutsu usado logo depois do stack, quando o alvo estiver perto." .. NL
     .. "Reta: vira/anda e usa. Mundo: fala o jutsu. Item: usa o item (por ID) em voce ou no alvo." .. NL
     .. "Escolha um tipo para ver as opcoes (nome/ID, distancia e recarga).")
+-- "Atual": o cliente guarda mais de um numero para a outfit (type e auxType). Cada clique pega o proximo numero (diferente de 0)
+-- e o aviso mostra todos, para escolher o certo. A reta vale se qualquer um dos dois (type ou auxType) bater.
+local outfitPick = 0
 F.rOutfitNow.onClick = function()
-    local ok, outfit = pcall(function() return player:getOutfit().type end)
-    if ok and outfit then
-        F.rOutfit:setText(tostring(outfit))
-        note("Outfit atual: " .. tostring(outfit), GREEN)
+    local info = Especiais.outfitInfo()
+    local usable, all = {}, {}
+    for _, field in ipairs(info) do
+        all[#all + 1] = field.key .. "=" .. field.value
+        if field.value >= 100 then usable[#usable + 1] = field end
     end
+    F.help:setText("CAMPOS DA OUTFIT ATUAL (a reta vale se o ID bater com qualquer um):" .. NL .. (#all > 0 and table.concat(all, NL) or "(nao consegui ler)"))
+    -- a caixa e pequena: a lista completa tambem vai para storage/outfit_atual.txt (acumula as ultimas leituras)
+    pcall(function()
+        local path = configDir .. "/storage/outfit_atual.txt"
+        local previous = g_resources.fileExists(path) and g_resources.readFileContents(path) or ""
+        local blocks = {}
+        for block in (previous .. "\n"):gmatch("(.-)\n==========\n") do blocks[#blocks + 1] = block end
+        local ok, raw = pcall(function() return g_game.getLocalPlayer():getOutfit() end)
+        local lines = { os.date("%d/%m %H:%M:%S") .. "  jogador: " .. tostring(player:getName()) }
+        if ok and type(raw) == "table" then
+            local keys = {}
+            for key in pairs(raw) do keys[#keys + 1] = tostring(key) end
+            table.sort(keys)
+            for _, key in ipairs(keys) do lines[#lines + 1] = "  " .. key .. " = " .. tostring(raw[key]) end
+        else
+            lines[#lines + 1] = "  (nao consegui ler a outfit)"
+        end
+        blocks[#blocks + 1] = table.concat(lines, "\n")
+        while #blocks > 12 do table.remove(blocks, 1) end
+        g_resources.writeFileContents(path, table.concat(blocks, "\n==========\n") .. "\n==========\n")
+    end)
+    if #usable == 0 then return note("Nao achei um ID de outfit acima de 100 (veja a caixa de ajuda).") end
+    outfitPick = outfitPick % #usable + 1
+    local chosen = usable[outfitPick]
+    F.rOutfit:setText(tostring(chosen.value))
+    note("Campo " .. chosen.key .. " = " .. chosen.value .. (#usable > 1 and "  (clique de novo para o proximo campo)" or ""), GREEN)
 end
 
 local function number(widget, default, low, high)
@@ -792,13 +947,13 @@ end
 
 -- leitura comum de jutsu/nome/recarga/dura (Traps, Stack e Outros)
 local function readCounter(p, spellLabel)
-    local spell = trim(F[p .. "Spell"]:getText()):lower()
+    local spell, orange = splitSpell(F[p .. "Spell"]:getText())
     if spell == "" then return nil, "Digite " .. spellLabel .. "." end
     local total = tonumber((trim(F[p .. "Total"]:getText()):gsub(",", ".")))
     if not total or total <= 0 then return nil, "Informe a recarga em segundos (maior que 0)." end
     local name = trim(F[p .. "Name"]:getText())
     if name == "" then name = firstLetterUpper(spell) end
-    return { spell = spell, onScreen = name, total = total, active = math.max(0, number(F[p .. "Active"], 0, 0, 3600)) }
+    return { spell = spell, orange = orange, onScreen = name, total = total, active = math.max(0, number(F[p .. "Active"], 0, 0, 3600)) }
 end
 
 local READ = {}
@@ -807,7 +962,9 @@ function READ.trap()
     if not data then return nil, problem end
     data.dist = math.floor(number(F.tDist, 7, 1, 10))
     data.onlyTarget = F.tOnlyTarget.flag == true
-    data.speech = trim(F.tSpeech:getText()):lower()
+    addSpeech()   -- o que ficou digitado e nao foi adicionado tambem entra
+    data.speeches = {}
+    for _, speech in ipairs(speechItems) do data.speeches[#data.speeches + 1] = speech end
     return data
 end
 
@@ -832,11 +989,11 @@ function READ.stack()
 end
 
 function READ.reta()
-    local spell = trim(F.rSpell:getText()):lower()
+    local spell, orange = splitSpell(F.rSpell:getText())
     if spell == "" then return nil, "Digite o jutsu da reta." end
-    return { spell = spell, total = math.max(0, number(F.rTotal, 2, 0, 3600)), hp = math.floor(number(F.rHp, 50, 1, 100)),
+    return { spell = spell, orange = orange, total = math.max(0, number(F.rTotal, 2, 0, 3600)), hp = math.floor(number(F.rHp, 50, 1, 100)),
         dist = math.floor(number(F.rDist, 2, 1, 10)), outfit = math.max(0, math.floor(number(F.rOutfit, 0, 0, 100000))),
-        move = F.rMove.flag == true, moveWho = F.rWho.who == "ambos" and "ambos" or "players" }
+        move = F.rMove.flag == true, moveWho = F.rWho.who == "ambos" and "ambos" or "players", sync = F.rSync.mode or "meio" }
 end
 
 function READ.outros()
@@ -867,6 +1024,7 @@ F.save.onClick = function()
         list[#list + 1] = entry
     end
     for k, v in pairs(data) do entry[k] = v end
+    if category == "trap" then entry.speech = nil end   -- formato antigo (uma fala so): agora e a lista
     if category == "stack" then   -- o 2o passo e jutsu OU item: limpa o que nao vale mais
         if entry.second == "none" then entry.secondSpell, entry.itemId = nil, nil
         elseif entry.second == "item" or entry.second == "itemAlvo" then entry.secondSpell = nil else entry.itemId = nil end
@@ -883,6 +1041,19 @@ F.save.onClick = function()
     note(warning or "Adicionado.", warning and RED or GREEN)
 end
 
+-- diagnostico da reta: com o alvo atacado, mostra qual condicao esta impedindo a reta de sair (usa a reta selecionada ou o formulario)
+F.rDiag:setTooltip("Ataque um alvo e clique: mostra, uma a uma, as condicoes da reta (botao ligado, alvo, HP, outfit, recarga, alcance, alinhamento).")
+F.rDiag.onClick = function()
+    local reta = selected
+    if not reta then
+        local data, problem = READ.reta()
+        if not data then return note(problem) end
+        reta = data
+        reta.enabled, reta.id = true, -1
+    end
+    F.help:setText("DIAGNOSTICO DA RETA:" .. NL .. Especiais.explainReta(reta))
+end
+
 F.cancel.onClick = function()
     clearForm()
     for _, row in ipairs(rows) do paintRow(row) end
@@ -890,7 +1061,7 @@ F.cancel.onClick = function()
 end
 
 F.test.onClick = function()
-    local spell = trim(F[cat().spell]:getText()):lower()
+    local spell = splitSpell(F[cat().spell]:getText())
     if spell == "" then return note("Digite o jutsu para testar.") end
     say(spell)
     note("Testando: " .. spell, GREEN)

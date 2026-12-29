@@ -1,7 +1,7 @@
 {
- "versao": "2.1.14",
+ "versao": "2.1.15",
  "notas": [
-  "Correcao TargetBot: erro 'attempt to compare number with nil' (killUnder) em bots novos"
+  "Jutsus Especiais: reta no meio/fim do combo, sem alinhamento exato quando nao anda, falas multiplas no trap, trap rapido, confirmacao pela mensagem laranja (comando | laranja), recarga so apos confirmar, botao de diagnostico"
  ],
  "arquivos": [
   {
@@ -1376,11 +1376,13 @@
   },
   {
    "caminho": "files/misc/especiais_motor.lua",
-   "hash": "8b27364b01f4be296c592031bb8232970d26e402df1a5a448976c0c2d848f6ff",
+   "hash": "caffa545ac9db9b18956b0cb7fd944ab9d5542e80151e44a18a6b190b4db9617",
    "desde": "2.1.11",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "8b27364b01f4be296c592031bb8232970d26e402df1a5a448976c0c2d848f6ff"
+   ]
   },
   {
    "caminho": "files/misc/extras/anti_trap_summon.lua",
@@ -1783,12 +1785,13 @@
   },
   {
    "caminho": "files/misc/paineis/especiais.lua",
-   "hash": "c24938fbda439738c06759b431240f04bf2f68d0da392ebb4bf6c4807f17866c",
+   "hash": "28fb7674520b936a3acbb3d15ddc527df8323d236ad82bb065708a1e54091ed4",
    "desde": "2.1.11",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "5210431de0c6e75f70ef2e639ee72e334c5c8c88bc4bc61eb8a801fc71528ad9"
+    "5210431de0c6e75f70ef2e639ee72e334c5c8c88bc4bc61eb8a801fc71528ad9",
+    "c24938fbda439738c06759b431240f04bf2f68d0da392ebb4bf6c4807f17866c"
    ]
   },
   {

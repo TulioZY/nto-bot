@@ -90,6 +90,16 @@ local function cast(key, spell, cooldown)
     return true
 end
 
+-- o trap tem varias falas laranja do alvo (trap.speeches); o formato antigo (trap.speech, uma so) continua valendo
+local function speechMatches(trap, said)
+    if type(trap.speeches) == "table" then
+        for _, speech in ipairs(trap.speeches) do
+            if clean(speech) == said then return true end
+        end
+    end
+    return type(trap.speech) == "string" and trap.speech ~= "" and clean(trap.speech) == said
+end
+
 local function find(list, id)
     for _, entry in ipairs(list) do
         if entry.id == id then return entry end
@@ -107,22 +117,76 @@ function EspeciaisKeyAllowed(entry)
     return withinRange(trap, attackedTarget())
 end
 
--- o alvo (player) fala um jutsu laranja especifico: solta o trap (igual ao "Madara Trap Kawa", mas configuravel)
+-- O alvo (player) fala um jutsu laranja especifico: o trap sai NA HORA (dentro do proprio evento da fala, sem esperar o ciclo
+-- de nenhuma macro). Sai pela prioridade da Manual Key: nao passa pelo filtro do `say`, e nenhum outro jutsu do bot (combo,
+-- retas, buffs...) sai por 600 ms, para nada acertar o alvo antes do trap. Se o servidor nao confirmar (a propria fala do trap
+-- nao aparece em ~220 ms, ex.: exhaust de um jutsu que acabou de sair), manda de novo, ate 3 tentativas.
+-- (O "Madara Trap Kawa" faz o mesmo com `say` + stopCombo de 300 ms, sem confirmar nem tentar de novo.)
+local TRAP_RETRY_MS, TRAP_TRIES = 220, 3
+-- A recarga (a "recarga" do formulario, ex.: 20 s) so comeca a contar quando o servidor CONFIRMA o jutsu (a propria fala dele
+-- aparece). Ao enviar, a trava e curta (RETRY_LOCK_MS): se todas as tentativas falharem (exhaust, chakra), o bot tenta de novo
+-- logo depois em vez de ficar parado a recarga inteira. Sem nenhuma confirmacao a trava sobe para no maximo UNCONFIRMED_LOCK_MS.
+local RETRY_LOCK_MS, UNCONFIRMED_LOCK_MS = 1500, 5000
+-- A confirmacao e a MENSAGEM LARANJA do proprio jogador (modo 44): so ela aparece quando o jutsu realmente saiu (a fala branca
+-- aparece mesmo quando o servidor recusa por exhaust). A mensagem laranja e o proprio comando, ou a que vier depois do "|"
+-- no campo do jutsu ("comando | fala laranja"), guardada em entry.orange. Quando ela e igual ao comando, so vale o modo 44.
+local ORANGE_MODE = 44
+local fastPending = {}   -- mensagem laranja esperada -> { key =, total =, strict = }
+
+local function startFast(spell, orange, key, total)
+    local confirm = clean(orange or "") ~= "" and clean(orange) or clean(spell)
+    readyAt[key] = now + RETRY_LOCK_MS
+    fastPending[confirm] = { key = key, total = total, strict = confirm == clean(spell) }
+    return confirm
+end
+
+local function unconfirmed(confirm, attempt, maxAttempts)   -- depois da ultima tentativa sem confirmacao
+    if attempt >= maxAttempts then
+        schedule(TRAP_RETRY_MS, function()
+            local pending = fastPending[confirm]
+            if pending then
+                readyAt[pending.key] = now + math.min(math.max((tonumber(pending.total) or 0) * 1000, 1000), UNCONFIRMED_LOCK_MS)
+                fastPending[confirm] = nil
+            end
+        end)
+end
+end
+
+local function sendTrap(trap, attempt, confirm)
+    ManualPrioridade.usar(trap.spell)
+    if attempt < TRAP_TRIES then
+        schedule(TRAP_RETRY_MS, function()
+            if fastPending[confirm] then sendTrap(trap, attempt + 1, confirm) end
+        end)
+    end
+    unconfirmed(confirm, attempt, TRAP_TRIES)
+end
+
 onTalk(function(name, level, mode, text)
-    if not db.on or name == player:getName() then return end
+    if name == player:getName() then
+        local spoken = clean(text)
+        local pending = fastPending[spoken]
+        if pending and (not pending.strict or mode == ORANGE_MODE) then   -- confirmou: o jutsu saiu, agora a recarga conta
+            readyAt[pending.key] = now + math.max((tonumber(pending.total) or 0) * 1000, 1000)
+            fastPending[spoken] = nil
+        end
+        return
+    end
+    if not db.on then return end
     local target = attackedTarget()
     if not target or target:getName() ~= name then return end
     local said = clean(text)
     for _, trap in ipairs(db.traps) do
-        if trap.enabled and trap.speech and trap.speech ~= "" and clean(trap.speech) == said
-            and ready("t" .. tostring(trap.id)) and withinRange(trap, target) then
-            cast("t" .. tostring(trap.id), trap.spell, trap.total)
+        local key = "t" .. tostring(trap.id)
+        if trap.enabled and speechMatches(trap, said) and ready(key) and withinRange(trap, target) then
+            sendTrap(trap, 1, startFast(trap.spell, trap.orange, key, trap.total))
             return
         end
     end
 end)
 
 -- ---------------------------------------------------------------- Retas
+local NL_DIAG = string.char(10)
 -- Virar e andar usam as macros Face Target V1 e V2 (Asuma, servidor teste), adaptadas:
 --   V1 (sempre): vira para o alvo quando ele esta perto da linha/coluna (nao se ele esta longe na diagonal).
 --   V2 ("Mover-se sozinho"): quando o alvo esta no mesmo SQM ou colado na diagonal, da um passo para o alvo ficar a 1 SQM
@@ -200,21 +264,150 @@ local function stepAround(mine, theirs, target)
     return true
 end
 
+-- numeros que identificam a outfit atual (o cliente guarda mais de um campo); o painel mostra todos ao clicar em "Atual"
+-- Todos os campos numericos da outfit (menos as cores do boneco). Cada forma pode ficar num campo diferente (type, auxType, mount,
+-- wings, aura, shader...): a reta vale se o ID dela bater com QUALQUER um deles, e o painel mostra todos ao clicar em "Atual".
+local OUTFIT_COLORS = { head = true, body = true, legs = true, feet = true, addons = true }
+
+function Especiais.outfitInfo()
+    local ok, outfit = pcall(function() return g_game.getLocalPlayer():getOutfit() end)
+    if not (ok and type(outfit) == "table") then ok, outfit = pcall(function() return player:getOutfit() end) end
+    local info = {}
+    if ok and type(outfit) == "table" then
+        for key, value in pairs(outfit) do
+            if type(value) == "number" and not OUTFIT_COLORS[key] then info[#info + 1] = { key = tostring(key), value = value } end
+        end
+        table.sort(info, function(a, b)
+            if a.key == "type" then return b.key ~= "type" end
+            if b.key == "type" then return false end
+            return a.key < b.key
+        end)
+    end
+    return info
+end
+
 local function outfitAllows(entry)
     local wanted = tonumber(entry.outfit) or 0
-    return wanted <= 0 or player:getOutfit().type == wanted
+    if wanted <= 0 then return true end
+    for _, field in ipairs(Especiais.outfitInfo()) do
+        if field.value == wanted then return true end
+    end
+    return false
+end
+
+-- ---- a reta sai junto com o combo, no MEIO ou no FIM dele (nao no comeco), em vez de brigar com ele pelo exhaust
+-- O combo manda todos os jutsus prontos a cada ciclo; uma reta solta no meio dessa fila quase sempre perde para algum deles.
+-- Aqui a reta espera o combo ter lancado o jutsu da posicao escolhida (meio = metade da lista de jutsus ligados, fim = o
+-- ultimo) e sai logo depois, segurando o combo por um instante para ter o exhaust livre. Sem combo ligado (ou combo de um
+-- jutsu so) sai na hora; e se o combo nunca chegar nessa posicao, sai depois de COMBO_WAIT_MS para nao ficar sem usar.
+local COMBO_GATE_MS, COMBO_WAIT_MS, RETA_HOLD_MS = 800, 3000, 350
+local comboLast = { index = 0, at = -10000 }
+
+local function comboEnabledSpells()
+    local list, enabled = storageProfiles and storageProfiles.comboSpells or {}, {}
+    for _, spell in ipairs(list) do
+        if spell.enabled then enabled[#enabled + 1] = spell end
+    end
+    return enabled
+end
+
+Spells.onOwnTalk(function(text)   -- confirmacao laranja de um jutsu do combo: guarda em que posicao do combo estamos
+    local lowered = tostring(text):lower()
+    for index, spell in ipairs(comboEnabledSpells()) do
+        if spell.orangeSpell and spell.orangeSpell ~= "" and lowered == tostring(spell.orangeSpell):lower() then
+            comboLast.index, comboLast.at = index, now
+        end
+    end
+end)
+
+local armedSince, armedLast = {}, {}
+
+local function comboGateOpen(reta, key)
+    local mode = reta.sync or "meio"
+    if mode == "livre" or not (Combo and Combo.enabled and Combo.enabled()) then return true end
+    local count = #comboEnabledSpells()
+    if count < 2 then return true end
+    if now - (armedLast[key] or -10000) > 400 then armedSince[key] = now end   -- recomecou a espera
+    armedLast[key] = now
+    local cutoff = mode == "fim" and count or math.ceil(count / 2)
+    if comboLast.index >= cutoff and now - comboLast.at <= COMBO_GATE_MS then return true end
+    return now - armedSince[key] >= COMBO_WAIT_MS
+end
+
+local function sendReta(spell, attempt, confirm)
+    stopCombo = math.max(stopCombo or 0, now + RETA_HOLD_MS)   -- o combo espera: exhaust livre para a reta
+    ManualPrioridade.falar(spell)
+    if attempt < 3 then
+        schedule(220, function()
+            if fastPending[confirm] then sendReta(spell, attempt + 1, confirm) end
+        end)
+    end
+    unconfirmed(confirm, attempt, 3)
 end
 
 -- vira/anda e usa a reta (V1 + V2). Devolve true quando agiu (virou, andou ou usou) e as outras retas devem esperar.
-local function retaAct(key, spell, total, move, target, mine, theirs)
+--   "Mover-se sozinho" LIGADO: so sai com o alvo na mesma linha/coluna (anda para ficar de frente, V2).
+--   "Mover-se sozinho" DESLIGADO: nao exige alinhamento exato: vira para o lado em que o alvo esta e usa a reta
+--   (so nao sai com o alvo exatamente no mesmo SQM, onde nao ha lado).
+local function retaAct(key, spell, total, move, target, mine, theirs, reta)
     local dx, dy = theirs.x - mine.x, theirs.y - mine.y
     faceTarget(dx, dy)
     if move and stepAround(mine, theirs, target) then return true end   -- andando para ficar de frente
-    if (dx == 0) ~= (dy == 0) then   -- na mesma linha/coluna
-        if facing() == dominantDirection(dx, dy) then cast(key, spell, total) end
-        return true
+    local aligned = (dx == 0) ~= (dy == 0)
+    if not (aligned or (not move and not (dx == 0 and dy == 0))) then return false end
+    local side = dominantDirection(dx, dy)
+    if not aligned and player:getDirection() ~= side then turn(side) end   -- fora da linha: o V1 nao vira, entao vira aqui
+    if facing() == side and (not reta or comboGateOpen(reta, key)) then
+        local confirm = startFast(spell, reta and reta.orange, key, total)
+        armedLast[key] = nil
+        sendReta(spell, 1, confirm)
     end
-    return false
+    return true
+end
+
+-- Diagnostico para o botao "Por que nao sai?" do painel: confere, uma a uma, as condicoes que o macro das retas confere.
+function Especiais.explainReta(reta)
+    local lines = {}
+    local function check(ok, good, bad)
+        if not ok then lines[#lines + 1] = "FALHA: " .. bad end   -- so as falhas (cabem no quadro de ajuda)
+        return ok
+    end
+    check(db.on == true, "botao JUTSUS ESPECIAIS ligado", "botao JUTSUS ESPECIAIS DESLIGADO (ligue na aba Main)")
+    check(reta.enabled ~= false, "reta ligada (ON)", "reta esta OFF na lista")
+    check(not (ManualPrioridade and ManualPrioridade.ativa()), "nenhuma Manual Key em uso", "Manual Key em uso agora (a reta espera)")
+    local target = attackedTarget()
+    if not check(target ~= nil, "alvo atacado", "sem alvo atacado (ataque o alvo antes de clicar)") then return table.concat(lines, NL_DIAG) end
+    local mine, theirs = player:getPosition(), target:getPosition()
+    if not check(mine and theirs and mine.z == theirs.z, "mesmo andar", "alvo em outro andar") then return table.concat(lines, NL_DIAG) end
+    local health = target:getHealthPercent()
+    check(health <= (tonumber(reta.hp) or 100), "HP do alvo " .. health .. "% (limite " .. tostring(reta.hp) .. "%)",
+        "HP do alvo " .. health .. "% esta ACIMA do limite " .. tostring(reta.hp) .. "%")
+    local outfit = player:getOutfit().type
+    check(outfitAllows(reta), "outfit " .. outfit .. " vale", "outfit atual " .. outfit .. ", a reta exige " .. tostring(reta.outfit))
+    local wait = math.ceil(((readyAt["r" .. tostring(reta.id)] or 0) - now) / 1000)
+    check(wait <= 0, "fora de recarga", "em recarga ainda " .. wait .. " s")
+    local far = distance(mine, theirs)
+    check(far <= (tonumber(reta.dist) or 2), "alvo a " .. far .. " sqm (alcance " .. tostring(reta.dist) .. ")",
+        "alvo a " .. far .. " sqm, alem do alcance " .. tostring(reta.dist))
+    local dx, dy = theirs.x - mine.x, theirs.y - mine.y
+    local mode = reta.sync or "meio"
+    if mode ~= "livre" and Combo and Combo.enabled and Combo.enabled() and #comboEnabledSpells() >= 2 then
+        local count = #comboEnabledSpells()
+        local cutoff = mode == "fim" and count or math.ceil(count / 2)
+        lines[#lines + 1] = "AVISO: a reta espera o combo chegar no " .. (mode == "fim" and "FIM" or "MEIO") .. " (jutsu " .. cutoff
+            .. " de " .. count .. " do combo); se ele nao chegar em " .. math.floor(COMBO_WAIT_MS / 1000) .. " s, ela sai mesmo assim"
+    end
+    local aligned = (dx == 0) ~= (dy == 0)
+    local loose = not reta.move   -- sem "Mover-se sozinho" a reta nao exige alinhamento exato
+    local stacked = dx == 0 and dy == 0
+    check(aligned or (loose and not stacked), "alvo na posicao certa (dx=" .. dx .. ", dy=" .. dy .. ")",
+        stacked and "alvo no MESMO SQM que voce (ligue Mover-se sozinho para dar um passo)"
+        or ("alvo FORA da linha/coluna (dx=" .. dx .. ", dy=" .. dy .. "): com Mover-se sozinho ligado a reta so sai alinhada"))
+    if aligned or (loose and not stacked) then
+        check(facing() == dominantDirection(dx, dy), "virado para o alvo", "voce esta virado para " .. facing() .. " e o alvo esta para " .. dominantDirection(dx, dy))
+    end
+    if #lines == 0 then return "Tudo certo: todas as condicoes estao OK, a reta deveria sair agora. Se nao sair, o servidor recusou (exhaust ou nome do jutsu errado: use Testar)." end
+    return table.concat(lines, NL_DIAG)
 end
 
 macro(100, function()
@@ -229,7 +422,7 @@ macro(100, function()
         if reta.enabled and health <= (tonumber(reta.hp) or 100) and outfitAllows(reta) and ready("r" .. tostring(reta.id))
             and distance(mine, theirs) <= (tonumber(reta.dist) or 2) then
             local move = reta.move and (target:isPlayer() or reta.moveWho == "ambos")
-            if retaAct("r" .. tostring(reta.id), reta.spell, reta.total, move, target, mine, theirs) then return end
+            if retaAct("r" .. tostring(reta.id), reta.spell, reta.total, move, target, mine, theirs, reta) then return end
             -- sem alinhamento: tenta a proxima reta da lista
         end
     end
