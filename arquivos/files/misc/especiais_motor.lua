@@ -466,12 +466,16 @@ end
 -- Item no ALVO: igual a macro [.] do Nuibari (macros.lua): modo de perseguicao ligado e usewith pelo ID do item no alvo.
 -- A recarga do item vem da mensagem do servidor "Aguarde N segundos para usar ... novamente" (como o contador "Nuibari: OK!");
 -- sem mensagem vale o "Recarga" do Jutsu 2. Item em MIM continua achando o item na mochila e usando nele.
-local itemTry = nil   -- { key =, at = } ultima tentativa de item (para ligar a mensagem de recarga a ela)
+--
+-- Com a MENSAGEM DE CONFIRMACAO preenchida (um trecho do texto que o jogo mostra quando o item e usado de verdade), o bot fica
+-- TENTANDO usar o item (a cada ITEM_RETRY_MS, enquanto a tecla esta segurada) e so comeca a contar a recarga quando esse trecho
+-- aparece em qualquer chat/mensagem do jogo. Se aparecer "Aguarde N segundos...", o item esta em recarga: para de tentar e
+-- espera esse tempo. Sem trecho preenchido, uma tentativa por "Recarga" (o contador comeca ao tentar).
+local ITEM_RETRY_MS = 400
+local itemTries = {}   -- key -> { at =, confirm =, cooldown = } (ultima tentativa, para ligar as mensagens a ela)
+local lastItemKey = nil
 
-local function useItem(key, id, cooldown, onTarget, target)
-    if not ready(key) then return end
-    readyAt[key] = now + math.max((tonumber(cooldown) or 0) * 1000, 800)
-    itemTry = { key = key, at = now }
+local function sendItem(id, onTarget, target)
     ManualPrioridade.ate = now + ManualPrioridade.janela
     stopCombo = math.max(stopCombo or 0, ManualPrioridade.ate)
     if onTarget then
@@ -483,11 +487,43 @@ local function useItem(key, id, cooldown, onTarget, target)
     end
 end
 
-onTextMessage(function(mode, text)
-    if not itemTry or now - itemTry.at > 3000 or type(text) ~= "string" then return end
-    local seconds = text:match("Aguarde (%d+) segundos? para usar .- novamente")
-    if seconds then readyAt[itemTry.key] = now + tonumber(seconds) * 1000 end
-end)
+local function itemStep(stack, key, onTarget, target)
+    if not ready(key) then return end
+    local id = tonumber(stack.itemId) or 0
+    local cooldown = tonumber(stack.secondCd) or 0
+    local confirm = clean(stack.confirmText or "")
+    if confirm == "" then   -- sem trecho de confirmacao: uma tentativa por recarga
+        readyAt[key] = now + math.max(cooldown * 1000, 800)
+        itemTries[key] = { at = now, confirm = "", cooldown = cooldown }
+        lastItemKey = key
+        sendItem(id, onTarget, target)
+        return
+    end
+    local tried = itemTries[key]
+    if tried and now - tried.at < ITEM_RETRY_MS then return end
+    itemTries[key] = { at = now, confirm = confirm, cooldown = cooldown }
+    lastItemKey = key
+    sendItem(id, onTarget, target)
+end
+
+local function itemMessage(text)   -- qualquer mensagem/chat do jogo: confirmacao do item ou aviso de recarga
+    if type(text) ~= "string" or not lastItemKey then return end
+    local lowered = text:lower()
+    local seconds = lowered:match("aguarde (%d+) segundos? para usar .- novamente")
+    if seconds then
+        readyAt[lastItemKey] = now + tonumber(seconds) * 1000
+        return
+    end
+    for key, tried in pairs(itemTries) do
+        if tried.confirm ~= "" and now - tried.at <= 3000 and lowered:find(tried.confirm, 1, true) then
+            readyAt[key] = now + math.max(tried.cooldown * 1000, 800)   -- usou de verdade: agora a recarga conta
+            itemTries[key] = nil
+        end
+    end
+end
+
+onTextMessage(function(mode, text) itemMessage(text) end)
+onTalk(function(name, level, mode, text) itemMessage(text) end)
 
 -- contador na tela do item (um por Stack com item), no estilo do "Nuibari: OK!": verde = pronto, vermelho = segundos que faltam.
 -- Segure Ctrl e arraste para mover.
@@ -562,7 +598,7 @@ local function runStack(stack)
     if kind == "mundo" then
         castManual(second, stack.secondSpell, stack.secondCd)
     elseif kind == "item" or kind == "itemAlvo" then
-        useItem(second, tonumber(stack.itemId) or 0, stack.secondCd, kind == "itemAlvo", target)
+        itemStep(stack, second, kind == "itemAlvo", target)
     else
         if not ready(second) then return end
         ManualPrioridade.ate = now + ManualPrioridade.janela   -- mantem o combo e os outros jutsus parados enquanto vira/anda

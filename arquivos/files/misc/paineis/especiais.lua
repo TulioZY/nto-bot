@@ -70,9 +70,10 @@ local trapFields = basics("t", "Jutsu") .. keyRow("t", 80)
 -- ate la). Os widgets de dentro ficam 2 niveis abaixo do painel de formulario: o texto ganha 2 espacos a mais.
 local function deeper(text) return (text:gsub("\n([^\n])", "\n  %1"):gsub("^([^\n])", "  %1")) end
 local secondBox = "\n      Panel\n        id: sSecondBox\n        anchors.top: parent.top\n        anchors.left: parent.left\n        anchors.right: parent.right\n"
-    .. "        margin-top: 206\n        height: 84\n"
+    .. "        margin-top: 206\n        height: 124\n"
     .. deeper(labelAt("Nome do jutsu", 0, 0, "sSecondLabel") .. editAt("sSecond", 0, 0)
-        .. field("Trocar a (sqm)", "sSwitch", 40, 0, 70) .. field("Recarga (s)", "sSecondCd", 40, 104, 70))
+        .. field("Trocar a (sqm)", "sSwitch", 40, 0, 70) .. field("Recarga (s)", "sSecondCd", 40, 104, 70)
+        .. labelAt("Mensagem de confirmacao do item (trecho)", 84, 0, "sConfirmLabel") .. editAt("sConfirm", 84, 0))
 
 local stackFields = basics("s", "Jutsu do stack") .. keyRow("s", 80)
     .. field("Usar so com o alvo a ate (sqm, 1-10)", "sDist", 120, 0, 70)
@@ -113,12 +114,12 @@ for index, tab in ipairs(TABS) do
 end
 
 local function formPanel(id, fields)
-    return string.format("\n    Panel\n      id: %s\n      anchors.top: parent.top\n      anchors.left: parent.left\n      anchors.right: parent.right\n      margin-top: 22\n      height: 300\n", id) .. fields
+    return string.format("\n    Panel\n      id: %s\n      anchors.top: parent.top\n      anchors.left: parent.left\n      anchors.right: parent.right\n      margin-top: 22\n      height: 340\n", id) .. fields
 end
 
 local window = setupUI([[
 UIWindow
-  size: 760 590
+  size: 760 630
   background-color: #000000B0
   focusable: true
   draggable: true
@@ -220,7 +221,7 @@ UIWindow
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 312
+      margin-top: 352
       height: 74
       font: verdana-11px-rounded
       color: #9A9A9A
@@ -232,7 +233,7 @@ UIWindow
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 390
+      margin-top: 430
       height: 16
       font: verdana-11px-rounded
       color: #FF6B6B
@@ -241,7 +242,7 @@ UIWindow
       id: save
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 412
+      margin-top: 452
       width: 130
       height: 22
       font: verdana-11px-rounded
@@ -250,7 +251,7 @@ UIWindow
       id: cancel
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 412
+      margin-top: 452
       margin-left: 138
       width: 100
       height: 22
@@ -260,7 +261,7 @@ UIWindow
       id: test
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 412
+      margin-top: 452
       margin-left: 246
       width: 90
       height: 22
@@ -297,7 +298,7 @@ local F = {}
 for _, id in ipairs({ "formTitle", "formTrap", "formStack", "formReta", "formOutros", "help", "status", "save", "cancel", "test",
     "tabTrap", "tabStack", "tabReta", "tabOutros",
     "tSpell", "tName", "tTotal", "tActive", "tKey", "tCapture", "tKeyClear", "tDist", "tOnlyTarget", "tSpeech", "tSpeechAdd", "tSpeechRows",
-    "sSpell", "sName", "sTotal", "sActive", "sKey", "sCapture", "sKeyClear", "sDist", "sSwitch", "sSecondCd", "sKind", "sSecond", "sSecondBox", "sSecondLabel",
+    "sSpell", "sName", "sTotal", "sActive", "sKey", "sCapture", "sKeyClear", "sDist", "sSwitch", "sSecondCd", "sKind", "sSecond", "sSecondBox", "sSecondLabel", "sConfirm", "sConfirmLabel",
     "rSpell", "rTotal", "rHp", "rDist", "rOutfit", "rOutfitNow", "rMove", "rWho", "rDiag", "rSync",
     "oSpell", "oName", "oTotal", "oActive", "oHp", "oDist" }) do F[id] = child(id) end
 
@@ -329,6 +330,9 @@ F.sKey:setTooltip("Tecla ou botao do mouse que voce SEGURA para rodar a sequenci
 F.sCapture:setTooltip("Clique e aperte a tecla, combinacao (ex.: Ctrl+Q) ou botao do mouse (meio/lateral). Esc cancela.")
 F.sDist:setTooltip("Stack sempre exige um alvo atacado. So age se o alvo estiver a ate X sqm de voce (1 a 10, padrao 7).")
 F.sSwitch:setTooltip("Alvo mais longe que isso: usa o STACK. Alvo a ate X sqm (padrao 2): usa o Jutsu 2.")
+F.sConfirm:setTooltip("Cole um trecho da mensagem que o jogo mostra quando o item e usado de verdade (em qualquer chat ou mensagem)." .. NL
+    .. "Com isso preenchido, o bot fica TENTANDO usar o item enquanto voce segura a tecla e so comeca a contar a recarga quando o trecho aparece." .. NL
+    .. "Se o jogo avisar 'Aguarde N segundos para usar ... novamente', ele para e espera esse tempo. Vazio = uma tentativa por recarga.")
 F.sSecondCd:setTooltip("Recarga do Jutsu 2, em segundos (padrao 2).")
 F.sSecond:setTooltip("Reta/Mundo: o nome do jutsu 2." .. NL .. "Item: o ID do item (numero).")
 F.rSpell:setTooltip("Nome do jutsu da reta. Ex.: katon kairyudan no jutsu" .. NL
@@ -737,6 +741,9 @@ local function setKind(value)   -- escolhe o tipo do Jutsu 2 e mostra/esconde as
     F.sKind:setCurrentOption(KIND_TEXT[value], true)
     settingKind = false
     F.sSecondBox:setVisible(value ~= "none")
+    local isItem = value == "item" or value == "itemAlvo"
+    F.sConfirm:setVisible(isItem)
+    F.sConfirmLabel:setVisible(isItem)
     if value ~= "none" then F.sSecondLabel:setText(KIND_LABEL[value]) end
 end
 
@@ -760,6 +767,7 @@ local function clearForm()
     F.sDist:setText("7")
     F.sSwitch:setText("2")
     F.sSecondCd:setText("2")
+    F.sConfirm:setText("")
     F.rDist:setText("2")
     F.rHp:setText("50")
     F.rTotal:setText("2")
@@ -801,6 +809,7 @@ local function loadForm(entry)
         F.sDist:setText(tostring(entry.dist or 7))
         F.sSwitch:setText(tostring(entry.switch or 2))
         F.sSecondCd:setText(tostring(entry.secondCd or 2))
+        F.sConfirm:setText(tostring(entry.confirmText or ""))
         setKind(entry.second or "none")
         local isItem = entry.second == "item" or entry.second == "itemAlvo"
         F.sSecond:setText(tostring(isItem and (entry.itemId or "") or (entry.secondSpell or "")))
@@ -984,6 +993,7 @@ function READ.stack()
         local id = tonumber(second)
         if not id or id < 100 then return nil, "Informe o ID do item do Jutsu 2 (numero)." end
         data.itemId = math.floor(id)
+        data.confirmText = trim(F.sConfirm:getText()):lower()
     else
         if second == "" then return nil, "Digite o nome do Jutsu 2." end
         data.secondSpell = second:lower()
@@ -1029,6 +1039,7 @@ F.save.onClick = function()
     for k, v in pairs(data) do entry[k] = v end
     if category == "trap" then entry.speech = nil end   -- formato antigo (uma fala so): agora e a lista
     if category == "stack" then   -- o 2o passo e jutsu OU item: limpa o que nao vale mais
+        if entry.second ~= "item" and entry.second ~= "itemAlvo" then entry.confirmText = nil end
         if entry.second == "none" then entry.secondSpell, entry.itemId = nil, nil
         elseif entry.second == "item" or entry.second == "itemAlvo" then entry.secondSpell = nil else entry.itemId = nil end
     end
