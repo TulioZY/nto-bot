@@ -1,7 +1,7 @@
 {
- "versao": "2.1.21",
+ "versao": "2.1.22",
  "notas": [
-  "Corrige erro de carga dos paineis (borderToBack) e deixa folga embaixo dos paineis para a barrinha de altura"
+  "Corrigido erro repetido no alarme do cavebot (Low Supplies inexistente) quando o alarme esta ligado"
  ],
  "arquivos": [
   {
@@ -935,11 +935,13 @@
   },
   {
    "caminho": "files/main/cavebot_loader.lua",
-   "hash": "88a4423e71c9c4ddf9a87f71beb66673ff477195e2bcc7ff1949a754c0fb682c",
+   "hash": "af664a7b2251f243b196f01cdf1512d2e230acc3e0894da529c6032b064a0ba9",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "88a4423e71c9c4ddf9a87f71beb66673ff477195e2bcc7ff1949a754c0fb682c"
+   ]
   },
   {
    "caminho": "files/main/color_picker.lua",

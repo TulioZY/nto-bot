@@ -224,12 +224,6 @@ macro(500, function()
         end
     end
 
-    if config.lowSupplies.enabled then
-        if hasSupplies() ~= true then
-            return alarm("/sounds/alarm.ogg", "Low Supplies!")
-        end
-    end
-
     -- varre as criaturas so se houver alarme que dependa delas, no maximo 1x por segundo
     if not (config.creatureDetected.enabled or config.playerAttack.enabled
         or config.playerDetected.enabled or config.creatureName.enabled) then return end
