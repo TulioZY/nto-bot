@@ -102,18 +102,6 @@ function BotPanelSkin.color(percent)
     return string.format("#000000%02X", math.floor(255 * math.max(0, math.min(100, percent)) / 100 + 0.5))
 end
 
-function BotPanelSkin.register(window, defaultPercent, key)
-    if not window then return end
-    window.botPanel = true
-    borderToBack(window)   -- vale tambem para as janelas que ja trazem a borda no proprio layout
-    track(window, key)
-    registered[#registered + 1] = { window = window, default = defaultPercent or 70 }
-    pcall(function() window:setBackgroundColor(BotPanelSkin.color(chosen() or defaultPercent or 70)) end)
-end
-
--- Altura ajustavel (padrao do Time Spell): barrinha branca na base + ResizeBorder nativo na borda de baixo.
--- Chame uma vez por janela, ANTES do register. center = true quando a janela nasce com `anchors.centerIn` (a ancora e
--- solta e a janela fica no mesmo lugar, senao a borda de baixo mexeria a janela toda). Janela que ja tem a borda e ignorada.
 -- A borda de redimensionar (8 px na base) vai para TRAS dos outros widgets: botoes que ficam perto da borda de baixo
 -- (Fechar, Zerar...) ficam por cima e recebem o clique; a borda so pega o que sobra livre.
 local BORDER_IDS = { "bottomResizeBorder", "botGripBorder", "designResizeBorder" }
@@ -127,6 +115,53 @@ local function borderToBack(window)
     end)
 end
 
+-- Folga minima embaixo: botao colado na borda de baixo (Fechar, Zerar...) cobria a barrinha de altura e nao dava mais para
+-- arrastar. Todo widget perto da borda de baixo ganha margem para deixar GRIP_GAP px livres. Aplica ao abrir o painel
+-- (o layout so tem tamanho certo depois de mostrado) e e idempotente: medida ja boa nao muda nada.
+local GRIP_GAP = 14
+local GRIP_SKIP = { bottomResizeBorder = true, botGripBorder = true, designResizeBorder = true, botGripBar = true }
+
+local function keepBottomFree(window)
+    pcall(function()
+        local top, height = window:getY(), window:getHeight()
+        if type(height) ~= "number" or height < 60 then return end
+        for _, child in ipairs(window:getChildren() or {}) do
+            local id = child:getId()
+            if not GRIP_SKIP[id] and child:isExplicitlyVisible() and not child:isPhantom() then
+                local gap = (top + height) - (child:getY() + child:getHeight())
+                local lowHalf = child:getY() - top > height / 2
+                if lowHalf and gap >= 0 and gap < GRIP_GAP then
+                    child:setMarginBottom((child:getMarginBottom() or 0) + GRIP_GAP - gap)
+                end
+            end
+        end
+    end)
+end
+
+local function watchBottom(window)
+    if window.botBottomWatch then return end
+    window.botBottomWatch = true
+    local previous = window.onVisibilityChange
+    window.onVisibilityChange = function(self, visible)
+        if visible then schedule(150, function() keepBottomFree(self) end) end
+        if previous then return previous(self, visible) end
+    end
+    schedule(500, function() keepBottomFree(window) end)
+end
+
+function BotPanelSkin.register(window, defaultPercent, key)
+    if not window then return end
+    window.botPanel = true
+    watchBottom(window)
+    borderToBack(window)   -- vale tambem para as janelas que ja trazem a borda no proprio layout
+    track(window, key)
+    registered[#registered + 1] = { window = window, default = defaultPercent or 70 }
+    pcall(function() window:setBackgroundColor(BotPanelSkin.color(chosen() or defaultPercent or 70)) end)
+end
+
+-- Altura ajustavel (padrao do Time Spell): barrinha branca na base + ResizeBorder nativo na borda de baixo.
+-- Chame uma vez por janela, ANTES do register. center = true quando a janela nasce com `anchors.centerIn` (a ancora e
+-- solta e a janela fica no mesmo lugar, senao a borda de baixo mexeria a janela toda). Janela que ja tem a borda e ignorada.
 function BotPanelSkin.grip(window, center)
     if not window or window.botGrip then return end
     window.botGrip = true
@@ -148,6 +183,7 @@ UIWidget
         setupUI("ResizeBorder\n  id: botGripBorder\n  anchors.bottom: parent.bottom\n  anchors.left: parent.left\n  anchors.right: parent.right\n  height: 8\n  minimum: "
             .. low .. "\n  maximum: " .. high .. "\n", window)
         borderToBack(window)
+        watchBottom(window)
         if center then
             local root = g_ui.getRootWidget()
             window:breakAnchors()

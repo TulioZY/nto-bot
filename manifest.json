@@ -1,7 +1,7 @@
 {
- "versao": "2.1.20",
+ "versao": "2.1.21",
  "notas": [
-  "Multi uso: contador com cargas; borda de redimensionar nao cobre mais os botoes de baixo dos paineis"
+  "Corrige erro de carga dos paineis (borderToBack) e deixa folga embaixo dos paineis para a barrinha de altura"
  ],
  "arquivos": [
   {
@@ -1029,13 +1029,14 @@
   },
   {
    "caminho": "files/main/panel_skin.lua",
-   "hash": "70fcd7c13a347bcc3b2615e72c650ca1ee2f2f514d716cdf4951e50a23ba762b",
+   "hash": "d57fea7fecb30de591168883db7c0aa3574c4974ac9f78f544b4a2936e82ce27",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
     "07adb2d36a0e6fa4b02f1ce748a0a898190a7559b39eb99a581884129c7dd9b4",
-    "9cd755d64a8594afb0690b2bca72f6f22fb81793c166fe9933dfb374e77982b9"
+    "9cd755d64a8594afb0690b2bca72f6f22fb81793c166fe9933dfb374e77982b9",
+    "70fcd7c13a347bcc3b2615e72c650ca1ee2f2f514d716cdf4951e50a23ba762b"
    ]
   },
   {
