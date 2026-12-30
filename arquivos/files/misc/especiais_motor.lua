@@ -644,12 +644,13 @@ end)
 -- Se o jutsu fica mais de MULTI_WINDOW_MS parado sem completar os usos, a recarga ja comeca a contar (o jogo funciona assim):
 -- ela passa a valer a partir do fim dessa janela de 5 s. Cada uso conta quando a mensagem laranja do jutsu aparece.
 local MULTI_WINDOW_MS, MULTI_GAP_MS = 5000, 700
-local multiState = {}   -- key -> { count =, last = }
+local multiState = {}   -- key -> { count =, last =, cooldownUntil = }   (cooldownUntil = fim da recarga base; 0 = sem recarga)
 
 local function multiExpire(entry, key)
     local state = multiState[key]
     if state and state.count > 0 and now - state.last > MULTI_WINDOW_MS then
-        readyAt[key] = math.max(readyAt[key] or 0, state.last + MULTI_WINDOW_MS + math.max((tonumber(entry.total) or 0) * 1000, 1000))
+        state.cooldownUntil = state.last + MULTI_WINDOW_MS + math.max((tonumber(entry.total) or 0) * 1000, 1000)
+        readyAt[key] = math.max(readyAt[key] or 0, state.cooldownUntil)
         state.count = 0
     end
 end
@@ -657,13 +658,14 @@ end
 local function multiConfirmed(entry, key)
     local state = multiState[key]
     if not state then
-        state = { count = 0, last = 0 }
+        state = { count = 0, last = 0, cooldownUntil = 0 }
         multiState[key] = state
     end
     state.count = state.count + 1
     state.last = now
     if state.count >= math.max(2, tonumber(entry.uses) or 2) then   -- ultimo uso: a recarga comeca agora
-        readyAt[key] = now + math.max((tonumber(entry.total) or 0) * 1000, 1000)
+        state.cooldownUntil = now + math.max((tonumber(entry.total) or 0) * 1000, 1000)
+        readyAt[key] = state.cooldownUntil
         state.count = 0
     else
         readyAt[key] = now + MULTI_GAP_MS   -- ainda ha usos: o proximo pode sair logo
@@ -690,8 +692,10 @@ macro(100, function()
     end
 end)
 
--- contador do Time Spell dos jutsus multi uso: nada de recarga enquanto ha usos pela frente; so conta a recarga base depois
-macro(200, function()
+-- Contador do Time Spell dos jutsus multi uso: NAO mostra a recarga diminuindo enquanto ainda ha usos pela frente; so conta a
+-- recarga base depois do ultimo uso (ou de 5 s parado). O numero entre colchetes ao lado do nome sao as CARGAS que restam
+-- (ex.: "Susano [2]": mais 2 usos antes da recarga). Em recarga mostra [0]; quando a recarga acaba, volta a todas as cargas.
+macro(100, function()
     local all = TimeSpellConfig and TimeSpellConfig.spells
     if not all then return end
     for _, entry in ipairs(db.outros) do
@@ -700,12 +704,19 @@ macro(200, function()
             if counter and counter.especialId == entry.id then
                 local key = "o" .. tostring(entry.id)
                 multiExpire(entry, key)
-                local state = multiState[key]
-                if state and state.count > 0 then
-                    counter.totalCd, counter.activeCd = 0, 0
+                local state = multiState[key] or { count = 0, last = 0, cooldownUntil = 0 }
+                local uses = math.max(2, tonumber(entry.uses) or 2)
+                local charges, cooldown
+                if state.count > 0 then
+                    charges, cooldown = uses - state.count, 0       -- usando: sem contagem de recarga
+                elseif (state.cooldownUntil or 0) > now then
+                    charges, cooldown = 0, state.cooldownUntil      -- recarga base correndo
                 else
-                    counter.totalCd = (readyAt[key] or 0) > now and readyAt[key] or 0
+                    charges, cooldown = uses, 0                     -- tudo pronto
                 end
+                counter.totalCd = cooldown
+                counter.activeCd = 0   -- o contador mostra so cargas/recarga (sem o tempo ativo por cima)
+                counter.onScreen = (entry.onScreen or entry.spell) .. " [" .. charges .. "]"
             end
         end
     end

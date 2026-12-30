@@ -105,6 +105,7 @@ end
 function BotPanelSkin.register(window, defaultPercent, key)
     if not window then return end
     window.botPanel = true
+    borderToBack(window)   -- vale tambem para as janelas que ja trazem a borda no proprio layout
     track(window, key)
     registered[#registered + 1] = { window = window, default = defaultPercent or 70 }
     pcall(function() window:setBackgroundColor(BotPanelSkin.color(chosen() or defaultPercent or 70)) end)
@@ -113,6 +114,19 @@ end
 -- Altura ajustavel (padrao do Time Spell): barrinha branca na base + ResizeBorder nativo na borda de baixo.
 -- Chame uma vez por janela, ANTES do register. center = true quando a janela nasce com `anchors.centerIn` (a ancora e
 -- solta e a janela fica no mesmo lugar, senao a borda de baixo mexeria a janela toda). Janela que ja tem a borda e ignorada.
+-- A borda de redimensionar (8 px na base) vai para TRAS dos outros widgets: botoes que ficam perto da borda de baixo
+-- (Fechar, Zerar...) ficam por cima e recebem o clique; a borda so pega o que sobra livre.
+local BORDER_IDS = { "bottomResizeBorder", "botGripBorder", "designResizeBorder" }
+
+local function borderToBack(window)
+    pcall(function()
+        for _, id in ipairs(BORDER_IDS) do
+            local border = window:getChildById(id)
+            if border then window:moveChildToIndex(border, 1) end
+        end
+    end)
+end
+
 function BotPanelSkin.grip(window, center)
     if not window or window.botGrip then return end
     window.botGrip = true
@@ -133,6 +147,7 @@ UIWidget
 ]], window)
         setupUI("ResizeBorder\n  id: botGripBorder\n  anchors.bottom: parent.bottom\n  anchors.left: parent.left\n  anchors.right: parent.right\n  height: 8\n  minimum: "
             .. low .. "\n  maximum: " .. high .. "\n", window)
+        borderToBack(window)
         if center then
             local root = g_ui.getRootWidget()
             window:breakAnchors()

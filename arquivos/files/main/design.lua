@@ -715,6 +715,10 @@ ResizeBorder
   minimum: 120
   maximum: 800
 ]], window)
+    pcall(function()   -- a borda vai para tras: botoes perto da base (Fechar...) ficam por cima e recebem o clique
+        local border = window:getChildById("designResizeBorder")
+        if border then window:moveChildToIndex(border, 1) end
+    end)
     -- sem ancora de centro (como o painel de Time Spell): a borda de baixo muda a altura sem a janela se mexer
     local height = math.max(EXTRAS_MIN, math.min(EXTRAS_MAX, tonumber(storage.extrasHeight) or 385))
     window:breakAnchors()

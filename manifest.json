@@ -1,7 +1,7 @@
 {
- "versao": "2.1.19",
+ "versao": "2.1.20",
  "notas": [
-  "Jutsus Especiais: contador na tela para retas e Jutsu 2, contadores nascem no centro da tela, contador compartilhado visivel"
+  "Multi uso: contador com cargas; borda de redimensionar nao cobre mais os botoes de baixo dos paineis"
  ],
  "arquivos": [
   {
@@ -959,7 +959,7 @@
   },
   {
    "caminho": "files/main/design.lua",
-   "hash": "10dffd9c459f6cd604794009069d51a176d83a4ec583675dd6e97374d7bceda3",
+   "hash": "b514b164248069c320a0f77dd2042e8791019e9f306aa7252d13d446634b29a9",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
@@ -967,7 +967,8 @@
     "46ef9498ca985bdd42e5ad110847c75802cbc4d832b511fce9856ff90e0f5b0a",
     "4b0fd201e57bbaef00f50bc2f869778632cb22375a932e719a6a91379939050c",
     "38d3fef46d160a1c272fae3664cc2ce9e7e66f8895da4ca2c8c12c40ee170ec1",
-    "44fc2b9107c48b57bf62ab744f38ec8e079312feb994a56591d13cdf177dd736"
+    "44fc2b9107c48b57bf62ab744f38ec8e079312feb994a56591d13cdf177dd736",
+    "10dffd9c459f6cd604794009069d51a176d83a4ec583675dd6e97374d7bceda3"
    ]
   },
   {
@@ -1028,12 +1029,13 @@
   },
   {
    "caminho": "files/main/panel_skin.lua",
-   "hash": "9cd755d64a8594afb0690b2bca72f6f22fb81793c166fe9933dfb374e77982b9",
+   "hash": "70fcd7c13a347bcc3b2615e72c650ca1ee2f2f514d716cdf4951e50a23ba762b",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "07adb2d36a0e6fa4b02f1ce748a0a898190a7559b39eb99a581884129c7dd9b4"
+    "07adb2d36a0e6fa4b02f1ce748a0a898190a7559b39eb99a581884129c7dd9b4",
+    "9cd755d64a8594afb0690b2bca72f6f22fb81793c166fe9933dfb374e77982b9"
    ]
   },
   {
@@ -1376,7 +1378,7 @@
   },
   {
    "caminho": "files/misc/especiais_motor.lua",
-   "hash": "8c5805ac955a84438c0509c51cee19d9b7d18c98af5280a2011c13f1e43f2728",
+   "hash": "1671d04dbb4d0ad2824c44778299390c4619b9e6d3e697acae079f8b487da7fc",
    "desde": "2.1.11",
    "tipo": "essencial",
    "descricao": "",
@@ -1385,7 +1387,8 @@
     "caffa545ac9db9b18956b0cb7fd944ab9d5542e80151e44a18a6b190b4db9617",
     "8c335ef99b35f4e3af2fe9f3cf4b5cca4945553d317991a03f99dcb10a937e74",
     "f5aa28a616629c7f3376e6346700ef7b55f9e57d07b173209371ad5d26bcf7a5",
-    "4fd91d34cd52583e8052e36f1e08373e89c1157917ad0a5d05909a0d853abc98"
+    "4fd91d34cd52583e8052e36f1e08373e89c1157917ad0a5d05909a0d853abc98",
+    "8c5805ac955a84438c0509c51cee19d9b7d18c98af5280a2011c13f1e43f2728"
    ]
   },
   {
