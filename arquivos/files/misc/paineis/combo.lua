@@ -1235,17 +1235,17 @@ macro(200, function()
         local value = CdFinder.result
         if value and value > 0 then
             F.cooldown:setText(seconds(value))
-            local heard = CdFinder.heard
-            if heard and heard ~= "" and heard:lower() ~= trim(F.orange:getText()):lower() then
-                F.same:setChecked(false)
-                F.orange:setText(heard) -- a mensagem laranja real do jutsu, detectada sozinha
-            end
             note("Recarga detectada: " .. seconds(value) .. "s", GREEN)
         end
     elseif now - detectSince > 30000 then
         detecting = false
         CdFinder.stop()
-        note("Nao foi possivel detectar. Confira o jutsu e a mensagem laranja.")
+        local heard = CdFinder.heard
+        if heard and heard ~= "" then
+            note("Nao achei a mensagem laranja deste jutsu (vi: " .. heard .. "). Se for a dele, desmarque 'igual ao jutsu' e digite-a.")
+        else
+            note("Nao foi possivel detectar. Confira o jutsu e a mensagem laranja.")
+        end
     end
 end)
 

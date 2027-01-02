@@ -1,7 +1,7 @@
 {
- "versao": "2.1.22",
+ "versao": "2.1.23",
  "notas": [
-  "Corrigido erro repetido no alarme do cavebot (Low Supplies inexistente) quando o alarme esta ligado"
+  "Combo: o botao Detectar recarga agora so conta a mensagem laranja do proprio jutsu (antes pegava a de outros jutsus e desmarcava 'igual ao jutsu' sozinho)"
  ],
  "arquivos": [
   {
@@ -1155,11 +1155,13 @@
   },
   {
    "caminho": "files/misc/cd_finder.lua",
-   "hash": "517c51d6464ec663d61280082cdd74fb081625bc483fc7c9a19718c7a5a9280e",
+   "hash": "643b83f5782925b0cbe19675e5b68abfec314c31d5ed5595488049358a96e994",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
-   "anteriores": []
+   "anteriores": [
+    "517c51d6464ec663d61280082cdd74fb081625bc483fc7c9a19718c7a5a9280e"
+   ]
   },
   {
    "caminho": "files/misc/combo_janela.lua",
@@ -1787,12 +1789,13 @@
   },
   {
    "caminho": "files/misc/paineis/combo.lua",
-   "hash": "fd39e5c65ae05d498b61fad987c5ed73ce69e30edb6474b9faa01e74014a1dac",
+   "hash": "9e33d9be6078f58a0f1b575f41b77df7b8e6153c7e8bd943b103eefc0d8fd10a",
    "desde": "1.26.0",
    "tipo": "essencial",
    "descricao": "",
    "anteriores": [
-    "2ed6cd18e5ef126ebceabc392962a9c28845536fcb8362af4d20fad71438fa92"
+    "2ed6cd18e5ef126ebceabc392962a9c28845536fcb8362af4d20fad71438fa92",
+    "fd39e5c65ae05d498b61fad987c5ed73ce69e30edb6474b9faa01e74014a1dac"
    ]
   },
   {

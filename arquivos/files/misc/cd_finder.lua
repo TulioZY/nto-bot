@@ -3,10 +3,14 @@
 --   CdFinder.stop()               cancela
 --   CdFinder.active()             esta medindo? (o combo para enquanto isso)
 --   CdFinder.result               ultima recarga medida, em ms (nil se nao mediu)
---   CdFinder.heard                a mensagem laranja que apareceu (detectada sozinha: qualquer fala laranja propria, menos a do Big Speed Up)
+--   CdFinder.heard                ultima mensagem laranja que NAO era a do jutsu medido (so informativa; nunca entra na medida)
 CdFinder = CdFinder or { running = false, result = nil, heard = nil }
 
 local cast, watched, firstSeenAt
+
+local function norm(s)
+    return ((s or ""):lower():gsub("%s+", ""))
+end
 
 function CdFinder.active()
     return CdFinder.running
@@ -34,8 +38,11 @@ Spells.onOwnTalk(function(text, mode)
     if not CdFinder.running or mode ~= 44 then return end
     if ComboLabRuntime and ComboLabRuntime.editing then return end
     local heard = text:trim()
-    if heard:gsub(" ", ""):find("bigspeed", 1, true) then return end -- a mensagem do Big Speed Up nao e do jutsu
-    CdFinder.heard = heard -- o jutsu esta sendo falado sozinho: qualquer outra mensagem laranja e a dele
+    -- so conta a mensagem laranja DESTE jutsu; as de outros jutsus (combo, buffs, fugas...) sao ignoradas
+    if not norm(heard):find(norm(watched), 1, true) then
+        CdFinder.heard = heard
+        return
+    end
     if firstSeenAt then
         CdFinder.result = now - firstSeenAt
         CdFinder.running = false
